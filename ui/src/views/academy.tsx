@@ -25,7 +25,7 @@ import type {
   Level,
 } from '@/lib/academy-contracts'
 import { fetchLessonDoc, postEvent, useAcademy } from '@/lib/academy-api'
-import { takeFocusedLesson } from '@/lib/academy-locks'
+import { onFocusLesson, takeFocusedLesson } from '@/lib/academy-locks'
 import { LESSON_SCENES } from '@/lib/academy-scenes'
 import { dateTimeUtc, decimal } from '@/lib/format'
 import { requestLabTool } from '@/lib/lab-focus'
@@ -71,6 +71,18 @@ function Academy({ catalog, progress }: { catalog: AcademyCatalog; progress: Aca
       null,
   )
   const [moved, setMoved] = useState(false)
+  // un candado de esta misma página (el de Replay libre) también abre su lección (#914)
+  useEffect(
+    () =>
+      onFocusLesson(() => {
+        const id = takeFocusedLesson()
+        if (id) {
+          setSelected(id)
+          setMoved(true)
+        }
+      }),
+    [],
+  )
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (!moved) return

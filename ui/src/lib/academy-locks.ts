@@ -22,8 +22,19 @@ export type ToolLockState =
  * herramienta). Se usa una sola vez.
  */
 let focused: string | null = null
+const focusListeners = new Set<() => void>()
 export const focusLesson = (id: string) => {
   focused = id
+  // con la Academia ya abierta, la toma ella al momento (#914); si no, la lee al montarse
+  for (const l of focusListeners) l()
+}
+
+/** Avisa cuando un candado pide abrir una lección (para la Academia ya montada). */
+export function onFocusLesson(listener: () => void): () => void {
+  focusListeners.add(listener)
+  return () => {
+    focusListeners.delete(listener)
+  }
 }
 export function takeFocusedLesson(): string | null {
   const id = focused
