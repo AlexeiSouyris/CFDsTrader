@@ -750,16 +750,16 @@ export function LabView() {
       data-section="research"
       className="grid min-w-0 gap-6 rounded-section bg-section p-4 text-foreground sm:p-6"
     >
+      {/* el título y la idea van en el encabezado de la vista: acá solo el sello y lo que agrega */}
       <header className="grid gap-2">
+        <h2 className="sr-only">Laboratorio de estrategias</h2>
         <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-accent uppercase">
           <FlaskConical className="size-4" aria-hidden />
           Exploratorio · no vota
         </p>
-        <h2>Laboratorio de estrategias</h2>
         <p className="max-w-[72ch] text-[13.5px] text-pretty text-muted-foreground">
-          Armá una estrategia con bloques y corrila sobre el pasado. El informe muestra lo que la
-          curva esconde: cuántas variantes probaste, la mala suerte posible, si le gana a entrar al
-          azar y si aguanta costos más altos. Son resultados del pasado en simulación, no promesas.
+          El informe muestra lo que la curva esconde: cuántas variantes probaste, la mala suerte
+          posible, si le gana a entrar al azar y si aguanta costos más altos.
         </p>
       </header>
       {catalog.status === 'loading' && (
