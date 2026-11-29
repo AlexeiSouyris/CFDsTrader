@@ -3,7 +3,7 @@ modulo: gateway
 ruta: `engine/crates/gateway` (crate `cfds-gateway`)
 lenguaje: Rust
 estado: hecho
-resumen: API REST + WebSocket de solo lectura para la UI y la app del celular.
+resumen: API REST + WebSocket de solo lectura para la UI y la app del celular; en producción también sirve la UI compilada.
 ---
 
 # gateway
@@ -18,6 +18,8 @@ resumen: API REST + WebSocket de solo lectura para la UI y la app del celular.
 - apagado por defecto. Operación segura (`cfds_gateway::ops`, fase 9, #297): logs JSON sin secretos de cada evento del broker y alertas de `cfds-obs`
 - las órdenes responden 503 hasta que la reconciliación al arrancar pasa limpia y desde que llega SIGTERM, que guarda y verifica el registro antes de salir. Sesión de PostgreSQL de solo lectura, salvo la transacción del registro del broker (`insert_paper_order`) y la de los eventos de la Academia (`PgAcademy::append`, #719)
 - `infra/scripts/ui_liquidez.sh` lo levanta junto con la UI. No calcula nada propio
+- servidor de producción de la UI (#878, ADR 0019 fase 1, módulo `ui`, `[ui]` de `config/gateway.toml`): con `serve = true` y un build en `dist` (`ui/dist`), sirve la UI en la misma dirección que `/api`. Los archivos se leen **una vez al arrancar** y quedan en memoria; un pedido nunca abre un archivo del disco, y `..`, `.`, `%`, `\` y archivos ocultos se rechazan con 404. Lo que no es `/api` ni un archivo devuelve `index.html` (la UI navega con `#hash`); con extensión y sin archivo, 404. Cabeceras `nosniff`, `X-Frame-Options: DENY` y `frame-ancestors 'none'`; assets con hash `immutable`, el resto `no-cache`. Sin build, avisa (`ui_not_served`) y sirve solo `/api`, como en el modo dev con Vite
+- token anti-CSRF del lado del servidor (#878): al servir `index.html` pone la cookie `cfds_ui` (`HttpOnly`, `SameSite=Strict`, al azar en cada arranque; no es el token). Una escritura sin `x-cfds-token` lleva el token del gateway (`ui::request_token`) solo si la cookie coincide, el `Host` es `localhost`, una IP o uno de `[ui] allowed_hosts` (anti DNS rebinding), el `Origin` es `http(s)://<Host>` y `Sec-Fetch-Site`, si viene, es `same-origin`. Si falta algo, 403 como siempre. La cabecera `x-cfds-token` del cliente (proxy de Vite, scripts) se evalúa igual que antes. Tras reiniciar el gateway, la UI abierta tiene que recargar la página para escribir
 - `GET /api/v1/backtest_runs/{run_id}` (`backtest_run_detail.v1`, de solo lectura, #299)
 
 ## Estado

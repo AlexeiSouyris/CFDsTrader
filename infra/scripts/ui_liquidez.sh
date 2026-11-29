@@ -9,9 +9,21 @@
 # - Arranca `npm run dev` de la UI, que manda /api al gateway, y abre el navegador directo en
 #   #liquidez (sin la pantalla de ingreso de la maqueta).
 # - Ctrl+C corta los dos.
+#
+# Modo producción (#878, ADR 0019 fase 1): `CFDS_UI_MODE=prod sh infra/scripts/ui_liquidez.sh`.
+# Sin Vite: compila el gateway en release y el gateway mismo sirve ui/dist (si falta, la compila)
+# en la dirección de config/gateway.toml, con el token anti-CSRF puesto del lado del servidor.
+# Sin la variable (o con CFDS_UI_MODE=dev), todo sigue como antes.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+MODE=${CFDS_UI_MODE:-dev}
+case "$MODE" in
+  dev | prod) ;;
+  *) echo "❌ CFDS_UI_MODE tiene que ser dev o prod (no $MODE)" >&2; exit 2 ;;
+esac
+# El directorio de compilación compartido, si está definido (CARGO_TARGET_DIR).
+TARGET=${CARGO_TARGET_DIR:-$ROOT/engine/target}
 
 if [ ! -f "$ROOT/.env" ]; then
   echo "❌ falta $ROOT/.env (copiar .env.example y completar DATABASE_URL)" >&2
@@ -27,10 +39,29 @@ fi
 
 BIND=$(sed -n 's/^bind *= *"\(.*\)"/\1/p' "$ROOT/config/gateway.toml")
 
-echo "▶ compilando el gateway…"
-(cd "$ROOT/engine" && cargo build --quiet -p cfds-gateway)
+# Instala si falta node_modules o si package-lock.json cambió desde la última instalación (#613).
+ui_deps() {
+  if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
+    npm ci
+  fi
+}
 
-"$ROOT/engine/target/debug/cfds-gateway" &
+if [ "$MODE" = prod ]; then
+  # El gateway lee ui/dist al arrancar: la UI tiene que estar compilada antes.
+  if [ ! -f "$ROOT/ui/dist/index.html" ]; then
+    echo "▶ compilando la UI…"
+    (cd "$ROOT/ui" && ui_deps && npm run build)
+  fi
+  echo "▶ compilando el gateway (release)…"
+  (cd "$ROOT/engine" && cargo build --release --quiet -p cfds-gateway)
+  GATEWAY_BIN="$TARGET/release/cfds-gateway"
+else
+  echo "▶ compilando el gateway…"
+  (cd "$ROOT/engine" && cargo build --quiet -p cfds-gateway)
+  GATEWAY_BIN="$TARGET/debug/cfds-gateway"
+fi
+
+"$GATEWAY_BIN" &
 GATEWAY_PID=$!
 trap 'kill "$GATEWAY_PID" 2>/dev/null || true' EXIT INT TERM
 
@@ -46,11 +77,18 @@ until curl -fsS "http://$BIND/api/v1/instruments" >/dev/null 2>&1; do
 done
 echo "✅ gateway en http://$BIND (solo lectura)"
 
-cd "$ROOT/ui"
-# Instala si falta node_modules o si package-lock.json cambió desde la última instalación (#613).
-if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
-  npm ci
+if [ "$MODE" = prod ]; then
+  echo "✅ terminal en http://$BIND (UI servida por el gateway)"
+  if [ -z "${CFDS_NO_OPEN:-}" ] && command -v open >/dev/null 2>&1; then
+    open "http://$BIND/#liquidez"
+  fi
+  # El gateway queda en primer plano: si se cae, este script termina (y launchd lo relanza).
+  wait "$GATEWAY_PID"
+  exit $?
 fi
+
+cd "$ROOT/ui"
+ui_deps
 # CFDS_NO_OPEN=1 (arranque automático, #863): no abre el navegador.
 if [ -n "${CFDS_NO_OPEN:-}" ]; then
   VITE_SKIP_SIGNIN=1 exec npx vite

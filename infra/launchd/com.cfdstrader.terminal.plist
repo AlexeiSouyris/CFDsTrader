@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Plantilla (#863): install_autostart.sh reemplaza @ROOT@ y @PATH@ y la copia a ~/Library/LaunchAgents. -->
+<!-- Plantilla (#863): install_autostart.sh reemplaza @ROOT@, @PATH@ y @UI_MODE@ (dev o prod, #878) y la copia a ~/Library/LaunchAgents. -->
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.cfdstrader.terminal</string>
@@ -8,7 +8,7 @@
   <array><string>/bin/sh</string><string>@ROOT@/infra/scripts/autostart_terminal.sh</string></array>
   <key>WorkingDirectory</key><string>@ROOT@</string>
   <key>EnvironmentVariables</key>
-  <dict><key>PATH</key><string>@PATH@</string></dict>
+  <dict><key>PATH</key><string>@PATH@</string><key>CFDS_UI_MODE</key><string>@UI_MODE@</string></dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>ThrottleInterval</key><integer>30</integer>

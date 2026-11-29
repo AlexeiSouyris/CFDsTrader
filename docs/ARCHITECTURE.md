@@ -53,7 +53,7 @@ Todos los mensajes entre capas están definidos en `contracts/`.
 | [broker](modules/broker.md) | `engine/crates/broker` (crate `cfds-broker`) | Rust | Interfaz de broker con envío idempotente; hoy el broker simulado (`PaperBroker`) con reconciliación y swap. | hecho |
 | [core](modules/core.md) | `engine/crates/core` (crate `cfds-core`) | Rust | Tipos compartidos del motor (Instrument, Candle, Order, Position, Money en decimal) y los tipos de los contratos que lee. | hecho |
 | [fund](modules/fund.md) | `engine/crates/fund` (crate `cfds-fund`) | Rust | Fondo del grupo: aportes y retiros, unidades, valor de la unidad (NAV) y P&L por miembro. | hecho |
-| [gateway](modules/gateway.md) | `engine/crates/gateway` (crate `cfds-gateway`) | Rust | API REST + WebSocket de solo lectura para la UI y la app del celular. | hecho |
+| [gateway](modules/gateway.md) | `engine/crates/gateway` (crate `cfds-gateway`) | Rust | API REST + WebSocket de solo lectura para la UI y la app del celular; en producción también sirve la UI compilada. | hecho |
 | [ibkr](modules/ibkr.md) | `engine/crates/ibkr` (crate `cfds-ibkr`) | Rust | IBKR como segundo broker, solo cuenta paper y solo lectura (ADR 0017): conexión, cuenta, velas e histórico. | en curso (#534) |
 | [ig](modules/ig.md) | `engine/crates/ig` (crate `cfds-ig`) | Rust | Proveedor de IG (cuenta demo, solo lectura): histórico y velas en vivo por REST, condiciones, spread y cupo. | hecho |
 | [indicators](modules/indicators.md) | `engine/crates/indicators` | Rust | Indicadores técnicos (SMA, EMA, ATR, cruces, volatilidad realizada, pivotes diarios, caída), tendencia de 1h y medidas de sentimiento desde precios diarios. | hecho |

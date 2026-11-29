@@ -47,6 +47,7 @@ pub mod paper;
 pub mod paper_runner;
 pub mod series_cache;
 pub mod status;
+pub mod ui;
 pub mod walk_forward;
 
 use std::future::Future;
@@ -200,6 +201,9 @@ struct RawConfig {
     /// `[lab]`: lo lee [`lab::LabRoutes`] (#776).
     #[allow(dead_code)]
     lab: toml::Table,
+    /// `[ui]`: lo lee [`ui::UiConfig`] (#878).
+    #[allow(dead_code)]
+    ui: toml::Table,
 }
 
 #[derive(Deserialize)]
