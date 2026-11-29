@@ -85,4 +85,16 @@ describe('LessonWalkthrough', () => {
     expect(screen.getByText(/1\/4/)).toBeInTheDocument()
     expect(screen.getByText(/espejo, con los mínimos/)).toBeInTheDocument()
   })
+
+  it('con volumen dibuja una barra de volumen por vela visible (11.4)', () => {
+    const { container } = render(<LessonWalkthrough scenes={LESSON_SCENES['11.4']!} />)
+    expect(container.querySelectorAll('[data-volume]')).toHaveLength(9)
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(container.querySelectorAll('[data-volume]')).toHaveLength(10)
+  })
+
+  it('sin volumen no dibuja barras de volumen', () => {
+    const { container } = render(<LessonWalkthrough scenes={scenes} />)
+    expect(container.querySelectorAll('[data-volume]')).toHaveLength(0)
+  })
 })
