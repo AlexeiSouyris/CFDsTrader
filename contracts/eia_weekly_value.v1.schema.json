@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/eia_weekly_value.v1.schema.json",
+  "title": "EIA weekly value v1",
+  "description": "Un valor semanal de una serie de la EIA leído por su API v2 (ADR 0021 §3 y §5). Es contexto: se registra y se mide, pero no suma al puntaje (ADR 0003 §C). Solo agregar. En un backtest se usa en la vela t solo si released_at no es null y released_at ≤ cierre de t; una decisión en vivo lo usa desde retrieved_at. Fuente: U.S. Energy Information Administration; el valor no se altera.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["series_id", "period_end", "value", "unit", "vintage", "released_at", "retrieved_at", "source_url"],
+  "properties": {
+    "series_id": {
+      "description": "Id de la serie en la API (forma v1, como en config/eia.toml), por ejemplo 'PET.WCESTUS1.W'.",
+      "type": "string",
+      "pattern": "^(PET|NG)\\.[A-Z0-9_]{1,40}\\.W$"
+    },
+    "period_end": {
+      "description": "Último día de la semana del dato (AAAA-MM-DD), un viernes.",
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+    },
+    "value": {
+      "description": "Valor exacto como string decimal, tal como lo dio la API. Nunca float.",
+      "type": "string",
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    },
+    "unit": {
+      "description": "Unidad de la serie, de config/eia.toml.",
+      "enum": ["thousand_barrels", "thousand_barrels_per_day", "percent", "bcf"]
+    },
+    "vintage": {
+      "description": "'first': leído después de released_at y antes de la publicación siguiente del mismo informe (ADR 0021 §3.3). 'revised': cualquier otro, incluido todo el histórico cargado por la API.",
+      "enum": ["first", "revised"]
+    },
+    "released_at": {
+      "description": "Hora oficial de la publicación que trajo este valor, en UTC terminado en Z. null si no hay forma documentada de saberla (WPSR antes de agosto de 2011, WNGSR antes de la primera lectura del calendario): el valor se muestra pero no entra a ningún backtest (ADR 0021 §3.2).",
+      "oneOf": [
+        { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+        { "type": "null" }
+      ]
+    },
+    "retrieved_at": {
+      "description": "Cuándo se leyó, en UTC terminado en Z. Nunca anterior a released_at.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "source_url": {
+      "description": "URL de la API para la serie, SIN la clave (api_key nunca se guarda).",
+      "type": "string",
+      "pattern": "^https://(?!.*api_key)",
+      "maxLength": 500
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "vintage": { "const": "first" } } },
+      "then": { "properties": { "released_at": { "type": "string" } } }
+    }
+  ]
+}

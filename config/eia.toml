@@ -1,0 +1,95 @@
+# Inventarios y producción semanales de energía de la EIA (ADR 0021, aprobado el 29-11-2026, #877).
+#
+# Fuente: API v2 oficial de la U.S. Energy Information Administration. Datos de dominio público;
+# se cita "Fuente: U.S. Energy Information Administration (<fecha de publicación>)", sin el logo.
+# La clave va SOLO en el .env del Mac mini como EIA_API_KEY: nunca acá, ni en el repo ni en logs.
+# Agregar una serie es un cambio de esta config con su Issue.
+
+[api]
+# Ruta /v2/seriesid/<id> con los ids de la API v1 (documentación de la API, ADR 0021).
+base_url = "https://api.eia.gov/v2/seriesid/"
+user_agent = "cfds-intel/0.1 (automated data reader)"
+timeout_secs = 60
+# Al menos 1 s entre pedidos, uno por vez (ADR 0021 §4.2).
+min_interval_secs = 1.0
+# La API da hasta 5 000 filas por respuesta; las series semanales tienen menos (ADR 0021 §4.3).
+max_rows = 5000
+
+[schedule]
+timezone = "America/New_York"
+# Semanas hacia adelante que se agregan al calendario en cada lectura semanal.
+horizon_weeks = 8
+# Lectura en vivo: primer intento a la hora de publicación + este margen; después, reintentos a
+# estos minutos del primer intento. Pasado el último, aviso y se espera al día siguiente.
+first_read_delay_minutes = 1
+retry_minutes = [10, 30, 90, 150]
+# Cada cuántos minutos corre `python -m cfds_intel.energy live` en el cron. Un intento se hace
+# solo en la corrida que cae en [hora del intento, hora del intento + este período).
+cron_period_minutes = 5
+
+# Hora normal de cada informe, como la dicen sus páginas de calendario (ADR 0021 §3.1.3).
+# release_weekday: 0 = lunes ... 6 = domingo. days_after_period: del viernes de fin de semana
+# al día normal de publicación.
+[reports.wpsr]
+schedule_url = "https://www.eia.gov/petroleum/supply/weekly/schedule.php"
+archive_url = "https://www.eia.gov/petroleum/supply/weekly/archive/"
+release_weekday = 2
+days_after_period = 5
+release_time = "10:30"
+
+[reports.wngsr]
+schedule_url = "https://ir.eia.gov/ngs/schedule.html"
+release_page_url = "https://ir.eia.gov/ngs/ngs.html"
+release_weekday = 3
+days_after_period = 6
+release_time = "10:30"
+
+# Las 8 series de ADR 0021 §"Series" (elegidas por el dueño). El id exacto se comprueba con la
+# clave: si alguno no existe, la ingesta falla.
+[[series]]
+id = "PET.WCESTUS1.W"
+report = "wpsr"
+unit = "thousand_barrels"
+title = "Weekly U.S. Ending Stocks excluding SPR of Crude Oil"
+
+[[series]]
+id = "PET.W_EPC0_SAX_YCUOK_MBBL.W"
+report = "wpsr"
+unit = "thousand_barrels"
+title = "Weekly Cushing, OK Ending Stocks excluding SPR of Crude Oil"
+
+[[series]]
+id = "PET.WCSSTUS1.W"
+report = "wpsr"
+unit = "thousand_barrels"
+title = "Weekly U.S. Ending Stocks of Crude Oil in SPR"
+
+[[series]]
+id = "PET.WGTSTUS1.W"
+report = "wpsr"
+unit = "thousand_barrels"
+title = "Weekly U.S. Ending Stocks of Total Gasoline"
+
+[[series]]
+id = "PET.WDISTUS1.W"
+report = "wpsr"
+unit = "thousand_barrels"
+title = "Weekly U.S. Ending Stocks of Distillate Fuel Oil"
+
+[[series]]
+id = "PET.WCRFPUS2.W"
+report = "wpsr"
+unit = "thousand_barrels_per_day"
+title = "Weekly U.S. Field Production of Crude Oil"
+
+[[series]]
+id = "PET.WPULEUS3.W"
+report = "wpsr"
+unit = "percent"
+title = "Weekly U.S. Percent Utilization of Refinery Operable Capacity"
+
+[[series]]
+id = "NG.NW2_EPG0_SWO_R48_BCF.W"
+report = "wngsr"
+unit = "bcf"
+title = "Lower 48 States Natural Gas Working Underground Storage"

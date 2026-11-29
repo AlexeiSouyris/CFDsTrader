@@ -35,6 +35,8 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`daily_indicator.v1`](daily_indicator.v1.schema.json) | Daily indicator v1 | Indicadores de una vela diaria cerrada de un instrumento (#148, spec §13) |
 | [`daily_vol_tercile.v1`](daily_vol_tercile.v1.schema.json) | Daily volatility tercile v1 | Tercio de la volatilidad realizada de una vela diaria cerrada frente a su propia historia (spec §13 y spec ML §3) |
 | [`economic_event.v1`](economic_event.v1.schema.json) | Economic event v1 | Un evento del calendario económico (#91) |
+| [`eia_release.v1`](eia_release.v1.schema.json) | EIA release v1 | Una publicación de un informe semanal de la EIA (ADR 0021 §3.1 y §5) |
+| [`eia_weekly_value.v1`](eia_weekly_value.v1.schema.json) | EIA weekly value v1 | Un valor semanal de una serie de la EIA leído por su API v2 (ADR 0021 §3 y §5) |
 | [`emotional_state.v1`](emotional_state.v1.schema.json) | Emotional state v1 | Estados emocionales de la spec §9.1 (#220) de un instrumento en un momento |
 | [`exam_result.v1`](exam_result.v1.schema.json) | Exam result v1 | La calificación del motor de una sesión de replay de la Academia (docs/design/2026-11-academia.md §5.4, #720) |
 | [`fomc_statement_novelty.v1`](fomc_statement_novelty.v1.schema.json) | FOMC statement novelty v1 | Cuánto cambió el texto de un comunicado del FOMC respecto del comunicado anterior (#668), con un método |
@@ -310,6 +312,20 @@ Los escribe el motor (`cfds-journal`, tablas `proposals` y `outcomes` de `infra/
 - **`first` y `revised`:** la API del BLS da el valor vigente. Es `first` solo si se leyó antes de la publicación siguiente de la misma serie; si no, `revised`, y no entra en la sorpresa. Un solo `first` por serie y mes (índice único parcial).
 - **La sorpresa no se guarda:** la calcula Rust (`cfds_market_data::surprise`, #698) al leer las dos tablas. Rust las lee con `cfds_core::CalendarEstimate` y `cfds_core::ReleaseActual`, que aceptan lo mismo que los contratos (y `ReleaseActual` exige además `retrieved_at >= released_at`, como la tabla).
 - Tablas de **solo agregar** (`infra/migrations/0051_calendar_surprise.sql`, triggers). Clave natural de `release_actuals`: `(source, series_id, reference_period, vintage, value)`.
+
+### Energía semanal de la EIA (ADR 0021, #877)
+
+| Contrato | Tabla | Contenido |
+|---|---|---|
+| `eia_release.v1` | `eia_releases` | Una publicación del WPSR (petróleo) o del WNGSR (gas): `report`, `period_end` (el viernes de fin de la semana), `status` (`scheduled`, `rescheduled`, `out_of_cycle`), `scheduled_at` y `published_at` en UTC, `time_rule` (`schedule_standard`, `schedule_page`, `release_page`, `archive_date_standard`, `archive_date_end_of_day`) y `source_url`. |
+| `eia_weekly_value.v1` | `eia_weekly_values` | Un valor semanal de una serie: `series_id` (forma v1, de `config/eia.toml`), `period_end`, `value` (string decimal exacto), `unit`, `vintage` (`first` o `revised`), `released_at` (null si no se puede documentar), `retrieved_at` y `source_url` **sin** la clave. |
+
+- Dos contratos nuevos y no un `v2` de `official_release.v1` / `release_actual.v1` (ADR 0021 §5, elegido por el dueño): esos tienen listas cerradas y períodos mensuales.
+- Los escribe Python (`python -m cfds_intel.energy`, solo con `CFDS_DATA_MACHINE=1`), de la API v2 de la EIA con la clave `EIA_API_KEY` del `.env` del Mac mini. La clave nunca se guarda, ni en `source_url` ni en los logs (`[REDACTED]`).
+- **Anti look-ahead:** un backtest usa un valor en la vela `t` solo si `released_at` no es null y `released_at ≤` cierre de `t`; en vivo, desde `retrieved_at` (`CHECK retrieved_at >= released_at`). Las horas del Este pasan a UTC con `America/New_York`.
+- **`released_at` null** = sin hora documentada (WPSR antes de agosto de 2011; WNGSR antes de la primera lectura del calendario): se muestra, no entra a ningún backtest.
+- Tablas de **solo agregar** (`infra/migrations/0056_eia.sql`, triggers). Claves naturales: `eia_releases (report, period_end, status, scheduled_at)` y `eia_weekly_values (series_id, period_end, vintage, value)`. Un solo `first` por serie y semana.
+- Cita: "Fuente: U.S. Energy Information Administration (<fecha de publicación>)", sin el logo. Lo que se calcule con estos valores es cálculo nuestro, no dato de la EIA.
 
 ### Histórico de futuros (#247, ADR 0011 en propuesta)
 
