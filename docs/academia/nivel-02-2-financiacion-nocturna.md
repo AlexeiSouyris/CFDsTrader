@@ -44,7 +44,7 @@ faltan datos (por eso no opera ni en paper).
 
 ## Interactivo
 
-Un deslizador de noches: elegís instrumento, lado, tamaño y fecha, y el motor calcula con la serie
+**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: un deslizador de noches: elegís instrumento, lado, tamaño y fecha, y el motor calcula con la serie
 real de tipos de referencia del día elegido.
 
 ## Ejemplo resuelto

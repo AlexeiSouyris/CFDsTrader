@@ -59,7 +59,7 @@ funcione por sí misma.
 
 ## Interactivo
 
-La capa de tendencia de 1 h del motor sobre el gráfico de 15 m: cada tramo se pinta alcista,
+**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: la capa de tendencia de 1 h del motor sobre el gráfico de 15 m: cada tramo se pinta alcista,
 bajista o neutral según la última vela de 1 h cerrada, y la capa de patrones marca los dobles
 techos y suelos en la vela del gatillo.
 
@@ -99,8 +99,8 @@ solo preguntas.)
 
 ## Desbloquea
 
-- **Capa de soportes y resistencias** del motor.
-- **Patrones chartistas**: dobles techos y suelos marcados en su gatillo.
+- *(Todavía no está en la app.)* **Capa de soportes y resistencias** del motor.
+- *(Todavía no está en la app.)* **Patrones chartistas**: dobles techos y suelos marcados en su gatillo.
 
 ## Cifras y fuentes
 

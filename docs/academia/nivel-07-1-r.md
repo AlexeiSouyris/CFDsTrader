@@ -49,7 +49,7 @@ Cuando compares resultados en R, fijate de dónde salen.
 
 ## Interactivo
 
-Un conversor puntos ↔ € ↔ R: elegís tamaño, distancia al stop y resultado, y el motor devuelve las
+**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: un conversor puntos ↔ € ↔ R: elegís tamaño, distancia al stop y resultado, y el motor devuelve las
 tres medidas.
 
 ## Ejercicio

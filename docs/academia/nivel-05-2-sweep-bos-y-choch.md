@@ -61,7 +61,7 @@ revisados**, y lo que medimos nosotros con el FVG (lección 5.4) no dio a favor.
 
 ## Interactivo
 
-Un replay con los eventos marcados en el momento en que se confirman: el sweep al cierre de su vela
+**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: un replay con los eventos marcados en el momento en que se confirman: el sweep al cierre de su vela
 y el BOS o CHoCH al cierre de la vela que rompe, nunca antes.
 
 ## Ejemplo resuelto
@@ -96,7 +96,7 @@ son preguntas.)
 
 ## Desbloquea
 
-- **Capas de sweep y estructura**: barridas, BOS y CHoCH del motor sobre el gráfico.
+- *(Todavía no está en la app.)* **Capas de sweep y estructura**: barridas, BOS y CHoCH del motor sobre el gráfico.
 
 ## Cifras y fuentes
 

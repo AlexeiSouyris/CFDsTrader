@@ -64,7 +64,7 @@ todavía no hay una corrida anotada en el Issue #666. Más detalle en la lecció
 
 ## Interactivo
 
-El ATR(14) del motor sobre el gráfico, con un deslizador de período: cada cambio lo recalcula el
+**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: el ATR(14) del motor sobre el gráfico, con un deslizador de período: cada cambio lo recalcula el
 motor (la UI no calcula indicadores).
 
 ## Ejemplo resuelto
@@ -100,7 +100,7 @@ Los tres están dentro del rango permitido (0,5 a 3 ATR).
 
 ## Desbloquea
 
-- **ATR**: el ATR(14) del motor sobre el gráfico, con su período.
+- *(Todavía no está en la app.)* **ATR**: el ATR(14) del motor sobre el gráfico, con su período.
 
 ## Cifras y fuentes
 

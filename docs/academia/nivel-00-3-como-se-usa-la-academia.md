@@ -59,7 +59,7 @@ después no sirve para juzgar nada.
 
 ## Interactivo
 
-Un recorrido por la Terminal con todo bloqueado: cada candado dice qué lección lo abre y por qué
+**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: un recorrido por la Terminal con todo bloqueado: cada candado dice qué lección lo abre y por qué
 conviene aprender eso antes de usar la herramienta.
 
 ## Ejercicio

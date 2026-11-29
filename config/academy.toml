@@ -96,11 +96,11 @@ name = "Selector de fuente (CFD / futuros)"
 
 [[tools]]
 id = "tool.ticket_costs"
-name = "Columna de costos del ticket"
+name = "Columna de costos del ticket (todavía no está en la app)"
 
 [[tools]]
 id = "tool.cost_calculator"
-name = "Calculadora de costos"
+name = "Calculadora de costos (todavía no está en la app)"
 
 # Nivel 3 (#819).
 [[tools]]
@@ -125,12 +125,12 @@ name = "Regla de medición"
 
 [[tools]]
 id = "tool.journal_notes"
-name = "Notas del Diario"
+name = "Notas del Diario (todavía no está en la app)"
 
 # Nivel 4 (#819).
 [[tools]]
 id = "tool.pivots_layer"
-name = "Capa de pivotes del motor"
+name = "Capa de pivotes del motor (todavía no está en la app)"
 
 [[tools]]
 id = "tool.drawing"
@@ -138,11 +138,11 @@ name = "Dibujo: líneas horizontales, de tendencia y rectángulos"
 
 [[tools]]
 id = "tool.levels_layer"
-name = "Capa de soportes y resistencias"
+name = "Capa de soportes y resistencias (todavía no está en la app)"
 
 [[tools]]
 id = "tool.chart_patterns"
-name = "Patrones chartistas"
+name = "Patrones chartistas (todavía no está en la app)"
 
 # Nivel 5 (#819).
 [[tools]]
@@ -151,7 +151,7 @@ name = "Mapa de liquidez"
 
 [[tools]]
 id = "tool.sweep_structure"
-name = "Capas de sweep y estructura (BOS y CHoCH)"
+name = "Capas de sweep y estructura (BOS y CHoCH) (todavía no está en la app)"
 
 [[tools]]
 id = "tool.fvg_order_blocks"
@@ -164,7 +164,7 @@ name = "Estadísticas de FVG"
 # Nivel 6 (#828). RSI y VWAP no tienen herramienta: el motor no los calcula (lección 6.3).
 [[tools]]
 id = "tool.atr"
-name = "ATR"
+name = "ATR (todavía no está en la app)"
 
 [[tools]]
 id = "tool.moving_averages"
