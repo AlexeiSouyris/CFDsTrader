@@ -47,6 +47,7 @@ function frameOf(scene: Scene): Frame {
       if (m.kind === 'hline') prices.push(m.price)
       if (m.kind === 'zone') prices.push(m.lo, m.hi)
       if (m.kind === 'segment') prices.push(m.a[1], m.b[1])
+      if (m.kind === 'profile') for (const b of m.bins) prices.push(b.lo, b.hi)
     }
   const hi = Math.max(...prices)
   const lo = Math.min(...prices)
@@ -368,6 +369,28 @@ function Mark({
           >
             {m.text}
           </text>
+        </g>
+      )
+    }
+    case 'profile': {
+      const vmax = Math.max(1, ...m.bins.map((b) => b.v))
+      const width = (W - PAD.left - PAD.right) * 0.45
+      return (
+        <g data-mark="profile">
+          {m.bins.map((b) => (
+            <g key={b.lo} className={TONE[b.tone]}>
+              <motion.rect
+                x={PAD.left}
+                y={f.y(b.hi) + 0.5}
+                height={Math.max(f.y(b.lo) - f.y(b.hi) - 1, 1)}
+                fill="currentColor"
+                fillOpacity={b.tone === 'info' ? 0.25 : 0.5}
+                initial={reduced ? false : { width: 0 }}
+                animate={{ width: (b.v / vmax) * width }}
+                transition={{ duration: reduced ? 0 : 0.5 }}
+              />
+            </g>
+          ))}
         </g>
       )
     }
