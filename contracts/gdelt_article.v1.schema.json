@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/gdelt_article.v1.schema.json",
+  "title": "GDELT article v1",
+  "description": "Una nota del GKG 2.1 de GDELT filtrada por los temas de config/gdelt.toml (ADR 0020 §2.1, #876): finanzas, bancos centrales, energía y geopolítica con efecto económico. Fuente: The GDELT Project (https://www.gdeltproject.org/), que se cita en toda vista. Nunca trae nombres de personas, citas, autores ni el texto de la nota: solo el título que da GDELT tal como lo publicó el medio, su enlace, temas, países y el tono de GDELT. Solo se agrega, nunca se modifica. Lo escribe Python (cfds_intel.gdelt); es contexto, no suma al puntaje.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "gkg_record_id", "batch_at", "available_at", "retrieved_at", "source_domain", "url", "title",
+    "translated", "themes", "countries", "tone", "tone_positive", "tone_negative", "tone_polarity",
+    "word_count"
+  ],
+  "properties": {
+    "gkg_record_id": {
+      "description": "GKGRECORDID de GDELT: hora del lote, guion, una T si es traducida, y un número.",
+      "type": "string",
+      "pattern": "^\\d{14}-T?\\d+$"
+    },
+    "batch_at": {
+      "description": "Hora del lote de 15 minutos (nombre del archivo y prefijo de gkg_record_id), en UTC.",
+      "$ref": "#/$defs/utc"
+    },
+    "available_at": {
+      "description": "Desde cuándo vale la fila: la más tardía entre batch_at y el Last-Modified del archivo (ADR 0020 §3.2). Nada la puede usar antes (CLAUDE.md §5b). En el backtest se suma además [backtest] slack_minutes.",
+      "$ref": "#/$defs/utc"
+    },
+    "retrieved_at": { "description": "Cuándo la bajó el sistema, en UTC.", "$ref": "#/$defs/utc" },
+    "source_domain": {
+      "description": "Dominio del medio (V2SOURCECOMMONNAME).",
+      "type": "string",
+      "minLength": 1
+    },
+    "url": { "description": "Enlace a la nota original (V2DOCUMENTIDENTIFIER).", "type": "string", "minLength": 1 },
+    "title": {
+      "description": "Título de la nota tal como lo da GDELT (<PAGE_TITLE>), sin traducir. null si no lo trae (antes del 22-9-2019 o en notas sin título).",
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "translated": { "description": "true si GDELT la tradujo (T en el id). En v1 siempre false.", "type": "boolean" },
+    "themes": {
+      "description": "Los temas de config/gdelt.toml que tiene la nota, ordenados. Al menos uno.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Z0-9_]+$" }
+    },
+    "countries": {
+      "description": "Códigos de país de los lugares que nombra la nota, en FIPS 10-4 (no ISO), sin repetir y ordenados. Sin coordenadas.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Z]{2}$" }
+    },
+    "tone": { "description": "Tono de GDELT (V1.5TONE, primer valor), calculado por máquina.", "$ref": "#/$defs/decimal" },
+    "tone_positive": { "$ref": "#/$defs/decimal" },
+    "tone_negative": { "$ref": "#/$defs/decimal" },
+    "tone_polarity": { "$ref": "#/$defs/decimal" },
+    "word_count": { "description": "Cantidad de palabras de la nota según GDELT.", "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "utc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+    "decimal": {
+      "description": "Número como string decimal exacto, tal como lo da GDELT.",
+      "type": "string",
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    }
+  }
+}

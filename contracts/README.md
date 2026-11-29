@@ -50,6 +50,9 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`gateway_instruments.v1`](gateway_instruments.v1.schema.json) | Gateway instruments v1 | Respuesta de GET /api/v1/instruments del gateway (#231) |
 | [`gateway_journal.v1`](gateway_journal.v1.schema.json) | Gateway journal v1 | El diario de paper que devuelve el gateway en GET /api/v1/journal (#615) para la vista Diario de la UI |
 | [`gateway_news.v1`](gateway_news.v1.schema.json) | Gateway news v1 | Respuesta de GET /api/v1/news[?limit=<n>][&before=<UTC>][&feed=<feed>] del gateway (#600) |
+| [`gdelt_article.v1`](gdelt_article.v1.schema.json) | GDELT article v1 | Una nota del GKG 2.1 de GDELT filtrada por los temas de config/gdelt.toml (ADR 0020 §2.1, #876) |
+| [`gdelt_batch.v1`](gdelt_batch.v1.schema.json) | GDELT batch v1 | Un intento de leer un archivo de un lote de 15 minutos de GDELT 2.0 (ADR 0020 §3 y §6, #876), haya salido bien o no |
+| [`gdelt_event.v1`](gdelt_event.v1.schema.json) | GDELT event v1 | Un evento de GDELT 2.0 (tabla Events) de geopolítica (ADR 0020 §2.2, #876) |
 | [`ibkr_bar.v1`](ibkr_bar.v1.schema.json) | IBKR bar v1 | Una vela CERRADA tal como la da IBKR como fuente de datos (#536) |
 | [`ibkr_live_bar.v1`](ibkr_live_bar.v1.schema.json) | IBKR live bar v1 | Cada mensaje (campo data de un evento SSE) de GET /api/v1/ibkr/live?instrument=<id>&timeframe=<tf> del gateway (#558) |
 | [`imbalance.v1`](imbalance.v1.schema.json) | Imbalance v1 | Desequilibrio aproximado desde el precio al cierre de una vela (spec §5.4.1, #231) |

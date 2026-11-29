@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/gdelt_batch.v1.schema.json",
+  "title": "GDELT batch v1",
+  "description": "Un intento de leer un archivo de un lote de 15 minutos de GDELT 2.0 (ADR 0020 §3 y §6, #876), haya salido bien o no. Es el registro de huecos y de las horas reales de publicación: un lote que falta nunca se rellena. Solo se agrega: cada intento es una fila nueva. Lo escribe Python (cfds_intel.gdelt).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "batch_at", "file_kind", "url", "expected_size", "expected_md5", "last_modified", "retrieved_at",
+    "available_at", "status", "http_status", "rows_read", "rows_saved", "detail"
+  ],
+  "properties": {
+    "batch_at": { "description": "Hora del lote (nombre del archivo), en UTC, alineada a 15 minutos.", "$ref": "#/$defs/utc" },
+    "file_kind": { "description": "export (Events) o gkg.", "enum": ["export", "gkg"] },
+    "url": { "type": "string", "pattern": "^https://" },
+    "expected_size": {
+      "description": "Tamaño en bytes según lastupdate.txt o masterfilelist.txt. null si el lote no figuraba.",
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "expected_md5": { "type": ["string", "null"], "pattern": "^[0-9a-f]{32}$" },
+    "last_modified": { "description": "Last-Modified del archivo, en UTC. null si no se bajó.", "$ref": "#/$defs/utc_or_null" },
+    "retrieved_at": { "description": "Cuándo se intentó, en UTC.", "$ref": "#/$defs/utc" },
+    "available_at": {
+      "description": "La más tardía entre batch_at y last_modified (ADR 0020 §3.2). null si el intento no salió bien.",
+      "$ref": "#/$defs/utc_or_null"
+    },
+    "status": {
+      "description": "ok: guardado. missing: no figura o respondió 404 (hueco). md5_mismatch: tamaño o MD5 distintos. invalid: DATEADDED o V2.1DATE distintos de la hora del lote, o archivo ilegible. blocked: 403, 429 o desafío anti-bots (el comando se frena). error: falla de red o 5xx tras los reintentos.",
+      "enum": ["ok", "missing", "md5_mismatch", "invalid", "blocked", "error"]
+    },
+    "http_status": { "type": ["integer", "null"], "minimum": 100, "maximum": 599 },
+    "rows_read": { "description": "Filas del archivo.", "type": "integer", "minimum": 0 },
+    "rows_saved": { "description": "Filas que pasaron el filtro y se agregaron (las ya guardadas no cuentan).", "type": "integer", "minimum": 0 },
+    "detail": { "description": "Motivo corto si no salió bien.", "type": ["string", "null"], "maxLength": 300 }
+  },
+  "$defs": {
+    "utc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+    "utc_or_null": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" }
+  }
+}
