@@ -185,6 +185,9 @@ struct RawConfig {
     /// `[context]`: lo lee [`context::ContextConfig`].
     #[allow(dead_code)]
     context: toml::Table,
+    /// `[energy]`: lo lee [`energy::EnergyConfig`] (#882).
+    #[allow(dead_code)]
+    energy: toml::Table,
     /// `[ops]`: lo lee [`status::StatusConfig`] (#314).
     #[allow(dead_code)]
     ops: toml::Table,
