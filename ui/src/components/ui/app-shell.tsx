@@ -447,10 +447,10 @@ function Tabs({
   onSelect: (id: string) => void
 }) {
   return (
-    // en el celular cada una toma el ancho de su nombre (sin íconos ni teclas)
+    // en el celular no se muestran: la barra de abajo ya tiene las mismas secciones
     <nav
       aria-label="Secciones"
-      className="flex w-full border-b border-border sm:grid sm:w-auto sm:grid-cols-[repeat(var(--tabs),minmax(0,1fr))] sm:border-b-0"
+      className="ml-auto hidden md:grid md:grid-cols-[repeat(var(--tabs),minmax(0,1fr))]"
       style={{ '--tabs': tabs.length } as CSSProperties}
     >
       {tabs.map(({ id, label, icon: Icon }) => {

@@ -53,7 +53,11 @@ export function ToolLock({
   return (
     <div data-tool-lock={tool} className={cn('relative min-h-36 min-w-0', className)}>
       {/* la herramienta se ve, gris y sin poder usarse (fuera del orden de foco y del lector) */}
-      <div inert aria-hidden="true" className="pointer-events-none opacity-30 select-none">
+      <div
+        inert
+        aria-hidden="true"
+        className="pointer-events-none [mask-image:linear-gradient(to_bottom,black_60%,transparent)] opacity-30 select-none"
+      >
         {children}
       </div>
       <div className="absolute inset-0 flex justify-center p-2">
