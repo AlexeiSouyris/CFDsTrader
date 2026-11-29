@@ -9,8 +9,9 @@
 //! del broker simulado, los eventos de la Academia (`academy_events`, #719) y la cola del
 //! laboratorio (encolar y cancelar en `lab_jobs` y `lab_job_events`, #776), cada una en una
 //! transacción que se declara de escritura. La escritura exige el token local de
-//! `[paper] token_env`; sin él queda apagada. La UI llega con el proxy de Vite (`/api` → este
-//! servidor).
+//! `[paper] token_env`; sin él queda apagada. En modo dev la UI llega con el proxy de Vite (`/api`
+//! → este servidor); en producción la sirve este mismo servidor desde `ui/dist` (`[ui]`, #878,
+//! módulo `ui`), que agrega el token a los pedidos de la propia UI sin mandarlo al navegador.
 //!
 //! Fase 9 (#297): logs en líneas JSON por la salida de errores (sin secretos: el token y la
 //! contraseña de la base se registran para taparlos), alertas de `config/alerts.toml` y parada
@@ -56,6 +57,9 @@ use cfds_gateway::paper_runner::RunnerDeps;
 use cfds_gateway::status::{
     Feed, FeedWriter, StatusConfig, StatusDeps, is_status_route, respond_status,
 };
+use cfds_gateway::ui::{
+    RequestMeta, UiConfig, UiFiles, UiSession, is_ui_path, request_token, respond_ui,
+};
 use cfds_gateway::walk_forward::{is_walk_forward_route, respond_walk_forward};
 use cfds_gateway::{GatewayConfig, PgSource, Reply, ViewAnalysis, read_only_url, respond};
 use cfds_ibkr::IbkrConfig;
@@ -70,7 +74,7 @@ use cfds_storage::PgStore;
 use http_body_util::combinators::BoxBody;
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::{Bytes, Incoming};
-use hyper::header::{CACHE_CONTROL, CONTENT_TYPE};
+use hyper::header::{CACHE_CONTROL, CONTENT_TYPE, HeaderValue, SET_COOKIE};
 use hyper::service::service_fn;
 use hyper::{Request, Response};
 use hyper_util::rt::TokioIo;
@@ -150,6 +154,15 @@ struct State {
     lab: LabDeps,
     lab_store: PgLabStore,
     lab_clients: Arc<LabSseClients>,
+    /// La UI compilada (#878): `None` si no se sirve (modo dev con Vite, o sin build).
+    ui: Option<ServedUi>,
+}
+
+/// La UI servida por el gateway y su sesión (#878).
+struct ServedUi {
+    cfg: UiConfig,
+    files: UiFiles,
+    session: UiSession,
 }
 
 fn header<'a>(req: &'a Request<Incoming>, name: &str) -> Option<&'a str> {
@@ -158,13 +171,29 @@ fn header<'a>(req: &'a Request<Incoming>, name: &str) -> Option<&'a str> {
 
 /// Método, ruta, token, tipo de contenido y body de un pedido de escritura. El body se lee con
 /// límite: uno más grande se corta sin leerlo entero (`Err` con la respuesta 413).
+///
+/// El token es la cabecera `x-cfds-token` del cliente o, si la UI la sirve el gateway y el pedido
+/// viene de ella (cookie de sesión, `Host` permitido y `Origin` igual), el del propio gateway
+/// (#878, [`request_token`]).
 async fn read_request(
+    state: &State,
     req: Request<Incoming>,
     max_body: usize,
 ) -> Result<(String, String, Option<String>, Option<String>, Bytes), Reply> {
     let method = req.method().as_str().to_owned();
     let path = req.uri().path().to_owned();
-    let token = header(&req, "x-cfds-token").map(str::to_owned);
+    let token = request_token(
+        &RequestMeta {
+            method: &method,
+            host: header(&req, "host"),
+            origin: header(&req, "origin"),
+            sec_fetch_site: header(&req, "sec-fetch-site"),
+            cookie: header(&req, "cookie"),
+            header_token: header(&req, "x-cfds-token"),
+        },
+        state.ui.as_ref().map(|u| (&u.cfg, &u.session)),
+        state.token.as_deref(),
+    );
     let content_type = header(&req, "content-type").map(str::to_owned);
     match Limited::new(req.into_body(), max_body).collect().await {
         Ok(b) => Ok((method, path, token, content_type, b.to_bytes())),
@@ -178,7 +207,7 @@ async fn read_request(
 
 async fn academy_reply(state: &State, req: Request<Incoming>) -> Reply {
     let max = state.academy_routes.max_body_bytes;
-    let (method, path, token, content_type, body) = match read_request(req, max).await {
+    let (method, path, token, content_type, body) = match read_request(state, req, max).await {
         Ok(r) => r,
         Err(reply) => return reply,
     };
@@ -202,7 +231,7 @@ async fn academy_reply(state: &State, req: Request<Incoming>) -> Reply {
 
 async fn replay_reply(state: &State, req: Request<Incoming>) -> Reply {
     let max = state.academy_routes.max_body_bytes;
-    let (method, path, token, content_type, body) = match read_request(req, max).await {
+    let (method, path, token, content_type, body) = match read_request(state, req, max).await {
         Ok(r) => r,
         Err(reply) => return reply,
     };
@@ -232,7 +261,7 @@ async fn replay_reply(state: &State, req: Request<Incoming>) -> Reply {
 
 async fn lab_reply(state: &State, req: Request<Incoming>) -> Reply {
     let max = state.lab.routes.body_cap(req.uri().path());
-    let (method, path, token, content_type, body) = match read_request(req, max).await {
+    let (method, path, token, content_type, body) = match read_request(state, req, max).await {
         Ok(r) => r,
         Err(reply) => return reply,
     };
@@ -254,7 +283,7 @@ async fn lab_reply(state: &State, req: Request<Incoming>) -> Reply {
 
 async fn paper_reply(state: &State, req: Request<Incoming>) -> Reply {
     let (method, path, token, content_type, body) =
-        match read_request(req, state.paper_cfg.max_body_bytes).await {
+        match read_request(state, req, state.paper_cfg.max_body_bytes).await {
             Ok(r) => r,
             Err(reply) => return reply,
         };
@@ -287,7 +316,45 @@ fn no_store(res: &mut Response<Body>, content_type: &'static str) {
     );
 }
 
+/// Una ruta de la UI compilada (#878), con cabeceras contra clickjacking y sniffing.
+fn ui_response(ui: &ServedUi, req: &Request<Incoming>) -> Response<Body> {
+    let r = respond_ui(
+        &ui.files,
+        &ui.cfg,
+        req.method().as_str(),
+        req.uri().path(),
+        header(req, "host"),
+    );
+    let mut res = Response::new(Full::new(r.body).boxed());
+    *res.status_mut() =
+        hyper::StatusCode::from_u16(r.status).unwrap_or(hyper::StatusCode::INTERNAL_SERVER_ERROR);
+    let h = res.headers_mut();
+    h.insert(CONTENT_TYPE, HeaderValue::from_static(r.content_type));
+    h.insert(CACHE_CONTROL, HeaderValue::from_static(r.cache_control));
+    h.insert(
+        "x-content-type-options",
+        HeaderValue::from_static("nosniff"),
+    );
+    h.insert("x-frame-options", HeaderValue::from_static("DENY"));
+    h.insert(
+        "content-security-policy",
+        HeaderValue::from_static("frame-ancestors 'none'"),
+    );
+    h.insert("referrer-policy", HeaderValue::from_static("same-origin"));
+    if r.set_cookie
+        && let Ok(v) = HeaderValue::from_str(&ui.session.set_cookie())
+    {
+        h.insert(SET_COOKIE, v);
+    }
+    res
+}
+
 async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Body>, Infallible> {
+    if let Some(ui) = &state.ui
+        && is_ui_path(req.uri().path())
+    {
+        return Ok(ui_response(ui, &req));
+    }
     if is_ibkr_live_route(req.uri().path()) {
         // Vela en formación (#558): SSE, un mensaje por segundo como mucho.
         let mut res = match respond_ibkr_live(
@@ -525,6 +592,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let academy_cfg = AcademyConfig::from_toml(ACADEMY)?;
     let lesson_docs = LessonDocs::load(&academy_cfg, &repo_root())?;
     let academy_routes = AcademyRoutes::from_toml(GATEWAY)?;
+    let ui_cfg = UiConfig::from_toml(GATEWAY)?;
     let replay_deps = ReplayDeps::from_config(
         &academy_cfg,
         &catalog,
@@ -740,6 +808,36 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let fund_cfg = FundConfig::from_toml(FUND)?;
     let fund = PgFund::new(store.pool().clone());
+    // La UI compilada (#878). Sin build (modo dev), solo /api, como siempre.
+    let ui = if ui_cfg.serve {
+        let dir = ui_cfg.dist_dir(&repo_root());
+        match UiFiles::load(&dir, ui_cfg.max_bytes) {
+            Ok(files) => {
+                log.log(
+                    Level::Info,
+                    "gateway",
+                    "ui_served",
+                    json!({ "dist": ui_cfg.dist.display().to_string(), "files": files.len(), "bytes": files.total_bytes() }),
+                );
+                Some(ServedUi {
+                    cfg: ui_cfg,
+                    files,
+                    session: UiSession::random()?,
+                })
+            }
+            Err(reason) => {
+                log.log(
+                    Level::Warn,
+                    "gateway",
+                    "ui_not_served",
+                    json!({ "reason": reason }),
+                );
+                None
+            }
+        }
+    } else {
+        None
+    };
     let state = Arc::new(State {
         feed,
         ops_events_limit: status_cfg.events_limit,
@@ -769,6 +867,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         lab,
         lab_store,
         lab_clients: Arc::default(),
+        ui,
         source: PgSource {
             store,
             config: cfg.clone(),

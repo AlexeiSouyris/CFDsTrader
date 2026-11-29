@@ -206,7 +206,7 @@ fn internal(e: String) -> Reply {
 }
 
 /// Comparación en tiempo constante (el token no se filtra por el tiempo de respuesta).
-fn same_token(a: &str, b: &str) -> bool {
+pub(crate) fn same_token(a: &str, b: &str) -> bool {
     a.len() == b.len()
         && a.bytes()
             .zip(b.bytes())

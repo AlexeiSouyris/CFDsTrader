@@ -1,8 +1,25 @@
 # Gateway: API del motor para la UI (#231, #278): lectura, más las rutas del broker simulado (solo paper).
 
 [server]
-# Dirección donde escucha. Por defecto solo la máquina local; la UI llega con el proxy de Vite.
+# Dirección donde escucha. Por defecto solo la máquina local. En modo dev la UI llega con el proxy
+# de Vite; en modo producción (CFDS_UI_MODE=prod, #878) el gateway sirve la UI acá mismo.
 bind = "127.0.0.1:8787"
+
+# La UI compilada servida por el gateway (#878, ADR 0019 fase 1): el servidor de producción.
+# Se lee una vez al arrancar (para ver un build nuevo, reiniciar el gateway). Si `dist` no tiene
+# index.html, el gateway avisa en el log y sirve solo /api, como en el modo dev.
+# Escrituras: al servir index.html el gateway pone la cookie `cfds_ui` (HttpOnly, SameSite=Strict,
+# distinta en cada arranque) y agrega él mismo el token x-cfds-token solo si la cookie coincide, el
+# Host está permitido y el Origin es ese mismo Host. El token nunca llega al navegador.
+[ui]
+serve = true
+# Carpeta de `npm run build` (ui/), relativa a la raíz del repo.
+dist = "ui/dist"
+# Tope de lo que se carga en memoria (hoy el build pesa ~2 MB).
+max_mb = 64
+# Nombres de host aceptados además de localhost y las IP (anti DNS rebinding). ".ts.net": la
+# tailnet con `tailscale serve`, igual que `allowedHosts` de Vite.
+allowed_hosts = [".ts.net"]
 
 [view]
 # Lo que la vista de liquidez abre primero. DE40 en 1d es lo que hoy tiene datos reales (#231).

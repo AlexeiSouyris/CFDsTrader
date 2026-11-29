@@ -1,0 +1,19 @@
+# Plantilla (#878): infra/scripts/install.sh reemplaza @ROOT@ y @PATH@ y la copia a
+# ~/.config/systemd/user/. Linux, modo producción: el gateway sirve la UI compilada.
+[Unit]
+Description=CFDsTrader: gateway + UI (modo producción)
+
+[Service]
+Type=simple
+WorkingDirectory=@ROOT@
+Environment=PATH=@PATH@
+Environment=CFDS_UI_MODE=prod
+Environment=CFDS_NO_OPEN=1
+ExecStart=/bin/sh @ROOT@/infra/scripts/autostart_terminal.sh
+Restart=always
+RestartSec=30
+StandardOutput=append:@ROOT@/logs/autostart_terminal.log
+StandardError=append:@ROOT@/logs/autostart_terminal.log
+
+[Install]
+WantedBy=default.target
