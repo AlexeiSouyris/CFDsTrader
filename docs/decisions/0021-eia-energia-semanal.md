@@ -1,8 +1,8 @@
 # 0021 – Inventarios y producción semanales de energía de la EIA (EE. UU.)
 
-- **Estado:** propuesta
+- **Estado:** aprobada (29-11-2026)
 - **Fecha:** 2026-11-26
-- **Aprobada por:** pendiente. Solo el dueño la aprueba (modo de un solo constructor, `CLAUDE.md`); un agente no la da por aprobada. **Nada de este ADR habilita dinero real ni órdenes reales.**
+- **Aprobada por:** el dueño, 29-11-2026 (modo de un solo constructor, #873): «0021, si usemos eso y hagamos los que vos quieras y lo que mejor quede.» **Nada de este ADR habilita dinero real ni órdenes reales.**
 - **Issue:** #735 (épica #707, eje 4; investigación #711, recomendación 5)
 - **Relacionados:** [ADR 0003](0003-modelo-adaptativo-y-contexto.md) §C (el contexto se mide antes de sumar al puntaje), [ADR 0006](0006-fuentes-de-noticias.md) §3 (un evento existe desde que se publicó su calendario), [ADR 0012](0012-tesoro-y-vix.md) (fuente oficial con hora de publicación), [ADR 0013](0013-materias-primas-oro.md) (materias primas), [ADR 0016](0016-calendario-historico-oficial.md) (calendario oficial e histórico), [ADR 0018](0018-sorpresa-del-calendario.md) (primer dato y dato revisado), `docs/research/2026-11-terminal-pro-investigacion.md` §3.2, #734 (ADR 0020 de GDELT, hermano)
 
@@ -198,3 +198,15 @@ Contratos primero (`CLAUDE.md` §1): se definen en el PR de la ingesta o en uno 
 6. **Índice de informes viejos del WPSR:** guardarlo él desde el navegador o dejar que un agente lo lea una vez con su herramienta web.
 
 Aprobado este ADR, se abre el Issue de la ingesta: contratos, migraciones, `config/eia.toml`, el módulo, `.env.example`, tests (semanas con feriado, atraso, publicación fuera de calendario, cambio de hora, clave ausente, clave borrada de los logs, semana nueva antes de hora) y la carga en el Mac mini.
+
+## Decisión del dueño (29-11-2026)
+
+Cita textual: «0021, si usemos eso y hagamos los que vos quieras y lo que mejor quede.»
+
+El dueño delegó las opciones en lo recomendado:
+1. **EIA aprobada** como fuente.
+2. **La clave sigue siendo del dueño:** él se registra en la EIA con su email, acepta los términos y la pone en el `.env` como `EIA_API_KEY`. Hasta que exista, la ingesta no corre (§2).
+3. **Series:** la lista recomendada de §"Series".
+4. **Producción de gas natural:** fuera de v1.
+5. **Contratos:** dos contratos nuevos.
+6. **Índice de informes viejos del WPSR:** lo lee un agente una vez con su herramienta web (§3.2).
