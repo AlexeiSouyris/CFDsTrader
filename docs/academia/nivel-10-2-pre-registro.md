@@ -79,7 +79,7 @@ Hoy el libro tiene solo la fila de inicio: **ninguna hipótesis gastó todavía*
 
 ## Interactivo
 
-La plantilla de pre-registro (hipótesis, regla, criterios, prohibidos, filtro de borde bruto, W
+**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: la plantilla de pre-registro (hipótesis, regla, criterios, prohibidos, filtro de borde bruto, W
 antes y después, α_j y N) y el libro del presupuesto global con su única fila de hoy.
 
 ## Ejercicio

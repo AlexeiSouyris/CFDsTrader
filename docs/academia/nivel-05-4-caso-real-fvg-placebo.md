@@ -59,7 +59,7 @@ antes de creerla.
 
 ## Interactivo
 
-El gráfico de la diferencia **real − placebo** mes por mes, con su promedio y su banda: se ve que
+**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: el gráfico de la diferencia **real − placebo** mes por mes, con su promedio y su banda: se ve que
 cambia de signo de un año a otro, sin una tendencia.
 
 ## Ejercicio

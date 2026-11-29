@@ -43,7 +43,7 @@ expresar en R: **spread ÷ distancia del stop**. Cuanto más corto el stop, más
 
 ## Interactivo
 
-El spread dibujado sobre una vela real de 15 minutos: una franja muestra cuánto de la vela "es
+**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: el spread dibujado sobre una vela real de 15 minutos: una franja muestra cuánto de la vela "es
 costo". El motor manda la vela y el spread del catálogo.
 
 ## Ejemplo resuelto
@@ -75,7 +75,7 @@ Los ATR son de ejemplo; en el interactivo el motor usa el ATR real de la vela.
 
 ## Desbloquea
 
-- **Columna de costos** del ticket.
+- *(Todavía no está en la app.)* **Columna de costos** del ticket.
 
 ## Cifras y fuentes
 
