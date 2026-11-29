@@ -47,6 +47,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`fvg_event.v1`](fvg_event.v1.schema.json) | FVG event v1 | Un fair value gap (definición de la spec §5.4) con su creación, toque, mitad, llenado, vencimiento y reacción, evaluado con velas cerradas hasta as_of (spec §5… |
 | [`fx_rate.v1`](fx_rate.v1.schema.json) | FX rate v1 | Un tipo de cambio diario de referencia, tal como lo publicó la fuente (ADR 0013 §4 |
 | [`gateway_calendar.v1`](gateway_calendar.v1.schema.json) | Gateway calendar v1 | Respuesta de GET /api/v1/calendar[?from=<UTC>][&to=<UTC>] del gateway (#600) |
+| [`gateway_energy.v1`](gateway_energy.v1.schema.json) | Gateway energy v1 | Respuesta de GET /api/v1/energy del gateway (#882) |
 | [`gateway_ibkr_bars.v1`](gateway_ibkr_bars.v1.schema.json) | Gateway IBKR bars v1 | Respuesta de GET /api/v1/ibkr/bars?instrument=<id>&timeframe=<tf>[&limit=<n>][&before=<UTC>] del gateway (#551) |
 | [`gateway_ibkr_watchlist.v1`](gateway_ibkr_watchlist.v1.schema.json) | Gateway IBKR watchlist v1 | Respuesta de GET /api/v1/ibkr/watchlist del gateway (#551) |
 | [`gateway_instruments.v1`](gateway_instruments.v1.schema.json) | Gateway instruments v1 | Respuesta de GET /api/v1/instruments del gateway (#231) |
@@ -265,6 +266,7 @@ Los escribe el motor (`cfds-journal`, tablas `proposals` y `outcomes` de `infra/
 | `news_interpretation.v1` | tabla `news_interpretations` y stream `news_interpretations.v1` (#186) | Interpretación automática de una noticia (spec §9): resumen en español y, por instrumento, `sentiment` ∈ [−1, 1] y `relevance` ∈ [0, 1] como string decimal, con el intérprete registrado (nombre, versión, modelo y SHA-256 del prompt). Id propio e idempotente. |
 | `gateway_news.v1` | (respuesta del gateway) | `GET /api/v1/news[?limit=<n>][&before=<UTC>][&feed=<feed>]` (#600): noticias de `news_items` (`news_item.v1`) de la más nueva a la más vieja, cada una con sus interpretaciones (`news_interpretation.v1`) ya existentes, y `next_before` para la página siguiente. Solo junta contratos existentes; nada aparece antes de su `published_at` / `interpreted_at`. |
 | `gateway_calendar.v1` | (respuesta del gateway) | `GET /api/v1/calendar[?from=<UTC>][&to=<UTC>]` (#600): eventos de `economic_events` (`economic_event.v1`) y publicaciones de `official_releases` (`official_release.v1`) con hora en `[from, to]`, publicados a más tardar ahora. Solo lectura. |
+| `gateway_energy.v1` | (respuesta del gateway) | `GET /api/v1/energy` (#882): las últimas `[energy] weeks` semanas de cada serie de `config/eia.toml` (`eia_weekly_values`, ADR 0021), con la última lectura de cada semana hecha hasta ahora (`retrieved_at ≤ as_of`). `change` (valor menos el de la semana anterior) es **cálculo nuestro**, del gateway en Rust; la UI no calcula. Solo lectura. |
 
 - Una interpretación existe desde `interpreted_at`, que nunca es anterior a `published_at` de la noticia (CLAUDE.md §5b).
 - El **ajuste de −2 a +2** del puntaje (spec §6 y §9) **no** viaja en el evento: lo calcula el motor en Rust a partir de `sentiment` y `relevance`, porque el puntaje vive en un solo lugar.

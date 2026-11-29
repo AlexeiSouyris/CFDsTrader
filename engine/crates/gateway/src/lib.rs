@@ -31,6 +31,7 @@ pub mod academy;
 pub mod academy_replay;
 pub mod context;
 pub mod emotions;
+pub mod energy;
 pub mod fund;
 pub mod ibkr;
 pub mod ibkr_live;

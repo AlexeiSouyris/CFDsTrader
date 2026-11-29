@@ -170,6 +170,11 @@ risk_preview_days = 30
 # operaciones con hora y R ocupa ~1 MB).
 sim_max_body_bytes = 1048576
 
+# Energía semanal de la EIA (#882, ADR 0021): /api/v1/energy, solo lectura.
+[energy]
+# Semanas que devuelve cada serie (las últimas).
+weeks = 12
+
 # Contexto de mercado del Panel (#294): /api/v1/sentiment y /api/v1/analogs, solo lectura.
 [context]
 # Valores del índice de sentimiento que devuelve la historia de un instrumento (los últimos).

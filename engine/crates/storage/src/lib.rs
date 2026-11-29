@@ -18,6 +18,7 @@
 //! Las migraciones viven en `infra/migrations/` y se aplican con [`PgStore::migrate`].
 
 mod economic_events;
+mod eia_values;
 mod emotional_states;
 mod futures_bars;
 mod futures_candles;
@@ -38,6 +39,7 @@ mod pg;
 mod stream;
 pub mod test_db;
 
+pub use eia_values::EiaValueRow;
 pub use futures_candles::{CandleFeed, IbkrFeed};
 pub use ibkr_bars::{IbkrBarCorrection, IbkrBarRow, IbkrSeries, IbkrSeriesKey};
 pub use lab_stream::{LabStream, lab_stream_key};
