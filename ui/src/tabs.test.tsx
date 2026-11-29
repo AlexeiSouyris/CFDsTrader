@@ -74,8 +74,8 @@ describe('pestañas principales (#286)', () => {
     expect(within(nav).getByText('Inicio').closest('a')).toHaveAttribute('aria-current', 'true')
   })
 
-  it('Performance muestra las corridas de backtest tal como llegan, sin prometer nada', () => {
-    history.replaceState(null, '', '/#performance')
+  it('Backtest muestra las corridas de backtest tal como llegan, sin prometer nada', () => {
+    history.replaceState(null, '', '/#backtest')
     render(<App initialStage="app" />)
     const table = screen.getByRole('table', { name: 'Corridas de backtest' })
     const rows = within(table).getAllByRole('row').slice(1)
@@ -121,13 +121,16 @@ describe('pestañas principales (#286)', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     history.replaceState(null, '', '/#performance')
     render(<App initialStage="app" />)
-    const table = screen.getByRole('table', { name: 'Corridas de backtest' })
-    const scroller = table.parentElement!
+    // una tabla ancha con su scroll horizontal (las corridas viven en Backtest desde #872)
+    const scroller = document.createElement('div')
+    const row = document.createElement('div')
+    scroller.append(row)
+    screen.getByRole('main').append(scroller)
     // jsdom no carga el CSS de Tailwind: la clase overflow-x-auto se replica en línea
     scroller.style.overflowX = 'auto'
     Object.defineProperty(scroller, 'scrollWidth', { configurable: true, value: 900 })
     Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 400 })
-    swipe(within(table).getAllByRole('row')[1], 300)
+    swipe(row, 300)
     expect(heading()).toHaveTextContent('Performance')
 
     fireEvent.wheel(screen.getByRole('main'), { deltaX: 300, deltaY: 0, ctrlKey: true })

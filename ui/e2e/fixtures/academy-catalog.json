@@ -5590,7 +5590,7 @@
     },
     {
       "id": "tool.backtest_runs",
-      "name": "Corridas de backtest (Performance)",
+      "name": "Corridas de backtest (Backtest)",
       "lesson_id": "9.1"
     },
     {

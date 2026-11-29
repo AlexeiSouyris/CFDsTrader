@@ -203,11 +203,11 @@ name = "Barra de estado de la operación (kill switch y pérdida del día)"
 id = "tool.variance_simulator"
 name = "Simulador de varianza y Monte Carlo (Laboratorio)"
 
-# Nivel 9 (#838). Corridas guardadas (Performance), PBO y Sharpe deflactado de los informes,
+# Nivel 9 (#838). Corridas guardadas (Backtest, #872), PBO y Sharpe deflactado de los informes,
 # walk-forward con el fuera de muestra, y el registro de resultados.
 [[tools]]
 id = "tool.backtest_runs"
-name = "Corridas de backtest (Performance)"
+name = "Corridas de backtest (Backtest)"
 
 [[tools]]
 id = "tool.pbo"

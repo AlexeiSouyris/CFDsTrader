@@ -33,7 +33,7 @@ export const DOORS: Door[] = [
     view: 'investigacion',
     section: 'research',
     title: 'Investigación',
-    description: 'Corridas, walk-forward, modelo, propuestas, liquidez y glosario.',
+    description: 'Paper vs backtest, modelo, propuestas, liquidez y glosario.',
     icon: FlaskConical,
     shortcut: '3',
   },

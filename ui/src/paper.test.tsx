@@ -10,7 +10,7 @@ import type {
   TicketVerdict,
 } from '@/lib/paper-contracts'
 import { BACKTEST_RUNS, CURRENT_MEMBER, PAPER_ACCOUNT, PAPER_POSITIONS } from '@/mocks'
-import { PerformanceView } from '@/views/performance'
+import { BacktestView } from '@/views/backtest'
 import { TerminalView } from '@/views/terminal'
 
 /** Datos del broker simulado de prueba (no son precios reales), con la forma de los contratos. */
@@ -253,19 +253,19 @@ describe('terminal con el broker simulado del gateway (#292)', () => {
   })
 })
 
-describe('Performance con las corridas del gateway (#292)', () => {
+describe('Backtest con las corridas del gateway (#292, #872)', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('lista las corridas de GET /api/v1/backtest_runs', async () => {
     gateway({})
-    render(<PerformanceView onOpen={() => {}} />)
+    render(<BacktestView />)
     expect(await screen.findByText('1 corrida del motor')).toBeInTheDocument()
     const rows = within(screen.getByRole('table', { name: 'Corridas de backtest' })).getAllByRole(
       'row',
     )
     expect(rows).toHaveLength(2)
     expect(rows[1]).toHaveTextContent(BACKTEST_RUNS[1].run_id)
-    expect(document.body).toHaveTextContent('simulación (paper)')
+    expect(document.body).toHaveTextContent('resultados del pasado')
   })
 
   it('sin gateway muestra las de ejemplo, marcadas así', async () => {
@@ -273,7 +273,7 @@ describe('Performance con las corridas del gateway (#292)', () => {
       'fetch',
       vi.fn(async () => new Response('', { status: 503 })),
     )
-    render(<PerformanceView onOpen={() => {}} />)
+    render(<BacktestView />)
     expect(
       await screen.findByText(`${BACKTEST_RUNS.length} corridas (ejemplo)`),
     ).toBeInTheDocument()

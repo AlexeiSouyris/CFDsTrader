@@ -220,10 +220,10 @@ export function RecentResults({
             </ol>
             <button
               type="button"
-              onClick={() => onOpen('performance')}
+              onClick={() => onOpen('backtest')}
               className="mt-3 inline-flex min-h-6 items-center text-[12px] font-bold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
             >
-              Ver todas en Investigación →
+              Ver todas en Backtest →
             </button>
           </div>
         </div>

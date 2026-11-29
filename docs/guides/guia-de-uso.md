@@ -98,9 +98,9 @@ Donde se opera **en simulación**.
   - Esa probabilidad es una **frecuencia del pasado**, con su rango. Con menos de 30 casos dice "Datos insuficientes".
   - Las propuestas vencen a los 10 minutos.
 
-### Performance
+### Backtest
 
-Cómo le fue a la simulación, con costos incluidos: [spread](../GLOSARIO.md#spread), [slippage](../GLOSARIO.md#slippage-deslizamiento) y [financiación](../GLOSARIO.md#swap--financiación-overnight).
+Apartado propio en la barra lateral, entre **Inicio** y **Terminal** (#872). Las corridas del motor, con costos incluidos: [spread](../GLOSARIO.md#spread), [slippage](../GLOSARIO.md#slippage-deslizamiento) y [financiación](../GLOSARIO.md#swap--financiación-overnight). Son resultados del pasado, no promesas. Arriba, el retorno y el drawdown máximo de la última corrida; abajo, sus estadísticas.
 
 - **Corridas de backtest:** cada [backtest](../GLOSARIO.md#backtest) guardado, con sus columnas:
   - operaciones, retorno y drawdown máximo;
@@ -117,6 +117,11 @@ Cómo le fue a la simulación, con costos incluidos: [spread](../GLOSARIO.md#spr
   - la tabla de **sensibilidad** de los parámetros. Si un parámetro "cambia de signo", aparece resaltado: el resultado depende mucho de ese valor;
   - el tramo [fuera de muestra](../GLOSARIO.md#datos-fuera-de-muestra), aparte y sin retocar.
   - Si no hay reporte, lo dice. Hoy DE40 todavía no tiene datos suficientes para generarlo.
+
+### Performance
+
+Cómo le va a la simulación: el fondo, la comparación con el backtest, el aprendizaje y el modelo. Las corridas ya no están acá: "Ver las corridas en Backtest" lleva a su apartado.
+
 - **Paper vs backtest:** compara el broker simulado con el backtest del mismo período y explica la diferencia por causa. Por ejemplo, precio de ejecución, tamaño, swap o una orden que falta.
 - **Aprendizaje:** el informe del diario.
   - Trae la **calibración** (¿la probabilidad mostrada se cumplió?), el aporte de cada señal en [R](../GLOSARIO.md#r-múltiplo-de-riesgo) y las propuestas de cambio.

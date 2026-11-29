@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import App from '@/App'
 import { compareDecimal, sortRows } from '@/lib/sort-rows'
-import { PerformanceView } from '@/views/performance'
+import { BacktestView } from '@/views/backtest'
 
 afterEach(() => {
   localStorage.clear()
@@ -36,7 +36,7 @@ describe('Investigación (#581, etapa 6)', () => {
         .getAllByRole('button')
         .map((b) => b.textContent),
     ).toEqual([
-      'Corridas',
+      'Performance',
       'Paper vs backtest',
       'Aprendizaje',
       'Modelo',
@@ -44,7 +44,8 @@ describe('Investigación (#581, etapa 6)', () => {
       'Liquidez',
       'Glosario',
     ])
-    expect(screen.getByRole('table', { name: 'Corridas de backtest' })).toBeInTheDocument()
+    // las corridas tienen su apartado propio (#872): Investigación no las mezcla
+    expect(screen.queryByRole('table', { name: 'Corridas de backtest' })).toBeNull()
   })
 
   it('el índice lleva a cada parte y le pasa el foco, sin cambiar el hash', () => {
@@ -89,7 +90,7 @@ describe('Investigación (#581, etapa 6)', () => {
 
 describe('tablas ordenables (#581, etapa 6)', () => {
   it('ordena las corridas por columna: mayor primero, luego menor, luego como llegaron', () => {
-    render(<PerformanceView onOpen={() => {}} />)
+    render(<BacktestView />)
     const original = runIds()
     const header = screen.getByRole('button', { name: 'Retorno' })
     fireEvent.click(header)

@@ -18,7 +18,7 @@ import { GlossaryView, ProposalsView } from '@/views/phase10'
  * Performance, sus bloques (ids de `views/phase8.tsx`).
  */
 const RESEARCH_INDEX = [
-  { id: 'inv-performance', label: 'Corridas', view: 'performance' },
+  { id: 'inv-performance', label: 'Performance', view: 'performance' },
   { id: 'perf-paper-vs-backtest', label: 'Paper vs backtest' },
   { id: 'perf-aprendizaje', label: 'Aprendizaje' },
   { id: 'perf-modelo', label: 'Modelo' },
@@ -146,13 +146,13 @@ export function ResearchView({ onOpen }: { onOpen: (view: string) => void }) {
 
       <div className="grid min-w-0 gap-10">
         <p className="max-w-[68ch] font-serif text-[17px] leading-relaxed text-muted-foreground">
-          Lo que el motor probó y midió, para leer con calma: corridas con sus costos, la
-          comparación con la simulación, el modelo, las propuestas, la liquidez y los términos. Son
-          resultados del pasado, no promesas.
+          Lo que el motor probó y midió, para leer con calma: la comparación con la simulación, el
+          modelo, las propuestas, la liquidez y los términos. Las corridas de backtest tienen su
+          apartado propio. Son resultados del pasado, no promesas.
         </p>
         <Part
           id="inv-performance"
-          kicker="Corridas y modelo"
+          kicker="Fondo y modelo"
           title="Performance"
           view="performance"
           onOpen={onOpen}
