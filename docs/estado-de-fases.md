@@ -248,7 +248,7 @@ Los comandos se corren desde la raíz del repo. Los que leen la base necesitan `
 
 - **Runner de paper:** el dueño pidió prenderlo ("prendé el runner paper", #380). El PR #382 queda en borrador hasta que vuelvan las velas en vivo de IG (después del 27-11-2026 a las 20:30 UTC).
 - **`CFDS_GATEWAY_TOKEN`:** el dueño lo definió en el `.env` del Mac mini.
-- **Crontab:** el dueño lo instaló con las rutas de `~/Documents/CFDsTrader Home`.
+- **Crontab:** el dueño lo instaló con las rutas de `~/Documents/CFDsTrader Home`. Desde el 29-11-2026 las rutas son de `~/CFDsTrader` ("dale, mové el proyecto fuera de Documents", #867).
 - **Capital de paper:** 10 000 € simulados ("dale, poné 10.000 € de capital para el paper", #484 y #485).
 - **ML después de v1 y v2:** se cierra por ahora; se sigue mostrando B1 (#158). Textual: "dale, vos hace lo que sea necesario".
 - **Investigación:** se corrió la ronda 2 con la tendencia mensual (A) y el momentum intradía (B) (#486 y #490). Ninguna pasa, y el presupuesto de error de #466 quedó agotado. El dueño pidió un **programa nuevo** que cambie la pregunta (#493), sumando los patrones de manipulación detectables (#492 y #494).
