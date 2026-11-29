@@ -45,6 +45,10 @@ que cierra a las 11:00: **una hora después** de que empezó la vela del pivote.
 
 ## Interactivo
 
+Arriba de este texto, en **Paso a paso**, hay tres animaciones con las velas de esta lección:
+cómo se fija un **alto**, cómo se fija un **bajo** y un candidato que **se cae** porque una vela
+posterior lo supera. Avanzá de a un paso y fijate en qué vela se confirma cada uno.
+
 Un replay donde el pivote "aparece" recién en la vela N: avanzás vela por vela y la capa de pivotes
 del motor marca cada uno en el momento en que se confirma, no antes.
 
