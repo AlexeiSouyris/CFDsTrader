@@ -5,7 +5,7 @@
  * 0–7 con el texto y las preguntas de cada lección, sin las claves, #837, y el texto de la lección
  * 0.1, #799).
  */
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import catalogFixture from '../e2e/fixtures/academy-catalog.json'
@@ -65,6 +65,16 @@ describe('Academia (#769)', () => {
     expect(strip).toHaveTextContent('Lecciones aprobadas0 / 56')
     expect(strip).toHaveTextContent('Herramientas abiertas0 / 38')
     expect(strip).toHaveTextContent('80 % de respuestasprovisorio')
+  })
+
+  it('«Ir a la lección» del candado de Replay libre abre la 3.3 también desde la Academia (#914)', async () => {
+    gateway()
+    render(<AcademyView />)
+    const map = await screen.findByRole('navigation', { name: 'Mapa de niveles' })
+    fireEvent.click(within(map).getAllByRole('button')[55])
+    expect(await screen.findByRole('article', { name: /Pasar por suerte/ })).toBeVisible()
+    fireEvent.click(screen.getAllByRole('link', { name: 'Ir a la lección' })[0])
+    expect(await screen.findByRole('article', { name: /Primer replay/ })).toBeVisible()
   })
 
   it('sin contenido todavía: «Contenido en preparación», sin inventar lecciones', async () => {
