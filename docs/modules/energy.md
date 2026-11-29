@@ -18,4 +18,6 @@ resumen: Inventarios y producción semanales de energía de la EIA (ADR 0021) co
 
 ## Estado
 
+- La terminal lo muestra por `GET /api/v1/energy` del gateway (`gateway_energy.v1`, #882).
+
 - Ingesta, calendario e índice histórico (#877). Pendiente: que el dueño cree la clave para activar `history` y el cron de `live`.

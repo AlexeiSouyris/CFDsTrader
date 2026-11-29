@@ -31,6 +31,7 @@ pub mod academy;
 pub mod academy_replay;
 pub mod context;
 pub mod emotions;
+pub mod energy;
 pub mod fund;
 pub mod ibkr;
 pub mod ibkr_live;
@@ -184,6 +185,9 @@ struct RawConfig {
     /// `[context]`: lo lee [`context::ContextConfig`].
     #[allow(dead_code)]
     context: toml::Table,
+    /// `[energy]`: lo lee [`energy::EnergyConfig`] (#882).
+    #[allow(dead_code)]
+    energy: toml::Table,
     /// `[ops]`: lo lee [`status::StatusConfig`] (#314).
     #[allow(dead_code)]
     ops: toml::Table,
