@@ -42,6 +42,8 @@ después.
 
 ## Interactivo
 
+Arriba de este texto, en **Paso a paso**, hay animaciones con velas de ejemplo: cómo se arma un **soporte** con 3 pivotes confirmados, su zona de ±0,15 %, un **rechazo** y cómo se marca en el examen.
+
 Dibujás tu línea en un día real; después se prende la capa de soportes y resistencias del motor y
 ves la diferencia: cuáles de tus líneas coinciden con un nivel del motor y qué niveles no viste.
 

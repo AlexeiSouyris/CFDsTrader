@@ -61,6 +61,8 @@ revisados**, y lo que medimos nosotros con el FVG (lección 5.4) no dio a favor.
 
 ## Interactivo
 
+Arriba de este texto, en **Paso a paso**, hay animaciones con velas de ejemplo: una **barrida**, un nivel **roto** (que no es barrida) y una **ruptura** (BOS o CHoCH).
+
 **Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: un replay con los eventos marcados en el momento en que se confirman: el sweep al cierre de su vela
 y el BOS o CHoCH al cierre de la vela que rompe, nunca antes.
 

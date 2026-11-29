@@ -987,6 +987,28 @@ options = [
 ]
 answer = "b"
 
+[[lessons.questions]]
+id = "3.1.8"
+kind = "choice"
+prompt = "Una vela bajista abre en 6.004 y cierra en 5.997. La siguiente abre en 5.996 y cierra en 6.008. ¿Qué es la segunda para el motor?"
+options = [
+  { id = "a", text = "Una envolvente alcista: abre en el cierre anterior o abajo, cierra en la apertura anterior o arriba y su cuerpo es más grande." },
+  { id = "b", text = "Un martillo." },
+  { id = "c", text = "Nada: le falta una caída previa." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "3.1.9"
+kind = "choice"
+prompt = "Una vela con la forma exacta de un martillo aparece después de una subida (el cierre anterior es mayor que el de 5 velas antes). ¿Es un martillo para el motor?"
+options = [
+  { id = "a", text = "Sí: la forma alcanza." },
+  { id = "b", text = "No: el martillo pide que venga cayendo." },
+  { id = "c", text = "Sí, pero solo en 1 h." },
+]
+answer = "b"
+
 [[lessons]]
 id = "3.2"
 title = "Timeframes"
@@ -1240,6 +1262,17 @@ options = [
 ]
 answer = "b"
 
+[[lessons.questions]]
+id = "4.3.7"
+kind = "choice"
+prompt = "Doble suelo con neckline en 6.040, ya confirmado S2. Tres velas seguidas cierran en 6.035, 6.038 y 6.049. ¿En cuál está el gatillo?"
+options = [
+  { id = "a", text = "En la primera (6.035): ya está cerca del neckline." },
+  { id = "b", text = "En la tercera (6.049): cierra arriba de 6.040 y la anterior cerró debajo." },
+  { id = "c", text = "En ninguna: el gatillo pide tocar el neckline desde arriba." },
+]
+answer = "b"
+
 [[lessons]]
 id = "4.4"
 title = "Evidencia: soportes y números redondos"
@@ -1393,6 +1426,17 @@ prompt = "Hay un CHoCH en la vela 100. Cuenta como reciente durante 12 velas, la
 answer = "111"
 tolerance = "0"
 unit = "vela"
+
+[[lessons.questions]]
+id = "5.2.7"
+kind = "choice"
+prompt = "Último pivote alto de 15 m confirmado: 6.030. Dos velas seguidas cierran en 6.026 y 6.034, y la tendencia de 1 h es ALCISTA. ¿Qué marca el motor en la segunda?"
+options = [
+  { id = "a", text = "Un BOS: ruptura alcista a favor de la tendencia de 1 h." },
+  { id = "b", text = "Un sweep." },
+  { id = "c", text = "Un CHoCH." },
+]
+answer = "a"
 
 [[lessons]]
 id = "5.3"
