@@ -774,6 +774,116 @@ const VELAS_SCENES: Scene[] = [
   },
 ]
 
+// ---------------------------------------------------------------------------------------------
+// 11.4 Absorción (#890): velas de futuros con volumen (contratos) de ejemplo. El motor todavía no
+// detecta absorciones: la definición es la propuesta provisoria de la lección.
+
+const ABSORCION: SceneCandle[] = [
+  { o: 6040, h: 6044, l: 6030, c: 6032, v: 950 },
+  { o: 6032, h: 6036, l: 6020, c: 6023, v: 1050 },
+  { o: 6023, h: 6027, l: 6012, c: 6015, v: 1000 },
+  { o: 6015, h: 6019, l: 6004, c: 6007, v: 980 },
+  { o: 6007, h: 6012, l: 5998, c: 6001, v: 1100 },
+  { o: 6001, h: 6005, l: 5991, c: 5994, v: 1020 },
+  { o: 5994, h: 5999, l: 5986, c: 5989, v: 990 },
+  { o: 5989, h: 5993, l: 5981, c: 5984, v: 1000 },
+  { o: 5984, h: 5988, l: 5981, c: 5983, v: 1080 },
+  { o: 5983, h: 5985, l: 5980, c: 5984, v: 3200 },
+  { o: 5984, h: 5996, l: 5983, c: 5994, v: 1300 },
+  { o: 5994, h: 6003, l: 5990, c: 6000, v: 1100 },
+]
+
+const DESPLAZAMIENTO: SceneCandle[] = [
+  ...ABSORCION.slice(0, 9),
+  { o: 5983, h: 5985, l: 5952, c: 5955, v: 3600 },
+  { o: 5955, h: 5960, l: 5946, c: 5950, v: 1500 },
+  { o: 5950, h: 5958, l: 5944, c: 5954, v: 1200 },
+]
+
+const ABSORCION_SCENES: Scene[] = [
+  {
+    id: 'absorcion',
+    title: 'Absorción en un soporte',
+    candles: ABSORCION,
+    steps: [
+      {
+        show: 9,
+        caption:
+          'El precio baja hacia un soporte del motor en 5.980. Abajo, el volumen de los futuros: unos 1.000 contratos por vela.',
+        marks: [{ kind: 'hline', price: 5980, text: '5.980', tone: 'confirmed' }],
+      },
+      {
+        show: 10,
+        caption:
+          'Vela 10: 3.200 contratos, más de 3 veces la mediana. Condición 1: mucho volumen (volumen relativo ≥ 2).',
+        marks: [
+          { kind: 'hline', price: 5980, text: '5.980', tone: 'confirmed' },
+          { kind: 'tag', bar: 10, at: 'high', text: 'vol 3.200', tone: 'candidate' },
+          { kind: 'cursor', bar: 10 },
+        ],
+      },
+      {
+        show: 10,
+        caption:
+          'Pero el rango es de 5 puntos (5.980 a 5.985); con un ATR de 14, 0,36 ATR. Condición 2: poco avance. Y toca el soporte: condición 3.',
+        marks: [
+          { kind: 'hline', price: 5980, text: '5.980', tone: 'confirmed' },
+          { kind: 'ring', bar: 10, tone: 'candidate' },
+          { kind: 'tag', bar: 10, at: 'high', text: 'rango 5', tone: 'candidate' },
+          { kind: 'cursor', bar: 10 },
+        ],
+      },
+      {
+        show: 10,
+        caption:
+          'Mucho esfuerzo, poco resultado: absorción, con la definición de la lección. Una lectura posible: compras límite aguantaron las ventas. No la única.',
+        marks: [
+          { kind: 'hline', price: 5980, text: '5.980', tone: 'confirmed' },
+          { kind: 'ring', bar: 10, tone: 'confirmed' },
+          { kind: 'tag', bar: 10, at: 'low', text: 'absorción', tone: 'confirmed' },
+          { kind: 'cursor', bar: 10 },
+        ],
+      },
+      {
+        show: 12,
+        caption:
+          'Acá el precio después subió, pero podría no haberlo hecho: la absorción describe una vela, no anticipa la siguiente. No está probada como señal.',
+        marks: [
+          { kind: 'hline', price: 5980, text: '5.980', tone: 'confirmed' },
+          { kind: 'ring', bar: 10, tone: 'confirmed' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'desplazamiento',
+    title: 'Mucho volumen con avance',
+    candles: DESPLAZAMIENTO,
+    steps: [
+      {
+        show: 10,
+        caption:
+          'Mismo soporte, mismo volumen alto (3.600). Pero la vela 10 recorre 33 puntos y cierra abajo, lejos del nivel: mucho avance.',
+        marks: [
+          { kind: 'hline', price: 5980, text: '5.980', tone: 'cancelled' },
+          { kind: 'tag', bar: 10, at: 'high', text: 'vol 3.600', tone: 'info' },
+          { kind: 'cursor', bar: 10 },
+        ],
+      },
+      {
+        show: 12,
+        caption:
+          'Eso no es absorción: el volumen sí movió el precio. Se parece más a una vela de desplazamiento (lección 11.1), y el soporte quedó roto.',
+        marks: [
+          { kind: 'hline', price: 5980, text: 'roto', tone: 'cancelled' },
+          { kind: 'ring', bar: 10, tone: 'cancelled' },
+          { kind: 'tag', bar: 10, at: 'low', text: 'no es absorción', tone: 'cancelled' },
+        ],
+      },
+    ],
+  },
+]
+
 /** Las animaciones de cada lección, por id de lección. Una lección sin entrada no muestra nada. */
 export const LESSON_SCENES: Readonly<Record<string, readonly Scene[]>> = {
   '3.1': VELAS_SCENES,
@@ -782,4 +892,5 @@ export const LESSON_SCENES: Readonly<Record<string, readonly Scene[]>> = {
   '4.2': SOPORTE_SCENES,
   '4.3': DOBLE_SUELO_SCENES,
   '5.2': SWEEP_SCENES,
+  '11.4': ABSORCION_SCENES,
 }

@@ -33,7 +33,12 @@ type Frame = {
   x: (bar: number) => number
   y: (price: number) => number
   slot: number
+  /** alto de la barra de volumen (solo si la escena trae volumen) */
+  vh: ((v: number) => number) | null
 }
+
+/** Alto del panel de volumen, debajo de las velas. */
+const VOL_H = 46
 
 function frameOf(scene: Scene): Frame {
   const prices = scene.candles.flatMap((c) => [c.h, c.l])
@@ -47,12 +52,14 @@ function frameOf(scene: Scene): Frame {
   const lo = Math.min(...prices)
   const span = hi - lo || 1
   const plotW = W - PAD.left - PAD.right
-  const plotH = H - PAD.top - PAD.bottom
+  const vmax = Math.max(0, ...scene.candles.map((c) => c.v ?? 0))
+  const plotH = H - PAD.top - PAD.bottom - (vmax > 0 ? VOL_H + 8 : 0)
   const slot = plotW / scene.candles.length
   return {
     slot,
     x: (bar) => PAD.left + slot * (bar - 0.5),
     y: (p) => PAD.top + ((hi - p) / span) * plotH,
+    vh: vmax > 0 ? (v) => (v / vmax) * VOL_H : null,
   }
 }
 
@@ -131,6 +138,17 @@ function ScenePlayer({ scene }: { scene: Scene }) {
             >
               <line x1={x} x2={x} y1={f.y(c.h)} y2={f.y(c.l)} stroke="currentColor" />
               <rect x={x - body / 2} y={top} width={body} height={h} fill="currentColor" rx={1} />
+              {f.vh && c.v !== undefined && (
+                <rect
+                  data-volume={bar}
+                  x={x - body / 2}
+                  y={H - PAD.bottom - f.vh(c.v)}
+                  width={body}
+                  height={f.vh(c.v)}
+                  fill="currentColor"
+                  fillOpacity={0.45}
+                />
+              )}
               {(scene.candles.length <= 14 || bar % 2 === 1 || named.has(bar)) && (
                 <text
                   x={x}

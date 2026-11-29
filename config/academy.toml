@@ -3400,6 +3400,79 @@ options = [
 ]
 answer = "b"
 
+# Absorción (#890, pedido del dueño del 30-11-2026). El motor todavía no la detecta: la definición
+# de la lección (volumen relativo ≥ 2 y rango ≤ 0,5 ATR en un nivel) es una propuesta provisoria y
+# su cálculo va en Rust en un Issue aparte. No abre nada.
+[[lessons]]
+id = "11.4"
+title = "Absorción"
+objective = "Saber qué quiere decir absorción, cómo definirla de forma medible con el volumen de los futuros y por qué es una lectura con varias explicaciones posibles."
+doc = "docs/academia/nivel-11-4-absorcion.md"
+exam = "quiz"
+unlocks = []
+
+[[lessons.questions]]
+id = "11.4.1"
+kind = "choice"
+prompt = "¿Qué se quiere decir con «absorción»?"
+options = [
+  { id = "a", text = "Que se operó mucho pero el precio casi no se movió: órdenes límite aguantaron a las de mercado." },
+  { id = "b", text = "Que el precio se movió mucho con poco volumen." },
+  { id = "c", text = "Que el precio va a girar seguro." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "11.4.2"
+kind = "number"
+prompt = "Una vela de futuros tiene 3.000 contratos y la mediana del volumen de las 20 velas anteriores es 1.000. ¿Cuál es su volumen relativo?"
+answer = "3"
+tolerance = "0"
+
+[[lessons.questions]]
+id = "11.4.3"
+kind = "choice"
+prompt = "Volumen relativo 3, rango 0,3 ATR y el mínimo toca un soporte del motor. Con la definición de la lección (volumen relativo ≥ 2, rango ≤ 0,5 ATR, en un nivel), ¿es absorción?"
+options = [
+  { id = "a", text = "Sí: cumple las tres condiciones." },
+  { id = "b", text = "No: el rango es demasiado chico." },
+  { id = "c", text = "No: falta saber el delta." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "11.4.4"
+kind = "choice"
+prompt = "Volumen relativo 3 y un rango de 2 ATR, con cuerpo grande, en un soporte. ¿Es absorción?"
+options = [
+  { id = "a", text = "Sí, porque hubo mucho volumen." },
+  { id = "b", text = "No: hubo mucho avance; se parece más a una vela de desplazamiento." },
+  { id = "c", text = "Sí, porque está en un soporte." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.4.5"
+kind = "choice"
+prompt = "¿De dónde sale el volumen para buscar absorciones en esta app?"
+options = [
+  { id = "a", text = "Del CFD de IG." },
+  { id = "b", text = "De las velas de los futuros (Databento): cuánto se operó, no quién agredió." },
+  { id = "c", text = "Del libro de órdenes en vivo." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.4.6"
+kind = "choice"
+prompt = "Viste una absorción en un soporte. ¿Qué podés decir del precio que sigue?"
+options = [
+  { id = "a", text = "Que va a subir: alguien defendió el soporte." },
+  { id = "b", text = "Nada seguro: tiene varias explicaciones posibles y no está probada como señal." },
+  { id = "c", text = "Que va a romper el soporte." },
+]
+answer = "b"
+
 [[lessons]]
 id = "12.1"
 title = "Cómo funcionan las cuentas fondeadas"
