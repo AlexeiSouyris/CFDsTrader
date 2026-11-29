@@ -32,9 +32,12 @@ Desde ahí, al iniciar sesión arrancan solos:
 - **Docker Desktop** (ítem de inicio de sesión), que levanta PostgreSQL y Redis.
 - **La terminal** (`com.cfdstrader.terminal`): espera a la base y corre `ui_liquidez.sh` sin abrir el navegador.
 - **El link** (`com.cfdstrader.tailnet`): `tailnet_forward.py`. Si Tailscale todavía no tiene IP, reintenta cada 30 s.
+  Desde launchd, la CLI de la app de la App Store falla, así que el script lee la IP de la interfaz de red. Solo acepta una IP del rango de Tailscale, 100.64.0.0/10 (#867).
 
 Si alguno se cae, `launchd` lo vuelve a levantar. Los registros quedan en `logs/autostart_*.log`.
 Para sacarlo: `sh infra/scripts/install_autostart.sh --remove`.
+
+**El repo no puede vivir en `~/Documents`.** macOS no deja que launchd ni cron lean esa carpeta. Desde el 29-11 vive en `~/CFDsTrader` (#867).
 
 **Límite:** con FileVault prendido, después de un corte de luz la Mac pide la contraseña al arrancar.
 Hasta que alguien la escriba, no arranca nada. Eso no se puede (ni se debe) saltear.

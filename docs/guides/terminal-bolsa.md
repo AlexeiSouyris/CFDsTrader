@@ -19,7 +19,7 @@ Antes: IB Gateway abierto en esta Mac con login **paper** hecho a mano (127.0.0.
 `IBKR_PAPER_ACCOUNT_ID` en `.env`.
 
 ```sh
-cd ~/Documents/"CFDsTrader Home"/engine
+cd ~/CFDsTrader/engine
 set -a; . ../.env; set +a
 cargo run -q --release -p cfds-terminal --bin bolsa                 # pantalla completa
 cargo run -q --release -p cfds-terminal --bin bolsa -- --once       # la tabla una vez, como texto

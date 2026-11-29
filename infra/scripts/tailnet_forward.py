@@ -8,6 +8,8 @@ Uso: python3 infra/scripts/tailnet_forward.py [--port 5173]
 
 import argparse
 import asyncio
+import ipaddress
+import re
 import subprocess
 
 TAILSCALE = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
@@ -15,11 +17,38 @@ TAILSCALE = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
 TARGET = ("localhost", 5173)
 
 
+# Rango de direcciones que usa Tailscale (CGNAT). Fuera de este rango no se escucha nunca.
+TAILNET = ipaddress.ip_network("100.64.0.0/10")
+
+
+def is_tailnet(ip: str) -> bool:
+    try:
+        return ipaddress.ip_address(ip) in TAILNET
+    except ValueError:
+        return False
+
+
+def ip_from_ifconfig(text: str) -> str | None:
+    """Primera IPv4 del rango de Tailscale en la salida de `ifconfig`, o None."""
+    for ip in re.findall(r"^\s*inet (\d+\.\d+\.\d+\.\d+)", text, re.MULTILINE):
+        if is_tailnet(ip):
+            return ip
+    return None
+
+
 def tailnet_ip() -> str:
-    out = subprocess.run([TAILSCALE, "ip", "-4"], capture_output=True, text=True, check=True)
-    ip = out.stdout.strip().splitlines()[0]
-    if not ip.startswith("100."):
-        raise SystemExit(f"IP de Tailscale inesperada: {ip!r}")
+    # La CLI de la app de la App Store falla cuando la llama launchd ("Tailscale GUI failed
+    # to start", #867). En ese caso se lee la IP de la interfaz de red.
+    out = subprocess.run([TAILSCALE, "ip", "-4"], capture_output=True, text=True)
+    lines = out.stdout.strip().splitlines()
+    if out.returncode == 0 and lines and is_tailnet(lines[0]):
+        return lines[0]
+    ifc = subprocess.run(["/sbin/ifconfig"], capture_output=True, text=True, check=True)
+    ip = ip_from_ifconfig(ifc.stdout)
+    if ip is None:
+        raise SystemExit(
+            "No encontré una IP de Tailscale (100.64.0.0/10). ¿Tailscale está conectado?"
+        )
     return ip
 
 
