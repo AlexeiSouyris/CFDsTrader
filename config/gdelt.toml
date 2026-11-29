@@ -1,0 +1,66 @@
+# GDELT 2.0: eventos y notas de todo el mundo (ADR 0020, #876). Fuente: The GDELT Project,
+# https://www.gdeltproject.org/ (uso y redistribución libres, con cita y enlace).
+# Es contexto: se guarda y se mide, no suma al puntaje (ADR 0003 §C).
+
+[api]
+# Solo los archivos crudos de GDELT 2.0 (ADR 0020 §1). Nunca www.gdeltproject.org/data/.
+base_url = "https://data.gdeltproject.org/gdeltv2/"
+# Cliente automático, sin datos personales (ADR 0020 §4.3).
+user_agent = "cfds-intel/0.1 (automated data reader)"
+timeout_secs = 120
+# Un pedido por vez, con al menos esta pausa entre pedidos (ADR 0020 §4.2). Nunca < 1.
+min_interval_secs = 1.0
+# Reintentos por archivo ante un error pasajero (5xx, red), con espera creciente (§4.5).
+max_retries = 3
+retry_backoff_secs = 5.0
+# Tope del archivo descomprimido, para no abrir algo que no es un lote normal.
+max_unzipped_mb = 400
+
+[streams]
+# v1: solo el flujo en inglés. El traducido queda apagado por decisión del dueño (29-11-2026).
+translation = false
+
+[cycle]
+# El cron corre a los :06, :21, :36 y :51 (ADR 0020 §4.1).
+# Lotes atrasados (huecos) que se reintentan por ciclo, del más viejo al más nuevo (§4.5).
+max_backlog_per_cycle = 4
+# Hasta cuántas horas atrás se buscan huecos para reintentar.
+backlog_hours = 24
+# Intentos por archivo, sumando ciclos. Después queda como hueco definitivo (§3.6).
+max_attempts_per_file = 6
+
+[backfill]
+# Carga histórica: los últimos 7 días (decisión del dueño, 29-11-2026).
+days = 7
+
+[gkg]
+# Una nota del GKG se guarda si tiene al menos uno de estos temas (ADR 0020 §2.1). Todos
+# existen en LOOKUP-GKGTHEMES.TXT (leído el 26-11-2026).
+themes = [
+  # Bancos centrales y tasas
+  "ECON_CENTRALBANK", "ECON_INTEREST_RATES", "ECON_INFLATION",
+  # Mercados
+  "ECON_STOCKMARKET", "ECON_CURRENCY_EXCHANGE_RATE", "ECON_SOVEREIGN_DEBT",
+  # Energía y materias primas
+  "ENV_OIL", "ECON_OILPRICE", "ENV_NATURALGAS", "ECON_NATGASPRICE", "ECON_GASOLINEPRICE",
+  "ECON_GOLDPRICE",
+  # Geopolítica con efecto económico
+  "SANCTIONS", "ECON_TRADE_DISPUTE", "BLOCKADE", "CEASEFIRE",
+]
+
+[events]
+# Eventos raíz con estos códigos CAMEO raíz (ADR 0020 §2.2): 13 amenazar, 15 mostrar fuerza,
+# 16 reducir relaciones (163 sanciones), 17 coaccionar, 18 agredir, 19 pelear,
+# 20 violencia masiva no convencional.
+root_codes = ["13", "15", "16", "17", "18", "19", "20"]
+# Mínimo de NumArticles. Empieza en 1 (sin filtro) y se fija después de medir un día (§5).
+min_num_articles = 1
+
+[backtest]
+# Una fila vale en la vela de 15 min t solo si available_at + holgura <= cierre de t (§3.5).
+# Empieza en 45 min; se fija en el p99 de retrieved_at − batch_at tras el primer mes en vivo.
+slack_minutes = 45
+
+[storage]
+# Si las tablas de GDELT pasan este tamaño, avisa (ops_event). No borra nada (§5.3).
+max_total_gb = 20
