@@ -1066,6 +1066,87 @@ doc = "docs/academia/nivel-03-4-habito-plan-y-nota.md"
 exam = "none"
 unlocks = ["tool.journal_notes"]
 
+# Taller práctico de las herramientas del gráfico (#888, pedido del dueño del 30-11-2026). No abre
+# nada: cada herramienta la sigue abriendo su lección (3.3 la regla, 4.2 el dibujo).
+[[lessons]]
+id = "3.5"
+title = "Taller: las herramientas del gráfico"
+objective = "Usar cada herramienta del gráfico: navegar, medir, línea horizontal, línea de tendencia, zona, borrar y cambiar de timeframe."
+doc = "docs/academia/nivel-03-5-taller-herramientas.md"
+exam = "quiz"
+unlocks = []
+
+[[lessons.questions]]
+id = "3.5.1"
+kind = "choice"
+prompt = "Querés marcar en el gráfico un soporte en 5.995, de punta a punta. ¿Qué herramienta usás?"
+options = [
+  { id = "a", text = "La línea horizontal: con un clic queda en ese precio" },
+  { id = "b", text = "La línea de tendencia" },
+  { id = "c", text = "La regla de medición" },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "3.5.2"
+kind = "choice"
+prompt = "Estás en modo Navegar y querés medir sin apretar el botón de la regla. ¿Qué hacés?"
+options = [
+  { id = "a", text = "Doble clic sobre una vela" },
+  { id = "b", text = "Shift + arrastrar de un punto a otro" },
+  { id = "c", text = "Girar la rueda del mouse" },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "3.5.3"
+kind = "choice"
+prompt = "Dibujaste una línea horizontal en el US500 en 15 m y cambiás el gráfico a 1 h. ¿Qué pasa con la línea?"
+options = [
+  { id = "a", text = "Se borra: los dibujos son de cada timeframe" },
+  { id = "b", text = "Se mueve a la última vela" },
+  { id = "c", text = "Sigue en el mismo precio: se guarda con hora UTC y precio, por instrumento" },
+]
+answer = "c"
+
+[[lessons.questions]]
+id = "3.5.4"
+kind = "choice"
+prompt = "Tenés cinco dibujos y querés borrar solo uno. ¿Cómo?"
+options = [
+  { id = "a", text = "Con Navegar, clic sobre el dibujo y Supr (o «Borrar dibujo»)" },
+  { id = "b", text = "Con la papelera de la barra de dibujo" },
+  { id = "c", text = "Cambiando de timeframe" },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "3.5.5"
+kind = "number"
+prompt = "Cuatro velas de 15 m tienen máximos 6.010, 6.012, 6.008 y 6.009. ¿Cuál es el máximo de la vela de 1 h que forman?"
+answer = "6012"
+tolerance = "0"
+unit = "pts"
+
+[[lessons.questions]]
+id = "3.5.6"
+kind = "number"
+prompt = "Medís del cierre de una vela (6.001) al cierre de otra (6.028). ¿Cuántos puntos marca la medición?"
+answer = "27"
+tolerance = "0"
+unit = "pts"
+
+[[lessons.questions]]
+id = "3.5.7"
+kind = "choice"
+prompt = "¿Qué hace el motor con las líneas y zonas que dibujás?"
+options = [
+  { id = "a", text = "Las usa para generar señales" },
+  { id = "b", text = "Nada: son solo visuales, no generan señales ni órdenes" },
+  { id = "c", text = "Abre una orden en paper cuando el precio las toca" },
+]
+answer = "b"
+
 # --- Nivel 4: estructura (#819). Pivotes, soportes y resistencias, tendencia y dobles techos y
 # suelos con las definiciones del motor (spec §4, §5.2 y §5.3; config/patterns.toml y
 # config/indicators.toml). 4.1 y 4.2 tienen examen de replay: los umbrales son los de [replay] y
