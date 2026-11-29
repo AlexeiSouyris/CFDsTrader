@@ -45,10 +45,12 @@ provisional = true
 # muestra de config/data_split.toml). La fecha real no viaja hasta el final.
 # PROVISORIOS (propuesta del diseño, §10.3 y §10.4): parámetros EDUCATIVOS, no de trading; el dueño
 # los puede cambiar cuando quiera.
-# Instrumentos del catálogo con velas de futuros guardadas: ES, NQ e YM desde 2011; FDAX solo desde
-# 03-2025 (su período de investigación es corto). Los costos son los del CFD de
-# config/instruments.toml.
-instruments = ["US500", "US100", "US30", "DE40"]
+# Instrumentos del catálogo con velas de futuros guardadas: ES, NQ e YM desde 2011. FDAX (DE40)
+# queda afuera (#900): sus velas empiezan en 03-2025 y, con los 12 meses fuera de muestra y el plan
+# de walk-forward de config/data_split.toml, todavía no tiene período de investigación, así que
+# cada sorteo de DE40 fallaba. Vuelve cuando tenga historia suficiente. Los costos son los del CFD
+# de config/instruments.toml.
+instruments = ["US500", "US100", "US30"]
 timeframes = ["15m", "1h"]
 # Velas: hoy solo las de los futuros (futures_candles de `futures_source`); las del CFD de IG casi
 # no tienen historia antes del fuera de muestra.

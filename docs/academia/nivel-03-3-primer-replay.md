@@ -17,8 +17,9 @@ qué sigue.
 
 **Cómo funciona:**
 
-1. El motor elige al azar un instrumento (US500, US100, US30 o DE40, con velas de los futuros de
-   Databento), un timeframe (15 m o 1 h) y una fecha.
+1. El motor elige al azar un instrumento (US500, US100 o US30, con velas de los futuros de
+   Databento), un timeframe (15 m o 1 h) y una fecha. El DE40 todavía no entra: sus velas empiezan
+   en 2025 y no alcanzan para el período de investigación.
 2. **La fecha queda oculta**: ves el número de día y la hora, no el año. El precio es el real (así
    los números redondos siguen siendo redondos). La fecha real se revela al final.
 3. Primero ves **300 velas de calentamiento** para tener contexto.
@@ -81,7 +82,7 @@ práctica se puede repetir todas las veces que quieras.
 | Velas por paso como máximo | 100 (`100`) | `config/academy.toml` `replay.max_step_bars` | A |
 | Velas de los futuros | `futures` | `config/academy.toml` `replay.source` | A |
 | Proveedor de las velas | `databento` | `config/academy.toml` `replay.futures_source` | A |
-| Instrumentos del replay | `instruments = ["US500", "US100", "US30", "DE40"]` | `config/academy.toml` | A |
+| Instrumentos del replay | `instruments = ["US500", "US100", "US30"]` | `config/academy.toml` | A |
 | Timeframes del replay | `timeframes = ["15m", "1h"]` | `config/academy.toml` | A |
 | Meses que nunca se sortean (fuera de muestra) | 12 (`12`) | `config/data_split.toml` `out_of_sample.months` | A |
 | Orden marcada en `t`: entra en la apertura de `t+1` | `se ejecuta en la apertura de` | `docs/design/2026-11-academia.md` §5.3 | A |
