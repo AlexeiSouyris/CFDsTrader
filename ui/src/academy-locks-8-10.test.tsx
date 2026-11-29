@@ -22,8 +22,8 @@ import { BACKTEST_RUN_DETAIL, BACKTEST_RUNS, CURRENT_MEMBER } from '@/mocks'
 import labCatalogJson from '@/mocks/lab-catalog.json'
 import labReportJson from '@/mocks/lab-report.json'
 import { RecentResults } from '@/views/home-results'
+import { BacktestView } from '@/views/backtest'
 import { LabView } from '@/views/lab'
-import { PerformanceView } from '@/views/performance'
 import { TerminalView } from '@/views/terminal'
 
 const CATALOG = catalogFixture as AcademyCatalog
@@ -157,10 +157,10 @@ describe('informe del laboratorio (#846)', () => {
   })
 })
 
-describe('Performance (#846)', () => {
+describe('Backtest (#846, #872)', () => {
   it('bloqueada: la lista de corridas con su candado; lo demás de la vista sigue', async () => {
     gateway(progress(false))
-    render(<PerformanceView onOpen={() => {}} />)
+    render(<BacktestView />)
     await findLock('tool.backtest_runs', '9.1 · Mirar el futuro y repintar')
     expect(screen.queryByRole('table', { name: 'Corridas de backtest' })).toBeNull()
     expect(
@@ -171,7 +171,7 @@ describe('Performance (#846)', () => {
 
   it('abierta: la lista abre el detalle de una corrida', async () => {
     gateway(progress(true))
-    render(<PerformanceView onOpen={() => {}} />)
+    render(<BacktestView />)
     const id = BACKTEST_RUN_DETAIL.run.run_id
     fireEvent.click(await screen.findByRole('button', { name: `Ver el detalle de ${id}` }))
     expect(await screen.findByRole('region', { name: `Detalle de la corrida ${id}` })).toBeVisible()

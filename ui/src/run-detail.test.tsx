@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RunDetail } from '@/lib/backtest-contracts'
 import { decimal } from '@/lib/format'
 import { BACKTEST_RUN_DETAIL, BACKTEST_RUNS } from '@/mocks'
-import { PerformanceView } from '@/views/performance'
+import { BacktestView } from '@/views/backtest'
 
 const open = (runId: string) =>
   fireEvent.click(screen.getByRole('button', { name: `Ver el detalle de ${runId}` }))
@@ -19,7 +19,7 @@ describe('detalle de una corrida de backtest (#299)', () => {
       'fetch',
       vi.fn(async () => new Response('', { status: 503 })),
     )
-    render(<PerformanceView onOpen={() => {}} />)
+    render(<BacktestView />)
     const id = BACKTEST_RUN_DETAIL.run.run_id
     await screen.findByText(`${BACKTEST_RUNS.length} corridas (ejemplo)`)
     open(id)
@@ -86,7 +86,7 @@ describe('detalle de una corrida de backtest (#299)', () => {
       return new Response('', { status: 404 })
     })
     vi.stubGlobal('fetch', fetch)
-    render(<PerformanceView onOpen={() => {}} />)
+    render(<BacktestView />)
     await screen.findByText('1 corrida del motor')
     open('bt-gw.1')
     const region = await detailOf('bt-gw.1')
@@ -110,7 +110,7 @@ describe('detalle de una corrida de backtest (#299)', () => {
           : new Response('error interno', { status: 500 }),
       ),
     )
-    render(<PerformanceView onOpen={() => {}} />)
+    render(<BacktestView />)
     await screen.findByText('1 corrida del motor')
     open('bt-gw.2')
     expect(await screen.findByRole('alert')).toHaveTextContent('500')
@@ -138,7 +138,7 @@ describe('detalle de una corrida de backtest (#299)', () => {
         return new Response('', { status: 404 })
       }),
     )
-    render(<PerformanceView onOpen={() => {}} />)
+    render(<BacktestView />)
     await screen.findByText('1 corrida del motor')
     open('bt-gw.3')
     const region = await detailOf('bt-gw.3')

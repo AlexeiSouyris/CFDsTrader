@@ -2,6 +2,7 @@
 import {
   BarChart3,
   BookOpen,
+  ChartNoAxesCombined,
   ClipboardCheck,
   FlaskConical,
   FlaskRound,
@@ -29,6 +30,14 @@ export const VIEWS: ShellView[] = [
     icon: House,
     description:
       'Elegí a dónde ir y mirá los resúmenes de la simulación. Resultados del pasado, no promesas.',
+  },
+  {
+    id: 'backtest',
+    label: 'Backtest',
+    short: 'Backtest',
+    icon: ChartNoAxesCombined,
+    description:
+      'Las corridas de backtest del motor: cada una con sus costos, su detalle y sus estadísticas. Resultados del pasado, no promesas.',
   },
   {
     id: 'terminal',
@@ -76,7 +85,7 @@ export const VIEWS: ShellView[] = [
     short: 'Performance',
     icon: Gauge,
     description:
-      'Resumen de la simulación: corridas de backtest, el fondo y sus estadísticas. Resultados del pasado, no promesas.',
+      'Resumen de la simulación: el fondo y sus estadísticas, paper vs backtest, aprendizaje y modelo. Resultados del pasado, no promesas.',
   },
   {
     id: 'propuestas',
@@ -165,6 +174,7 @@ export const HOME_VIEW = 'inicio'
  */
 export const NAV_SECTIONS = [
   'inicio',
+  'backtest',
   'terminal',
   'graficos',
   'investigacion',

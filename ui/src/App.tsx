@@ -20,6 +20,7 @@ import { AcademyView } from '@/views/academy'
 import { ReplayView } from '@/views/replay'
 import { introOnStart, introPreview, markIntroSeen } from '@/lib/intro-pref'
 import { useTabSwipe } from '@/lib/use-tab-swipe'
+import { BacktestView } from '@/views/backtest'
 import { LabView } from '@/views/lab'
 import { LiquidityView } from '@/views/liquidity'
 import { MultichartView } from '@/views/multichart'
@@ -212,6 +213,7 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
             user={CURRENT_MEMBER}
           >
             <div key={view} data-dir={dir} className="view-enter">
+              {view === 'backtest' && <BacktestView />}
               {view === 'performance' && <PerformanceView onOpen={select} />}
               {view === 'investigacion' && <ResearchView onOpen={select} />}
               {view === 'laboratorio' && <LabView />}
