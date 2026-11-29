@@ -236,7 +236,8 @@ fn assert_valid(schema_file: &str, doc: &Value) {
 fn the_repo_config_builds_the_replay() {
     let academy = AcademyConfig::from_toml(ACADEMY).unwrap();
     let d = deps(&academy);
-    assert_eq!(d.costs.len(), 4);
+    // US500, US100 y US30 (DE40 queda afuera hasta tener período de investigación, #900).
+    assert_eq!(d.costs.len(), 3);
     assert_eq!(d.rules.max_risk_pct.to_string(), "1");
     // Un instrumento que no está en el catálogo no arranca.
     let mut bad = academy.clone();
