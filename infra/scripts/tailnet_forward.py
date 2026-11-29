@@ -6,6 +6,8 @@ privada del dueño pueden entrar. Nada queda abierto al wifi ni a internet.
 Uso: python3 infra/scripts/tailnet_forward.py [--port 5173]
 """
 
+from __future__ import annotations
+
 import argparse
 import asyncio
 import ipaddress
