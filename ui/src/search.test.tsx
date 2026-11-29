@@ -60,7 +60,8 @@ describe('buscador del encabezado (#362)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(
       within(screen.getByRole('group', { name: 'Instrumento del gráfico 1' })).getByRole('button', {
-        name: 'DE40',
+        // con el catálogo compartido (#886) puede llegar ya con su nombre legible
+        name: /^(DE40|Alemania 40)$/,
       }),
     ).toHaveAttribute('aria-pressed', 'true')
   })

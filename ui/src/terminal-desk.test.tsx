@@ -6,6 +6,7 @@ import { liquiditySummaries } from '@/lib/market-summary'
 import type { Order, OrderReport, PaperAccount, TicketVerdict } from '@/lib/paper-contracts'
 import { CURRENT_MEMBER, PAPER_ACCOUNT } from '@/mocks'
 import { TerminalView } from '@/views/terminal'
+import { clearRemoteCache } from '@/lib/liquidity-api'
 
 /** Datos de prueba con la forma de los contratos (no son precios reales). */
 const ACCOUNT: PaperAccount = { ...PAPER_ACCOUNT, realized_pl_today: '-12.50', open_positions: 0 }
@@ -318,6 +319,8 @@ describe('terminal de trading completa (#552)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Actividad' }))
     expect(await screen.findByText('Informe de orden')).toBeInTheDocument()
     unmount()
+    // otra sesión: sin lo compartido de la anterior (#886)
+    clearRemoteCache()
     vi.unstubAllGlobals()
 
     gateway({ eventsDown: true })
