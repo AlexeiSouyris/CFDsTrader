@@ -37,8 +37,8 @@ queda en 48.000 para siempre. Si **sigue al máximo intradía**, el piso sube co
 aunque no hayas cerrado nada:
 
 *Ejemplo:* estás +1.500 sin realizar (máximo 51.500), el precio vuelve y cerrás en 50.000. El piso
-subió a 49.500: ahora te quedan **1.500** antes de fallar, y nunca perdiste plata realizada. Con
-«traba», el piso deja de subir cuando llega al saldo inicial.
+subió a 51.500 − 2.000 = 49.500: ahora te quedan **500** antes de fallar (50.000 − 49.500), y
+nunca perdiste plata realizada. Con «traba», el piso deja de subir cuando llega al saldo inicial.
 
 El simulador **no simula** la caída que sigue al máximo intradía: hace falta el capital vela por
 vela, no solo el cierre de cada operación. No la aproxima: la deja afuera y avisa que la

@@ -1884,7 +1884,7 @@ prompt = "Al S&P 500 le queda lugar para arriesgar 30 € en el grupo y la dista
 options = [
   { id = "a", text = "Lo sube a 1, el mínimo." },
   { id = "b", text = "La rechaza: queda por debajo del mínimo del broker." },
-  { id = "c", text = "Abre 0,57 igual." },
+  { id = "c", text = "Abre 0,71 igual." },
   { id = "d", text = "Mueve el stop más cerca para que el tamaño llegue a 1." },
 ]
 answer = "b"
@@ -3297,7 +3297,7 @@ answer = "b"
 id = "12.1.2"
 kind = "number"
 prompt = "Cuenta de 50.000 con caída máxima de 2.000 que sigue al máximo intradía, sin traba. Llegás a estar +1.500 sin realizar y cerrás en 50.000. ¿Cuánto margen te queda antes de fallar?"
-answer = "1500"
+answer = "500"
 tolerance = "0"
 
 [[lessons.questions]]
