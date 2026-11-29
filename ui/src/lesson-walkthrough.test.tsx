@@ -22,6 +22,8 @@ const bars = (m: SceneMark): number[] => {
       return [m.from, m.to]
     case 'segment':
       return [m.a[0], m.b[0]]
+    case 'profile':
+      return []
     case 'hline':
       return [m.from, m.to].filter((b): b is number => b !== undefined)
   }

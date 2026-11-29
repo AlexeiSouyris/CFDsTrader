@@ -32,6 +32,11 @@ export type SceneMark =
   | { kind: 'brace'; from: number; to: number; text: string; tone: Tone }
   /** el cursor del replay: la vela que acaba de cerrar */
   | { kind: 'cursor'; bar: number; text?: string }
+  /** un perfil de volumen de costado: casilleros de precio con su volumen (dados, no calculados) */
+  | { kind: 'profile'; bins: ProfileBin[] }
+
+/** Un casillero del perfil: de `lo` a `hi`, con `v` contratos y su tono. */
+export type ProfileBin = { lo: number; hi: number; v: number; tone: Tone }
 
 export type SceneStep = {
   /** cuántas velas se ven (las primeras `show`) */
@@ -884,6 +889,159 @@ const ABSORCION_SCENES: Scene[] = [
   },
 ]
 
+// ---------------------------------------------------------------------------------------------
+// 11.2 Perfil de volumen (#891): casilleros de 4 puntos con volúmenes de ejemplo (10.000 contratos
+// en total). El área de valor sale a mano con la regla de la lección (empezar en el POC y sumar el
+// vecino con más volumen hasta el 70 %); el cálculo real lo hace el motor en research::program4_c.
+
+const SESION: SceneCandle[] = [
+  { o: 20010, h: 20018, l: 20002, c: 20016 },
+  { o: 20016, h: 20024, l: 20012, c: 20020 },
+  { o: 20020, h: 20030, l: 20017, c: 20026 },
+  { o: 20026, h: 20040, l: 20022, c: 20033 },
+  { o: 20033, h: 20035, l: 20019, c: 20021 },
+  { o: 20021, h: 20025, l: 20013, c: 20017 },
+  { o: 20017, h: 20022, l: 20008, c: 20012 },
+  { o: 20012, h: 20019, l: 20000, c: 20018 },
+  { o: 20018, h: 20026, l: 20015, c: 20023 },
+  { o: 20023, h: 20027, l: 20016, c: 20019 },
+]
+
+const REPARTO: SceneCandle[] = [{ o: 20001, h: 20008, l: 20000, c: 20007 }]
+
+const PERFIL_SCENES: Scene[] = [
+  {
+    id: 'reparto',
+    title: 'Repartir una barra',
+    candles: REPARTO,
+    steps: [
+      {
+        show: 1,
+        caption:
+          'Una barra de 1 minuto del futuro: mínimo 20.000, máximo 20.008 y 800 contratos. No se sabe a qué precio se operó cada uno.',
+        marks: [{ kind: 'tag', bar: 1, at: 'high', text: '800 contratos', tone: 'info' }],
+      },
+      {
+        show: 1,
+        caption:
+          'El motor reparte el volumen en partes iguales a lo largo del rango. Con casilleros de 4 puntos: 400 en 20.000–20.004 y 400 en 20.004–20.008. Es una aproximación.',
+        marks: [
+          { kind: 'zone', from: 1, to: 1, lo: 20000, hi: 20004, text: '400', tone: 'candidate' },
+          { kind: 'zone', from: 1, to: 1, lo: 20004, hi: 20008, text: '400', tone: 'candidate' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'sesion',
+    title: 'POC y área de valor',
+    candles: SESION,
+    steps: [
+      {
+        show: 10,
+        caption:
+          'Sumando las barras de toda la sesión, cada casillero de 4 puntos junta su volumen. El perfil se dibuja de costado: una barra por precio (10.000 contratos en total).',
+        marks: [
+          {
+            kind: 'profile',
+            bins: [
+              { lo: 20000, hi: 20004, v: 300, tone: 'info' },
+              { lo: 20004, hi: 20008, v: 600, tone: 'info' },
+              { lo: 20008, hi: 20012, v: 900, tone: 'info' },
+              { lo: 20012, hi: 20016, v: 1500, tone: 'info' },
+              { lo: 20016, hi: 20020, v: 2200, tone: 'info' },
+              { lo: 20020, hi: 20024, v: 1800, tone: 'info' },
+              { lo: 20024, hi: 20028, v: 1200, tone: 'info' },
+              { lo: 20028, hi: 20032, v: 800, tone: 'info' },
+              { lo: 20032, hi: 20036, v: 500, tone: 'info' },
+              { lo: 20036, hi: 20040, v: 200, tone: 'info' },
+            ],
+          },
+        ],
+      },
+      {
+        show: 10,
+        caption: 'El casillero con más volumen es el POC: 20.016–20.020, con 2.200 contratos.',
+        marks: [
+          {
+            kind: 'profile',
+            bins: [
+              { lo: 20000, hi: 20004, v: 300, tone: 'info' },
+              { lo: 20004, hi: 20008, v: 600, tone: 'info' },
+              { lo: 20008, hi: 20012, v: 900, tone: 'info' },
+              { lo: 20012, hi: 20016, v: 1500, tone: 'info' },
+              { lo: 20016, hi: 20020, v: 2200, tone: 'confirmed' },
+              { lo: 20020, hi: 20024, v: 1800, tone: 'info' },
+              { lo: 20024, hi: 20028, v: 1200, tone: 'info' },
+              { lo: 20028, hi: 20032, v: 800, tone: 'info' },
+              { lo: 20032, hi: 20036, v: 500, tone: 'info' },
+              { lo: 20036, hi: 20040, v: 200, tone: 'info' },
+            ],
+          },
+          { kind: 'hline', price: 20018, text: 'POC', tone: 'confirmed' },
+        ],
+      },
+      {
+        show: 10,
+        caption:
+          'Área de valor: desde el POC se suma el vecino con más volumen. Arriba hay 1.800 y abajo 1.500: entra el de arriba (4.000). Después 1.500 contra 1.200: entra el de abajo (5.500).',
+        marks: [
+          {
+            kind: 'profile',
+            bins: [
+              { lo: 20000, hi: 20004, v: 300, tone: 'info' },
+              { lo: 20004, hi: 20008, v: 600, tone: 'info' },
+              { lo: 20008, hi: 20012, v: 900, tone: 'info' },
+              { lo: 20012, hi: 20016, v: 1500, tone: 'candidate' },
+              { lo: 20016, hi: 20020, v: 2200, tone: 'confirmed' },
+              { lo: 20020, hi: 20024, v: 1800, tone: 'candidate' },
+              { lo: 20024, hi: 20028, v: 1200, tone: 'info' },
+              { lo: 20028, hi: 20032, v: 800, tone: 'info' },
+              { lo: 20032, hi: 20036, v: 500, tone: 'info' },
+              { lo: 20036, hi: 20040, v: 200, tone: 'info' },
+            ],
+          },
+        ],
+      },
+      {
+        show: 10,
+        caption:
+          'Sigue: 1.200 arriba (6.700) y después 900 abajo (7.600). Ya pasó el 70 % de 10.000: el área de valor va de 20.008 (VAL) a 20.028 (VAH).',
+        marks: [
+          {
+            kind: 'profile',
+            bins: [
+              { lo: 20000, hi: 20004, v: 300, tone: 'info' },
+              { lo: 20004, hi: 20008, v: 600, tone: 'info' },
+              { lo: 20008, hi: 20012, v: 900, tone: 'candidate' },
+              { lo: 20012, hi: 20016, v: 1500, tone: 'candidate' },
+              { lo: 20016, hi: 20020, v: 2200, tone: 'confirmed' },
+              { lo: 20020, hi: 20024, v: 1800, tone: 'candidate' },
+              { lo: 20024, hi: 20028, v: 1200, tone: 'candidate' },
+              { lo: 20028, hi: 20032, v: 800, tone: 'info' },
+              { lo: 20032, hi: 20036, v: 500, tone: 'info' },
+              { lo: 20036, hi: 20040, v: 200, tone: 'info' },
+            ],
+          },
+          { kind: 'hline', price: 20028, text: 'VAH', tone: 'candidate' },
+          { kind: 'hline', price: 20018, text: 'POC', tone: 'confirmed' },
+          { kind: 'hline', price: 20008, text: 'VAL', tone: 'candidate' },
+        ],
+      },
+      {
+        show: 10,
+        caption:
+          'Es una descripción de dónde se operó, no un pronóstico. El CFD de IG no tiene volumen: el perfil sale de los futuros. La única regla con perfil que probamos (H4.3) no pasó.',
+        marks: [
+          { kind: 'hline', price: 20028, text: 'VAH', tone: 'candidate' },
+          { kind: 'hline', price: 20018, text: 'POC', tone: 'confirmed' },
+          { kind: 'hline', price: 20008, text: 'VAL', tone: 'candidate' },
+        ],
+      },
+    ],
+  },
+]
+
 /** Las animaciones de cada lección, por id de lección. Una lección sin entrada no muestra nada. */
 export const LESSON_SCENES: Readonly<Record<string, readonly Scene[]>> = {
   '3.1': VELAS_SCENES,
@@ -892,5 +1050,6 @@ export const LESSON_SCENES: Readonly<Record<string, readonly Scene[]>> = {
   '4.2': SOPORTE_SCENES,
   '4.3': DOBLE_SUELO_SCENES,
   '5.2': SWEEP_SCENES,
+  '11.2': PERFIL_SCENES,
   '11.4': ABSORCION_SCENES,
 }

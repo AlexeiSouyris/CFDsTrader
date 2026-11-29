@@ -62,6 +62,10 @@ ventaja. Lo que falta es evidencia a favor.
 
 ## Interactivo
 
+Arriba de este texto, en **Paso a paso**, hay dos animaciones con números de ejemplo: cómo se
+**reparte** una barra de 1 minuto en casilleros, y cómo se encuentran el **POC** y el **área de
+valor** (VAL y VAH) sumando casilleros hasta el 70 %.
+
 Hoy la app **no dibuja** el perfil de volumen: solo existe dentro de la prueba H4.3. Se puede leer
 su informe (`docs/analysis/2026-11-programa-4-h43-resultados.md`), con cuántas sesiones tuvieron
 perfil y cuántas velas quedaron después de cada condición de la regla.
