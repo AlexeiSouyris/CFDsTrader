@@ -20,4 +20,4 @@ resumen: Ingesta de GDELT 2.0 (ADR 0020): notas del GKG de finanzas y energía y
 
 ## Estado
 
-- Ingesta, tablas (migración 0056) y contratos en #876. Falta medir un día y fijar `[events] min_num_articles`.
+- Ingesta, tablas (migración 0057) y contratos en #876. Falta medir un día y fijar `[events] min_num_articles`.
