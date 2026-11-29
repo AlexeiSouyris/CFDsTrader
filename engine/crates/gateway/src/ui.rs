@@ -134,6 +134,20 @@ impl UiConfig {
     }
 }
 
+/// Texto de la respuesta 403 de [`host_rejected`].
+pub const HOST_REJECTED: &str = "host no permitido";
+
+/// `true` si el pedido se rechaza por su cabecera `Host` (anti DNS rebinding, #883): falta, está
+/// mal formada, o no es `localhost`, una IP literal ni un dominio de `allowed_hosts`
+/// ([`UiConfig::host_allowed`]). Vale para **todo** pedido, `/api/*` incluidas las lecturas `GET`
+/// y los SSE, se sirva o no la UI: un sitio que hace apuntar su dominio a 127.0.0.1 tiene un
+/// `Host` con su propio nombre y no puede leer nada. Los clientes legítimos mandan un `Host`
+/// permitido: los scripts y crons `127.0.0.1:8787`, el proxy de Vite el original
+/// (`localhost:5173` o `*.ts.net`) y `tailnet_forward.py` `100.x.y.z:5173`.
+pub fn host_rejected(cfg: &UiConfig, host: Option<&str>) -> bool {
+    !host.is_some_and(|h| cfg.host_allowed(h))
+}
+
 /// El nombre del `Host` sin el puerto, en minúsculas (`[::1]:8787` → `::1`). `None` si está mal.
 fn host_name(host: &str) -> Option<String> {
     let host = host.trim();
@@ -410,8 +424,8 @@ pub fn respond_ui(
     path: &str,
     host: Option<&str>,
 ) -> UiReply {
-    if !host.is_some_and(|h| cfg.host_allowed(h)) {
-        return ui_text(403, "host no permitido");
+    if host_rejected(cfg, host) {
+        return ui_text(403, HOST_REJECTED);
     }
     let head = method == "HEAD";
     if method != "GET" && !head {
@@ -596,6 +610,46 @@ allowed_hosts = [".ts.net"]
         ] {
             assert!(!c.host_allowed(h), "{h}");
         }
+    }
+
+    /// #883: el `Host` se mira en todo pedido. Los clientes de verdad pasan; un dominio ajeno
+    /// (DNS rebinding) o un pedido sin `Host` se rechazan.
+    #[test]
+    fn host_rechazado_en_todo_pedido() {
+        let c = cfg();
+        for h in [
+            "127.0.0.1:8787",      // scripts y crons
+            "localhost:5173",      // proxy de Vite (dev), conserva el Host
+            "mac.tail1234.ts.net", // Vite o el gateway por `tailscale serve`
+            "100.90.72.110:5173",  // tailnet_forward.py
+            "[::1]:8787",
+        ] {
+            assert!(!host_rejected(&c, Some(h)), "{h}");
+        }
+        for h in [
+            Some("evil.com"),
+            Some("evil.com:8787"),
+            Some("127.0.0.1.evil.com"),
+            Some("localhost.evil.com"),
+            Some(""),
+            None,
+        ] {
+            assert!(host_rejected(&c, h), "{h:?}");
+        }
+        // Con la UI apagada el chequeo es el mismo: depende solo de `allowed_hosts`.
+        let off = UiConfig {
+            serve: false,
+            ..cfg()
+        };
+        assert!(host_rejected(&off, Some("evil.com")));
+        assert!(!host_rejected(&off, Some("127.0.0.1:8787")));
+        // Sin dominios extra, `.ts.net` deja de pasar pero localhost y las IP no.
+        let bare = UiConfig {
+            allowed_hosts: vec![],
+            ..cfg()
+        };
+        assert!(host_rejected(&bare, Some("mac.tail1234.ts.net")));
+        assert!(!host_rejected(&bare, Some("100.90.72.110:5173")));
     }
 
     #[test]

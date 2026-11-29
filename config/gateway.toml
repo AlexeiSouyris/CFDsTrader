@@ -18,7 +18,8 @@ dist = "ui/dist"
 # Tope de lo que se carga en memoria (hoy el build pesa ~2 MB).
 max_mb = 64
 # Nombres de host aceptados además de localhost y las IP (anti DNS rebinding). ".ts.net": la
-# tailnet con `tailscale serve`, igual que `allowedHosts` de Vite.
+# tailnet con `tailscale serve`, igual que `allowedHosts` de Vite. Rige para TODO pedido, también
+# las lecturas de /api y los SSE, se sirva o no la UI (#883): otro Host recibe 403.
 allowed_hosts = [".ts.net"]
 
 [view]
