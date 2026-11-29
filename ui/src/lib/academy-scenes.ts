@@ -246,7 +246,170 @@ const PIVOTS: Scene[] = [
   },
 ]
 
+// ---------------------------------------------------------------------------------------------
+// 3.5 Taller: las herramientas del gráfico. Doce velas de 15 m de ejemplo: un rango y una subida.
+
+const TALLER: SceneCandle[] = [
+  { o: 6000, h: 6008, l: 5996, c: 6005 },
+  { o: 6005, h: 6010, l: 6001, c: 6003 },
+  { o: 6003, h: 6006, l: 5995, c: 5998 },
+  { o: 5998, h: 6004, l: 5994, c: 6002 },
+  { o: 6002, h: 6009, l: 5999, c: 6007 },
+  { o: 6007, h: 6011, l: 6003, c: 6004 },
+  { o: 6004, h: 6007, l: 5995, c: 6001 },
+  { o: 6001, h: 6012, l: 6000, c: 6010 },
+  { o: 6010, h: 6018, l: 6008, c: 6016 },
+  { o: 6016, h: 6024, l: 6014, c: 6022 },
+  { o: 6022, h: 6027, l: 6017, c: 6019 },
+  { o: 6019, h: 6030, l: 6018, c: 6028 },
+]
+
+const TOOLS: Scene[] = [
+  {
+    id: 'horizontal',
+    title: 'Línea horizontal',
+    candles: TALLER,
+    steps: [
+      {
+        show: 12,
+        caption:
+          'Las velas 3, 4 y 7 frenaron cerca de 5.995. Para marcar ese precio elegís «Línea horizontal» (—) en la barra de dibujo.',
+        marks: [
+          { kind: 'tag', bar: 3, at: 'low', text: '5.995', tone: 'info' },
+          { kind: 'tag', bar: 4, at: 'low', text: '5.994', tone: 'info' },
+          { kind: 'tag', bar: 7, at: 'low', text: '5.995', tone: 'info' },
+        ],
+      },
+      {
+        show: 12,
+        caption:
+          'Un clic a la altura de 5.995 alcanza: la línea queda en ese precio de punta a punta y sigue a las velas al mover o acercar el gráfico.',
+        marks: [{ kind: 'hline', price: 5995, text: '5.995', tone: 'user' }],
+      },
+      {
+        show: 12,
+        caption:
+          'Para borrarla: elegí Navegar (la flecha), hacé clic sobre la línea y apretá Supr, o el botón «Borrar dibujo». Esc la deselecciona.',
+        marks: [{ kind: 'hline', price: 5995, text: 'Supr', tone: 'cancelled' }],
+      },
+    ],
+  },
+  {
+    id: 'tendencia',
+    title: 'Línea de tendencia',
+    candles: TALLER,
+    steps: [
+      {
+        show: 12,
+        caption:
+          'Con «Línea de tendencia» (/) apretás en un punto y arrastrás hasta otro. Acá: del mínimo de la vela 4 (5.994)…',
+        marks: [{ kind: 'tag', bar: 4, at: 'low', text: 'desde acá', tone: 'user' }],
+      },
+      {
+        show: 12,
+        caption:
+          '…hasta el mínimo de la vela 11 (6.017), que es más alto. Al soltar queda la línea: muestra que los mínimos vienen subiendo, no adónde va el precio.',
+        marks: [
+          { kind: 'segment', a: [4, 5994], b: [11, 6017], text: 'mínimos más altos', tone: 'user' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'zona',
+    title: 'Zona (rectángulo)',
+    candles: TALLER,
+    steps: [
+      {
+        show: 12,
+        caption:
+          'Entre las velas 1 y 8 el precio se movió entre 5.994 y 6.012: un rango. Con «Rectángulo» (▭) arrastrás de una esquina a la opuesta.',
+        marks: [
+          { kind: 'tag', bar: 8, at: 'high', text: '6.012', tone: 'info' },
+          { kind: 'tag', bar: 4, at: 'low', text: '5.994', tone: 'info' },
+        ],
+      },
+      {
+        show: 12,
+        caption:
+          'Queda marcada la zona: un rango de precios durante un tiempo. La papelera de la barra borra todos los dibujos del instrumento.',
+        marks: [{ kind: 'zone', from: 1, to: 8, lo: 5994, hi: 6012, text: 'rango', tone: 'user' }],
+      },
+    ],
+  },
+  {
+    id: 'medir',
+    title: 'Medir',
+    candles: TALLER,
+    steps: [
+      {
+        show: 12,
+        caption:
+          'Con la regla, o con Shift + arrastrar en modo Navegar, apretás en una vela y arrastrás hasta otra. Cada punto se pega al cierre de su vela.',
+        marks: [
+          { kind: 'tag', bar: 7, at: 'low', text: 'cierre 6.001', tone: 'user' },
+          { kind: 'ring', bar: 7, tone: 'user' },
+        ],
+      },
+      {
+        show: 12,
+        caption:
+          'Al soltar, la etiqueta dice cuánto: +27 puntos (+0,45 %), 5 velas, 1 h 15 min en 15 m. Verde si sube, rojo si baja. Un clic o Esc la quita.',
+        marks: [
+          { kind: 'segment', a: [7, 6001], b: [12, 6028], text: '+27 · 5 velas', tone: 'user' },
+          { kind: 'ring', bar: 7, tone: 'user' },
+          { kind: 'ring', bar: 12, tone: 'user' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'timeframe',
+    title: 'Cambiar de timeframe',
+    candles: TALLER,
+    steps: [
+      {
+        show: 12,
+        caption: 'Estas 12 velas son de 15 m. Cuatro velas de 15 m cubren una hora.',
+        marks: [
+          { kind: 'brace', from: 1, to: 4, text: '1 h', tone: 'info' },
+          { kind: 'brace', from: 5, to: 8, text: '1 h', tone: 'info' },
+          { kind: 'brace', from: 9, to: 12, text: '1 h', tone: 'info' },
+        ],
+      },
+      {
+        show: 12,
+        caption:
+          'En 1 h, las velas 1 a 4 son una sola: abre en 6.000 (apertura de la 1), cierra en 6.002 (cierre de la 4), máximo 6.010 y mínimo 5.994 (los extremos de las cuatro).',
+        marks: [
+          {
+            kind: 'zone',
+            from: 1,
+            to: 4,
+            lo: 5994,
+            hi: 6010,
+            text: '1 vela de 1 h',
+            tone: 'confirmed',
+          },
+        ],
+      },
+      {
+        show: 12,
+        caption:
+          'Lo mismo con las otras dos horas. Los dibujos se guardan con hora y precio: si cambiás de 15 m a 1 h, tu línea sigue en el mismo lugar.',
+        marks: [
+          { kind: 'zone', from: 1, to: 4, lo: 5994, hi: 6010, tone: 'confirmed' },
+          { kind: 'zone', from: 5, to: 8, lo: 5995, hi: 6012, tone: 'confirmed' },
+          { kind: 'zone', from: 9, to: 12, lo: 6008, hi: 6030, tone: 'confirmed' },
+          { kind: 'hline', price: 5995, text: '5.995', tone: 'user' },
+        ],
+      },
+    ],
+  },
+]
+
 /** Las animaciones de cada lección, por id de lección. Una lección sin entrada no muestra nada. */
 export const LESSON_SCENES: Readonly<Record<string, readonly Scene[]>> = {
+  '3.5': TOOLS,
   '4.1': PIVOTS,
 }
