@@ -12,11 +12,11 @@ import { MOBILE, openView } from './support'
 for (const mobile of [false, true]) {
   test(`4.1: el paso a paso avanza${mobile ? ' (375 px)' : ''}`, async ({ page }) => {
     if (mobile) await page.setViewportSize(MOBILE)
-    const { unmocked, errors } = await openView(page, 'academia', 'dark', (p) =>
-      p.route('**/api/v1/academy/lessons/4.1/doc', (r) =>
+    const { unmocked, errors } = await openView(page, 'academia', 'dark', async (p) => {
+      await p.route('**/api/v1/academy/lessons/4.1/doc', (r) =>
         r.fulfill({ json: { ...academyLessonDoc, lesson_id: '4.1' } }),
-      ),
-    )
+      )
+    })
     const map = page.getByRole('navigation', { name: 'Mapa de niveles' })
     await map.getByRole('button', { name: /Pivote confirmado/ }).click()
     const anim = page.getByRole('figure', { name: 'Animación: Fijar un alto' })
