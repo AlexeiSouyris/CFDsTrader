@@ -45,6 +45,7 @@ import { Segmented } from '@/components/ui/segmented'
 import { ToolLock } from '@/components/ui/tool-lock'
 import { useToolLock } from '@/lib/academy-locks'
 import { SessionOrders, type SentOrder } from '@/components/ui/session-orders'
+import { TerminalEnergy } from '@/components/ui/terminal-energy'
 import { TerminalNews } from '@/components/ui/terminal-news'
 import {
   AccountStrip,
@@ -335,7 +336,15 @@ function History({ account, live }: { account: PaperAccount; live: boolean }) {
 
 const PANES = ['Gráfico', 'Mercados', 'Ticket'] as const
 type Pane = (typeof PANES)[number]
-const TABS = ['Posiciones', 'Órdenes', 'Historial', 'Actividad', 'Noticias', 'Propuestas'] as const
+const TABS = [
+  'Posiciones',
+  'Órdenes',
+  'Historial',
+  'Actividad',
+  'Noticias',
+  'Energía',
+  'Propuestas',
+] as const
 type Tab = (typeof TABS)[number]
 
 export function TerminalView({ member }: { member: Member }) {
@@ -581,6 +590,7 @@ export function TerminalView({ member }: { member: Member }) {
     Historial: 'Historial',
     Actividad: 'Actividad',
     Noticias: 'Noticias',
+    Energía: 'Energía',
     Propuestas: 'Propuestas',
   }
   const tabNote: Record<Tab, string> = {
@@ -589,6 +599,7 @@ export function TerminalView({ member }: { member: Member }) {
     Historial: 'sin ruta en el gateway',
     Actividad: 'eventos del broker y alertas',
     Noticias: 'del gateway, con su hora de publicación real',
+    Energía: 'EIA, semanal: contexto, no señal',
     Propuestas: 'de ejemplo: el motor todavía no las publica acá',
   }
 
@@ -825,6 +836,11 @@ export function TerminalView({ member }: { member: Member }) {
           {tab === 'Noticias' && (
             <ToolLock tool="tool.terminal_news">
               <TerminalNews />
+            </ToolLock>
+          )}
+          {tab === 'Energía' && (
+            <ToolLock tool="tool.terminal_news">
+              <TerminalEnergy />
             </ToolLock>
           )}
           {tab === 'Propuestas' && (
