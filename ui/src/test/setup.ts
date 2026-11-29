@@ -2,10 +2,13 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeAll, vi } from 'vitest'
 
+import { clearRemoteCache } from '@/lib/liquidity-api'
 import { preloadAllViews } from '@/views/lazy'
 
 afterEach(() => {
   cleanup()
+  // los pedidos compartidos (#886) no pasan de un caso al siguiente
+  clearRemoteCache()
   history.replaceState(null, '', '/')
 })
 

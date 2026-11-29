@@ -5,6 +5,7 @@ import type { FundMovement, FundSummary } from '@/lib/fund-api'
 import { FUND, FUND_EXAMPLE } from '@/mocks'
 import { PerformanceView } from '@/views/performance'
 import { FundView } from '@/views/phase10'
+import { clearRemoteCache } from '@/lib/liquidity-api'
 
 /**
  * El ejemplo del glosario (Ana, Beto y Caro) tal como lo manda el gateway (#312). Los números los
@@ -167,6 +168,8 @@ describe('fondo del motor (fase 6b, #312)', () => {
     expect(await screen.findByText('simulación, del motor')).toBeInTheDocument()
     expect(screen.getByText(/250,000000 unidades/)).toBeInTheDocument()
     unmount()
+    // otra sesión: sin lo compartido de la anterior (#886)
+    clearRemoteCache()
     vi.unstubAllGlobals()
 
     gateway(false)

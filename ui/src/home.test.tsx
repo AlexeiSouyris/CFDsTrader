@@ -10,6 +10,7 @@ import { decimal } from '@/lib/format'
 import { parseCsv, parseRegistry, REGISTRY } from '@/lib/results-registry'
 import { BACKTEST_RUNS, PAPER_ACCOUNT } from '@/mocks'
 import { DOORS } from '@/views/home-doors'
+import { clearRemoteCache } from '@/lib/liquidity-api'
 
 const heading = () => screen.getByRole('heading', { level: 1 })
 const doors = () => screen.getByRole('navigation', { name: 'Secciones del inicio' })
@@ -223,6 +224,8 @@ describe('resultados recientes y selector de estrategia', () => {
     const runs = () => screen.getByRole('list', { name: 'Últimas corridas del motor' })
     expect(runs().parentElement).toHaveTextContent('EJEMPLO')
     unmount()
+    // otra sesión: sin lo compartido de la anterior (#886)
+    clearRemoteCache()
 
     const arrived = [BACKTEST_RUNS[2], BACKTEST_RUNS[0]]
     gateway({ '/api/v1/backtest_runs': arrived })

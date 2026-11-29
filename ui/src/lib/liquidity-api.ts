@@ -68,8 +68,128 @@ export type Remote<T> =
   { status: 'loading' } | { status: 'error'; message: string } | { status: 'ok'; data: T }
 
 /**
- * Pide `load` al montar y, si `every` está, cada `every` ms. Un error no borra lo último que
- * llegó. Cambiar `key` vuelve a empezar; cambiar `nonce` vuelve a pedir sin borrar lo que hay.
+ * Pedidos compartidos (#886): varios componentes que piden la misma `key` a la vez comparten un
+ * solo pedido al gateway, y una respuesta de hace menos de `SHARE_MS` se reusa en vez de volver a
+ * pedirla (por ejemplo, el catálogo que leen cuatro paneles de la Terminal). Es solo una caché de
+ * lo que respondió el gateway: no calcula nada.
+ */
+export const SHARE_MS = 2_000
+/** Lo último que llegó se muestra enseguida al volver a una vista, si tiene menos de esto. */
+export const SHOW_CACHED_MS = 30_000
+
+type Entry = {
+  at: number
+  data?: unknown
+  pending?: Promise<unknown>
+  ctrl?: AbortController
+  waiting: number
+}
+const shared = new Map<string, Entry>()
+
+/** Vacía la caché compartida (los tests, entre caso y caso). */
+export const clearRemoteCache = () => {
+  for (const e of shared.values()) e.ctrl?.abort()
+  shared.clear()
+}
+
+const cachedValue = <T>(key: string | null): Remote<T> | null => {
+  const e = key === null ? undefined : shared.get(key)
+  return e && 'data' in e && Date.now() - e.at < SHOW_CACHED_MS
+    ? { status: 'ok', data: e.data as T }
+    : null
+}
+
+/**
+ * El pedido de `key`: el que ya está en vuelo, lo que llegó hace menos de `SHARE_MS` o uno nuevo
+ * (con `fresh`, siempre uno nuevo). El pedido compartido se cancela solo si nadie lo espera más.
+ */
+function sharedLoad<T>(
+  key: string,
+  load: (signal: AbortSignal) => Promise<T>,
+  signal: AbortSignal,
+  fresh: boolean,
+): Promise<T> {
+  let e = shared.get(key)
+  if (!fresh && e?.pending === undefined && e && 'data' in e && Date.now() - e.at < SHARE_MS)
+    return Promise.resolve(e.data as T)
+  if (fresh || !e?.pending) {
+    e?.ctrl?.abort()
+    const ctrl = new AbortController()
+    const entry: Entry = { at: e?.at ?? 0, data: e?.data, waiting: 0, ctrl }
+    if (!(e && 'data' in e)) delete entry.data
+    entry.pending = load(ctrl.signal).then(
+      (data) => {
+        if (shared.get(key) === entry) {
+          entry.data = data
+          entry.at = Date.now()
+          entry.pending = undefined
+          entry.ctrl = undefined
+        }
+        return data
+      },
+      (err: unknown) => {
+        if (shared.get(key) === entry) {
+          entry.pending = undefined
+          entry.ctrl = undefined
+        }
+        throw err
+      },
+    )
+    shared.set(key, entry)
+    e = entry
+  }
+  const entry = e
+  const pending = entry.pending as Promise<T>
+  entry.waiting += 1
+  return new Promise<T>((resolve, reject) => {
+    let done = false
+    const leave = () => {
+      if (done) return
+      done = true
+      entry.waiting -= 1
+      // se cancela en la vuelta siguiente: si otro componente (o el mismo, al volver a montarse)
+      // lo pide enseguida, se suma a este pedido en vez de empezar otro
+      setTimeout(() => {
+        if (entry.waiting === 0 && entry.pending === pending) {
+          entry.ctrl?.abort()
+          entry.pending = undefined
+          entry.ctrl = undefined
+        }
+      }, 0)
+    }
+    const onAbort = () => {
+      leave()
+      reject(new DOMException('cancelado', 'AbortError'))
+    }
+    if (signal.aborted) return onAbort()
+    signal.addEventListener('abort', onAbort, { once: true })
+    pending.then(
+      (data) => {
+        signal.removeEventListener('abort', onAbort)
+        if (done) return
+        done = true
+        entry.waiting -= 1
+        resolve(data)
+      },
+      (err: unknown) => {
+        signal.removeEventListener('abort', onAbort)
+        if (done) return
+        done = true
+        entry.waiting -= 1
+        reject(err)
+      },
+    )
+  })
+}
+
+const pageHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
+
+/**
+ * Pide `load` al montar y, si `every` está, cada `every` ms; con la pestaña del navegador oculta no
+ * sondea, y al volver pide enseguida. Un error no borra lo último que llegó. Cambiar `key` vuelve a
+ * empezar; cambiar `nonce` vuelve a pedir sin borrar lo que hay. La misma `key` se comparte entre
+ * componentes (#886): un pedido en vuelo, una respuesta de hace menos de `SHARE_MS` y, al volver a
+ * la vista, lo último que llegó (si tiene menos de `SHOW_CACHED_MS`) mientras se vuelve a pedir.
  */
 export function useRemote<T>(
   key: string | null,
@@ -77,19 +197,22 @@ export function useRemote<T>(
   every?: number,
   nonce = 0,
 ): Remote<T> {
-  const [state, setState] = useState<{ key: string | null; value: Remote<T> }>({
+  const [state, setState] = useState<{ key: string | null; value: Remote<T> }>(() => ({
     key,
-    value: { status: 'loading' },
-  })
+    value: cachedValue<T>(key) ?? { status: 'loading' },
+  }))
+  const [firstNonce] = useState(nonce)
   useEffect(() => {
     if (key === null) return
     let ctrl = new AbortController()
-    const run = () => {
+    const run = (fresh: boolean) => {
       ctrl.abort()
       ctrl = new AbortController()
       const signal = ctrl.signal
-      load(signal).then(
-        (data) => setState({ key, value: { status: 'ok', data } }),
+      sharedLoad(key, load, signal, fresh).then(
+        (data) => {
+          if (!signal.aborted) setState({ key, value: { status: 'ok', data } })
+        },
         (e: unknown) => {
           if (signal.aborted) return
           const message = e instanceof Error ? e.message : String(e)
@@ -101,16 +224,27 @@ export function useRemote<T>(
         },
       )
     }
-    run()
-    const timer = every ? window.setInterval(run, every) : undefined
+    // un `nonce` nuevo pide sí o sí al gateway; el primero puede usar lo compartido
+    run(nonce !== firstNonce)
+    const timer = every
+      ? window.setInterval(() => {
+          if (!pageHidden()) run(false)
+        }, every)
+      : undefined
+    const onVisible = () => {
+      if (every && !pageHidden()) run(false)
+    }
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
       ctrl.abort()
     }
     // `load` depende solo de `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, every, nonce])
-  return state.key === key ? state.value : { status: 'loading' }
+  if (state.key === key) return state.value
+  return cachedValue<T>(key) ?? { status: 'loading' }
 }
 
 export const useInstruments = () => useRemote('instruments', fetchInstruments)

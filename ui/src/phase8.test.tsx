@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LearningReportView } from '@/components/ui/learning-report'
 import type { ChangeVoteStatus, LearningReport, PaperComparison } from '@/lib/learning-api'
 import { LearningSection, PaperVsBacktestSection } from '@/views/phase8'
+import { clearRemoteCache } from '@/lib/liquidity-api'
 
 /** Documentos de ejemplo con la forma de `paper_comparison.v1` y `learning_report.v1`. */
 const leg = (entry: string, exit: string, pnl: string) => ({
@@ -189,6 +190,8 @@ describe('paper vs backtest (fase 8, #331)', () => {
     const { unmount } = render(<PaperVsBacktestSection />)
     expect(await screen.findByText('Todavía no hay comparaciones guardadas.')).toBeInTheDocument()
     unmount()
+    // otra sesión: sin lo compartido de la anterior (#886)
+    clearRemoteCache()
     vi.unstubAllGlobals()
     gateway(null, null)
     render(<PaperVsBacktestSection />)
@@ -253,6 +256,8 @@ describe('aprendizaje (fase 8b, #331)', () => {
     expect(await screen.findByRole('table', { name: 'Tabla de confiabilidad' })).toBeInTheDocument()
     expect(fetch).toHaveBeenCalledWith('/api/v1/learning_report', expect.anything())
     unmount()
+    // otra sesión: sin lo compartido de la anterior (#886)
+    clearRemoteCache()
     vi.unstubAllGlobals()
     gateway([], null)
     render(<LearningSection />)

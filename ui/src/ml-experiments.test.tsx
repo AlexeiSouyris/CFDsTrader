@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MlExperimentEntry } from '@/lib/ml-api'
 import sample from '@/mocks/ml-experiments.json'
 import { MlExperimentsSection } from '@/views/phase8'
+import { clearRemoteCache } from '@/lib/liquidity-api'
 
 const ENTRIES = sample.entries as unknown as MlExperimentEntry[]
 
@@ -131,6 +132,8 @@ describe('Modelo (informativo) (#426)', () => {
       await screen.findByText('Todavía no hay experimentos de ML guardados.'),
     ).toBeInTheDocument()
     unmount()
+    // otra sesión: sin lo compartido de la anterior (#886)
+    clearRemoteCache()
 
     gateway(() => new Response('', { status: 502 }))
     render(<MlExperimentsSection />)
