@@ -8,6 +8,7 @@
  * | `POST /api/v1/paper/orders` | `order.v1` → `order_report.v1` (idempotente por `order_id`) |
  * | `GET /api/v1/paper/positions` | `position.v1[]` |
  * | `GET /api/v1/paper/account` | `paper_account.v1` |
+ * | `POST /api/v1/paper/kill-switch` | `kill_switch_request.v1` → `paper_account.v1` (solo activa, #869) |
  * | `GET /api/v1/backtest_runs` | `backtest_run.v1[]` |
  * | `GET /api/v1/backtest_runs/{run_id}` | `backtest_run_detail.v1` (#299) |
  *
@@ -58,6 +59,17 @@ export const previewOrder = (order: Order) => post<TicketVerdict>('/api/v1/paper
 
 /** Envía la orden al broker simulado. Repetir el mismo `order_id` no abre dos posiciones. */
 export const submitOrder = (order: Order) => post<OrderReport>('/api/v1/paper/orders', order)
+
+/**
+ * Activa el kill switch a mano (#869). Solo se llama después de que el dueño confirmó la
+ * advertencia. Si ya estaba activo, el gateway responde 409 (`GatewayError`).
+ */
+export const activateKillSwitch = (reason: string) =>
+  request<PaperAccount>('/api/v1/paper/kill-switch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ confirm: true, reason }),
+  })
 
 export const fetchPositions = (signal?: AbortSignal) =>
   request<Position[]>('/api/v1/paper/positions', { signal })

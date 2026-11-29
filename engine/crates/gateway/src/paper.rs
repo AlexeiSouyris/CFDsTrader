@@ -6,6 +6,7 @@
 //! | `POST /api/v1/paper/orders` | `order.v1` → `order_report.v1` (idempotente, se guarda) |
 //! | `GET /api/v1/paper/positions` | `position.v1[]` |
 //! | `GET /api/v1/paper/account` | `paper_account.v1` |
+//! | `POST /api/v1/paper/kill-switch` | `kill_switch_request.v1` → `paper_account.v1` (solo activa; 409 si ya estaba, #869) |
 //! | `GET /api/v1/backtest_runs` | `backtest_run.v1[]` (las más nuevas primero) |
 //! | `GET /api/v1/backtest_runs/{run_id}` | `backtest_run_detail.v1` (corrida, curva y operaciones, #299) |
 //!
@@ -132,6 +133,13 @@ pub trait PaperService: Sync {
         &self,
         run_id: &str,
     ) -> impl Future<Output = Result<Option<RunDetail>, String>> + Send;
+    /// Activa el kill switch a mano (#869) con el motivo «Manual: <reason>». `None` si ya estaba
+    /// activo (no cambia nada). Nunca lo desactiva (spec §1.2).
+    fn activate_kill_switch(
+        &self,
+        reason: String,
+        now: DateTime<Utc>,
+    ) -> impl Future<Output = Result<Option<PaperAccount>, String>> + Send;
     /// La etapa del broker (fase 9): solo en `Ready` se aceptan órdenes.
     fn gate(&self) -> GateState {
         GateState::Ready
@@ -262,6 +270,9 @@ pub async fn respond_paper<P: PaperService>(
             Err(e) => internal(e),
         };
     }
+    if req.path == KILL_SWITCH {
+        return kill_switch_route(paper, cfg, token, req, now).await;
+    }
     let write = matches!(req.path, "/api/v1/paper/preview" | "/api/v1/paper/orders");
     let read = matches!(
         req.path,
@@ -319,6 +330,55 @@ pub async fn respond_paper<P: PaperService>(
         paper.submit(order).await.map(|r| json(&r))
     };
     result.unwrap_or_else(internal)
+}
+
+const KILL_SWITCH: &str = "/api/v1/paper/kill-switch";
+
+/// `kill_switch_request.v1` (#869).
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct KillSwitchRequest {
+    confirm: bool,
+    reason: String,
+}
+
+/// `POST /api/v1/paper/kill-switch`: mismo token anti-CSRF que las órdenes. Funciona aunque la
+/// compuerta no esté en `Ready`: parar tiene que poder hacerse siempre.
+async fn kill_switch_route<P: PaperService>(
+    paper: Option<&P>,
+    cfg: &PaperConfig,
+    token: Option<&str>,
+    req: HttpIn<'_>,
+    now: DateTime<Utc>,
+) -> Reply {
+    if req.method != "POST" {
+        return text(405, "solo POST");
+    }
+    if let Some(refused) = write_guard(token, &req, cfg.max_body_bytes) {
+        return refused;
+    }
+    let ks: KillSwitchRequest = match serde_json::from_slice(req.body) {
+        Ok(k) => k,
+        Err(e) => return text(400, &format!("no es un kill_switch_request.v1 válido: {e}")),
+    };
+    if !ks.confirm {
+        return text(400, "falta confirmar: confirm tiene que ser true");
+    }
+    let reason = ks.reason.trim();
+    if reason.is_empty() || reason.chars().count() > 200 || reason.chars().any(char::is_control) {
+        return text(
+            400,
+            "el motivo tiene que tener entre 1 y 200 caracteres, sin saltos de línea",
+        );
+    }
+    let Some(paper) = paper else {
+        return text(503, "el broker simulado no está disponible");
+    };
+    match paper.activate_kill_switch(reason.to_owned(), now).await {
+        Ok(Some(a)) => json(&a),
+        Ok(None) => text(409, "el kill switch ya estaba activo: no se cambió nada"),
+        Err(e) => internal(e),
+    }
 }
 
 /// Logs y alertas del gateway.
@@ -933,6 +993,22 @@ impl PaperService for PgPaper {
             .run_detail(run_id)
             .await
             .map_err(|e| e.to_string())
+    }
+
+    async fn activate_kill_switch(
+        &self,
+        reason: String,
+        now: DateTime<Utc>,
+    ) -> Result<Option<PaperAccount>, String> {
+        let mut guard = self.state.lock().await;
+        let (broker, _) = &mut *guard;
+        if broker.kill_switch_active() {
+            return Ok(None);
+        }
+        // Sin refrescar velas: parar no puede depender de que los datos estén bien.
+        broker.activate_kill_switch(format!("Manual: {reason}"), now);
+        self.drain(broker, now).await;
+        Ok(Some(broker.account(now)))
     }
 
     fn gate(&self) -> GateState {
