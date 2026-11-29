@@ -156,8 +156,8 @@ export function JournalView() {
           </Quiet>
         ) : journal.data.entries.length === 0 ? (
           <Quiet role="status">
-            Todavía no hay operaciones en simulación: el runner arranca el 27-11. Cuando proponga y
-            cierre operaciones, van a aparecer acá con su resultado.
+            Todavía no hay operaciones en simulación. Cuando el runner proponga y cierre
+            operaciones, van a aparecer acá con su resultado.
           </Quiet>
         ) : (
           byDay(journal.data.entries).map(({ day, entries }) => (
