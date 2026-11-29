@@ -58,7 +58,8 @@ use cfds_gateway::status::{
     Feed, FeedWriter, StatusConfig, StatusDeps, is_status_route, respond_status,
 };
 use cfds_gateway::ui::{
-    RequestMeta, UiConfig, UiFiles, UiSession, is_ui_path, request_token, respond_ui,
+    HOST_REJECTED, RequestMeta, UiConfig, UiFiles, UiSession, host_rejected, is_ui_path,
+    request_token, respond_ui,
 };
 use cfds_gateway::walk_forward::{is_walk_forward_route, respond_walk_forward};
 use cfds_gateway::{GatewayConfig, PgSource, Reply, ViewAnalysis, read_only_url, respond};
@@ -156,6 +157,9 @@ struct State {
     lab_clients: Arc<LabSseClients>,
     /// La UI compilada (#878): `None` si no se sirve (modo dev con Vite, o sin build).
     ui: Option<ServedUi>,
+    /// `[ui]` de la config, para la lista de hosts permitidos (#883). Se usa siempre, se sirva o
+    /// no la UI.
+    hosts: UiConfig,
 }
 
 /// La UI servida por el gateway y su sesión (#878).
@@ -350,6 +354,15 @@ fn ui_response(ui: &ServedUi, req: &Request<Incoming>) -> Response<Body> {
 }
 
 async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Body>, Infallible> {
+    // Anti DNS rebinding (#883): antes que cualquier ruta, `/api/*` incluidas las lecturas y los
+    // SSE. Un `Host` que no es localhost, una IP ni un dominio permitido no lee nada.
+    if host_rejected(&state.hosts, header(&req, "host")) {
+        let mut res =
+            Response::new(Full::new(Bytes::from_static(HOST_REJECTED.as_bytes())).boxed());
+        *res.status_mut() = hyper::StatusCode::FORBIDDEN;
+        no_store(&mut res, "text/plain; charset=utf-8");
+        return Ok(res);
+    }
     if let Some(ui) = &state.ui
         && is_ui_path(req.uri().path())
     {
@@ -820,7 +833,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     json!({ "dist": ui_cfg.dist.display().to_string(), "files": files.len(), "bytes": files.total_bytes() }),
                 );
                 Some(ServedUi {
-                    cfg: ui_cfg,
+                    cfg: ui_cfg.clone(),
                     files,
                     session: UiSession::random()?,
                 })
@@ -868,6 +881,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         lab_store,
         lab_clients: Arc::default(),
         ui,
+        hosts: ui_cfg,
         source: PgSource {
             store,
             config: cfg.clone(),
