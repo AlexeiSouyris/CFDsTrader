@@ -50,6 +50,18 @@ impl PaperService for MemPaper {
     async fn runs(&self, _limit: u32) -> Result<Vec<BacktestRun>, String> {
         Ok(Vec::new())
     }
+    async fn activate_kill_switch(
+        &self,
+        reason: String,
+        now: DateTime<Utc>,
+    ) -> Result<Option<PaperAccount>, String> {
+        let mut b = self.0.lock().await;
+        if b.kill_switch_active() {
+            return Ok(None);
+        }
+        b.activate_kill_switch(format!("Manual: {reason}"), now);
+        Ok(Some(b.account(now)))
+    }
     fn gate(&self) -> GateState {
         self.1.state()
     }
@@ -595,4 +607,62 @@ async fn the_read_only_session_can_write_the_paper_journal() {
             .is_err(),
         "la sesión sigue siendo de solo lectura"
     );
+}
+
+/// Kill switch manual (#869): token, confirmación, motivo; activa una vez y nunca desactiva.
+#[tokio::test]
+async fn the_manual_kill_switch_needs_token_and_confirmation_and_only_activates() {
+    let p = paper();
+    let path = "/api/v1/paper/kill-switch";
+    let ok = json!({"confirm": true, "reason": "lo paro yo"});
+    assert_valid(
+        "kill_switch_request.v1.schema.json",
+        &serde_json::to_string(&ok).unwrap(),
+    );
+    let bytes = serde_json::to_vec(&ok).unwrap();
+    let json_ct = Some("application/json");
+    // Sin token: 403 y no se activa.
+    let r = call(Some(&p), "POST", path, None, json_ct, &bytes, at(20)).await;
+    assert_eq!(r.status, 403);
+    // Solo POST.
+    let r = call(Some(&p), "GET", path, Some(TOKEN), None, b"", at(20)).await;
+    assert_eq!(r.status, 405);
+    // Sin confirmar, sin motivo, motivo largo o con saltos de línea, campos de más: 400.
+    for bad in [
+        json!({"confirm": false, "reason": "x"}),
+        json!({"reason": "x"}),
+        json!({"confirm": true, "reason": "  "}),
+        json!({"confirm": true, "reason": "a".repeat(201)}),
+        json!({"confirm": true, "reason": "a\nb"}),
+        json!({"confirm": true, "reason": "x", "deactivate": true}),
+    ] {
+        let r = post(&p, path, &bad).await;
+        assert_eq!(r.status, 400, "{bad}");
+    }
+    assert!(!p.0.lock().await.kill_switch_active());
+    // Confirmado: se activa y responde la cuenta con el kill switch y el motivo.
+    let r = post(&p, path, &ok).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_valid("paper_account.v1.schema.json", &r.body);
+    let a: Value = serde_json::from_str(&r.body).unwrap();
+    assert_eq!(a["kill_switch"]["active"], true);
+    assert_eq!(a["kill_switch"]["reason"], "Manual: lo paro yo");
+    // Otra vez: 409 y el motivo no cambia.
+    let again = json!({"confirm": true, "reason": "otro"});
+    let r = post(&p, path, &again).await;
+    assert_eq!(r.status, 409);
+    let (reason, _) =
+        p.0.lock()
+            .await
+            .kill_switch()
+            .map(|(r, t)| (r.to_owned(), t))
+            .unwrap();
+    assert_eq!(reason, "Manual: lo paro yo");
+    // Con el kill switch activo, las órdenes no entran.
+    let r = post(&p, "/api/v1/paper/orders", &order("o9", dec!(98))).await;
+    let rep: Value = serde_json::from_str(&r.body).unwrap();
+    assert_eq!(rep["status"], "rejected", "{}", r.body);
+    // Sin broker: 503.
+    let r = call(None, "POST", path, Some(TOKEN), json_ct, &bytes, at(20)).await;
+    assert_eq!(r.status, 503);
 }

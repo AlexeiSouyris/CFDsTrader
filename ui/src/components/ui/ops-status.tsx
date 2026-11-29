@@ -2,11 +2,13 @@
  * Estado de la operación (#314): la barra compacta de la Terminal y la lista de eventos del
  * Panel. Muestra `ops_status.v1` y `ops_event.v1` tal como llegan: **no calcula nada** (la
  * barra de pérdida usa el porcentaje del motor como ancho, recortado por CSS) y no tiene ningún
- * control para reiniciar el kill switch.
+ * control para reiniciar el kill switch. Sí tiene uno para **activarlo** a mano, con advertencia y
+ * confirmación (#869).
  */
 import { Lock, OctagonAlert } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 
+import { KillSwitchButton } from '@/components/ui/kill-switch-button'
 import { Term } from '@/components/ui/term'
 import { focusLesson, useToolLock } from '@/lib/academy-locks'
 import { dateTimeUtc, decimal, leverageText } from '@/lib/format'
@@ -84,8 +86,11 @@ export function OpsKillSwitchBanner({ status }: { status: OpsStatus }) {
 export function OpsStatusBar({
   status,
   academyLock = false,
+  onKillSwitch,
 }: {
   status: OpsStatus | null
+  /** se llama después de activar el kill switch a mano, para volver a pedir el estado (#869) */
+  onKillSwitch?: () => void
   /** si se aplica el candado de la Academia (la Terminal; el Panel la muestra siempre entera) */
   academyLock?: boolean
 }) {
@@ -118,6 +123,7 @@ export function OpsStatusBar({
           <Term id="kill-switch">Kill switch</Term> {a.kill_switch.active ? 'ACTIVO' : 'inactivo'}
         </Chip>
       )}
+      {a && !a.kill_switch.active && <KillSwitchButton onActivated={onKillSwitch} />}
     </div>
   )
   const quiet =

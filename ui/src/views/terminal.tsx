@@ -633,7 +633,7 @@ export function TerminalView({ member }: { member: Member }) {
       {opsLive && <OpsKillSwitchBanner status={opsLive} />}
       {!opsLive && <KillSwitchBanner account={account} />}
       {/* sin la pérdida del día hasta la lección 7.4 (#836); los avisos, siempre */}
-      <OpsStatusBar status={opsLive} academyLock />
+      <OpsStatusBar status={opsLive} academyLock onKillSwitch={() => setRefresh((n) => n + 1)} />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="max-w-2xl text-[12px] text-muted-foreground">

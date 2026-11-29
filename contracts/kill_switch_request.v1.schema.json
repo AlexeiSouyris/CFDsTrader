@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/kill_switch_request.v1.schema.json",
+  "title": "Kill switch request v1",
+  "description": "El pedido manual para activar el kill switch del broker simulado (#869). Lo manda la UI a POST /api/v1/paper/kill-switch después de que el dueño confirma la advertencia. Solo activa: desactivarlo no existe en esta ruta (spec §1.2). Si ya está activo, el gateway responde 409 y no cambia nada. Responde con paper_account.v1. Solo paper: no manda órdenes ni usa dinero real.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["confirm", "reason"],
+  "properties": {
+    "confirm": {
+      "description": "Tiene que ser true: la UI lo manda solo después de que el dueño confirmó la advertencia.",
+      "const": true
+    },
+    "reason": {
+      "description": "Por qué se activa, escrito por el dueño (o un texto fijo de la UI). Se guarda como «Manual: <reason>».",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  }
+}
