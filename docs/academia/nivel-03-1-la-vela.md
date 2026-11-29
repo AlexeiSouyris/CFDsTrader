@@ -64,6 +64,8 @@ medir, después, si sirve o no.
 
 ## Interactivo
 
+Arriba de este texto, en **Paso a paso**, hay animaciones con velas de ejemplo: el **martillo** (sus 5 reglas, una por una) y la **envolvente alcista**.
+
 La vela en formación de IBKR (`ibkr_live_bar.v1`) al lado de la última vela cerrada: se ve cómo el
 máximo, el mínimo y el cierre de la que está abierta se mueven, y cómo la cerrada ya no cambia. La
 vela en formación es **solo visual**: ninguna señal la usa. Sin suscripción a precios en vivo, IBKR

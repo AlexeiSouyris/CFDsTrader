@@ -408,8 +408,378 @@ const TOOLS: Scene[] = [
   },
 ]
 
+// ---------------------------------------------------------------------------------------------
+// Patrones (#889): las definiciones del motor (config/patterns.toml, spec §5), con velas de ejemplo.
+
+const SOPORTE: SceneCandle[] = [
+  { o: 6030, h: 6034, l: 6018, c: 6020 },
+  { o: 6020, h: 6024, l: 6008, c: 6010 },
+  { o: 6010, h: 6013, l: 5998, c: 6001 },
+  { o: 6001, h: 6006, l: 5990, c: 6004 },
+  { o: 6004, h: 6016, l: 6002, c: 6014 },
+  { o: 6014, h: 6022, l: 6010, c: 6019 },
+  { o: 6019, h: 6025, l: 6012, c: 6015 },
+  { o: 6015, h: 6018, l: 6004, c: 6006 },
+  { o: 6006, h: 6010, l: 5999, c: 6002 },
+  { o: 6002, h: 6005, l: 5996, c: 5999 },
+  { o: 5999, h: 6007, l: 5994, c: 6005 },
+  { o: 6005, h: 6014, l: 6003, c: 6012 },
+  { o: 6012, h: 6020, l: 6008, c: 6017 },
+  { o: 6017, h: 6021, l: 6009, c: 6011 },
+  { o: 6011, h: 6014, l: 6004, c: 6007 },
+  { o: 6007, h: 6010, l: 6001, c: 6003 },
+  { o: 6003, h: 6009, l: 5998, c: 6006 },
+  { o: 6006, h: 6015, l: 6004, c: 6013 },
+  { o: 6013, h: 6019, l: 6008, c: 6010 },
+  { o: 6010, h: 6013, l: 6003, c: 6005 },
+  { o: 6005, h: 6012, l: 6000, c: 6010 },
+  { o: 6010, h: 6020, l: 6008, c: 6018 },
+]
+
+const DOBLE_SUELO: SceneCandle[] = [
+  { o: 6040, h: 6043, l: 6025, c: 6028 },
+  { o: 6028, h: 6031, l: 6012, c: 6015 },
+  { o: 6015, h: 6018, l: 6004, c: 6008 },
+  { o: 6008, h: 6014, l: 6000, c: 6012 },
+  { o: 6012, h: 6022, l: 6009, c: 6020 },
+  { o: 6020, h: 6027, l: 6016, c: 6024 },
+  { o: 6024, h: 6031, l: 6020, c: 6028 },
+  { o: 6028, h: 6034, l: 6023, c: 6031 },
+  { o: 6031, h: 6037, l: 6026, c: 6034 },
+  { o: 6034, h: 6040, l: 6028, c: 6030 },
+  { o: 6030, h: 6033, l: 6022, c: 6025 },
+  { o: 6025, h: 6029, l: 6018, c: 6021 },
+  { o: 6021, h: 6026, l: 6017, c: 6024 },
+  { o: 6024, h: 6027, l: 6019, c: 6020 },
+  { o: 6020, h: 6024, l: 6017, c: 6018 },
+  { o: 6018, h: 6025, l: 6015, c: 6023 },
+  { o: 6023, h: 6030, l: 6020, c: 6028 },
+  { o: 6028, h: 6034, l: 6024, c: 6032 },
+  { o: 6032, h: 6038, l: 6027, c: 6035 },
+  { o: 6035, h: 6039, l: 6029, c: 6033 },
+  { o: 6033, h: 6039, l: 6030, c: 6038 },
+  { o: 6038, h: 6052, l: 6036, c: 6049 },
+  { o: 6049, h: 6056, l: 6044, c: 6053 },
+]
+
+const BARRIDA: SceneCandle[] = [
+  { o: 6010, h: 6013, l: 5998, c: 6000 },
+  { o: 6000, h: 6003, l: 5990, c: 5993 },
+  { o: 5993, h: 5996, l: 5984, c: 5987 },
+  { o: 5987, h: 5992, l: 5980, c: 5990 },
+  { o: 5990, h: 5999, l: 5986, c: 5997 },
+  { o: 5997, h: 6004, l: 5993, c: 6001 },
+  { o: 6001, h: 6005, l: 5995, c: 5998 },
+  { o: 5998, h: 6001, l: 5990, c: 5993 },
+  { o: 5993, h: 5996, l: 5986, c: 5989 },
+  { o: 5989, h: 5990, l: 5976, c: 5985 },
+  { o: 5985, h: 5994, l: 5983, c: 5992 },
+]
+
+const ROTO: SceneCandle[] = [
+  { o: 6010, h: 6013, l: 5998, c: 6000 },
+  { o: 6000, h: 6003, l: 5990, c: 5993 },
+  { o: 5993, h: 5996, l: 5984, c: 5987 },
+  { o: 5987, h: 5992, l: 5980, c: 5990 },
+  { o: 5990, h: 5999, l: 5986, c: 5997 },
+  { o: 5997, h: 6004, l: 5993, c: 6001 },
+  { o: 6001, h: 6005, l: 5995, c: 5998 },
+  { o: 5998, h: 6001, l: 5990, c: 5993 },
+  { o: 5993, h: 5996, l: 5986, c: 5989 },
+  { o: 5989, h: 5990, l: 5976, c: 5978 },
+  { o: 5978, h: 5981, l: 5969, c: 5972 },
+]
+
+const RUPTURA: SceneCandle[] = [
+  { o: 5990, h: 5994, l: 5986, c: 5992 },
+  { o: 5992, h: 6006, l: 5990, c: 6004 },
+  { o: 6004, h: 6018, l: 6002, c: 6016 },
+  { o: 6016, h: 6030, l: 6012, c: 6022 },
+  { o: 6022, h: 6025, l: 6010, c: 6013 },
+  { o: 6013, h: 6018, l: 6006, c: 6015 },
+  { o: 6015, h: 6021, l: 6011, c: 6019 },
+  { o: 6019, h: 6026, l: 6016, c: 6024 },
+  { o: 6024, h: 6029, l: 6020, c: 6026 },
+  { o: 6026, h: 6040, l: 6024, c: 6034 },
+  { o: 6034, h: 6038, l: 6028, c: 6031 },
+]
+
+const MARTILLO: SceneCandle[] = [
+  { o: 6040, h: 6042, l: 6028, c: 6030 },
+  { o: 6030, h: 6033, l: 6019, c: 6022 },
+  { o: 6022, h: 6025, l: 6012, c: 6015 },
+  { o: 6015, h: 6018, l: 6006, c: 6009 },
+  { o: 6009, h: 6012, l: 6000, c: 6003 },
+  { o: 6003, h: 6006, l: 5996, c: 6000 },
+  { o: 6000, h: 6005, l: 5980, c: 6004 },
+  { o: 6004, h: 6014, l: 6002, c: 6012 },
+]
+
+const ENVOLVENTE: SceneCandle[] = [
+  { o: 6040, h: 6042, l: 6028, c: 6030 },
+  { o: 6030, h: 6033, l: 6019, c: 6022 },
+  { o: 6022, h: 6025, l: 6012, c: 6015 },
+  { o: 6015, h: 6018, l: 6006, c: 6009 },
+  { o: 6009, h: 6012, l: 6000, c: 6003 },
+  { o: 6003, h: 6006, l: 5996, c: 6000 },
+  { o: 6004, h: 6006, l: 5995, c: 5997 },
+  { o: 5996, h: 6012, l: 5994, c: 6008 },
+]
+
+const SOPORTE_SCENES: Scene[] = [
+  {
+    id: 'soporte',
+    title: 'Soporte con 3 toques',
+    candles: SOPORTE,
+    steps: [
+      {
+        show: 20,
+        caption:
+          'Tres pivotes bajos confirmados (N = 3): 5.990 en la vela 4, 5.994 en la 11 y 5.998 en la 17. El de la 17 se confirma al cierre de la 20.',
+        marks: [
+          { kind: 'tag', bar: 4, at: 'low', text: '5.990', tone: 'confirmed' },
+          { kind: 'tag', bar: 11, at: 'low', text: '5.994', tone: 'confirmed' },
+          { kind: 'tag', bar: 17, at: 'low', text: '5.998', tone: 'confirmed' },
+          { kind: 'cursor', bar: 20 },
+        ],
+      },
+      {
+        show: 20,
+        caption:
+          'Promedio: 5.994. El 0,15 % de 5.994 son unos 9 puntos, y los tres están a 4 puntos o menos: es un soporte en 5.994, con 3 toques.',
+        marks: [
+          { kind: 'zone', from: 1, to: 20, lo: 5985, hi: 6003, text: '±0,15 %', tone: 'info' },
+          { kind: 'hline', price: 5994, text: '5.994', tone: 'confirmed' },
+          { kind: 'cursor', bar: 20 },
+        ],
+      },
+      {
+        show: 22,
+        caption:
+          'Vela 21: su mínimo (6.000) entra en la zona y cierra en 6.010, arriba del nivel. Para el motor eso es un rechazo. Describe lo que pasó; no asegura que siga subiendo.',
+        marks: [
+          { kind: 'hline', price: 5994, text: '5.994', tone: 'confirmed' },
+          { kind: 'ring', bar: 21, tone: 'candidate' },
+          { kind: 'tag', bar: 21, at: 'high', text: 'rechazo', tone: 'candidate' },
+        ],
+      },
+      {
+        show: 22,
+        caption:
+          'En el examen de niveles: elegí «Nivel» y tocá el gráfico a esa altura (o escribí el precio). Acierta si queda a 0,25 ATR o menos de un nivel del motor.',
+        marks: [{ kind: 'hline', price: 5994, text: 'tu marca', tone: 'user' }],
+      },
+    ],
+  },
+]
+
+const DOBLE_SUELO_SCENES: Scene[] = [
+  {
+    id: 'doble-suelo',
+    title: 'Doble suelo',
+    candles: DOBLE_SUELO,
+    steps: [
+      {
+        show: 7,
+        caption: 'S1: pivote bajo en 6.000 (vela 4), confirmado al cierre de la vela 7.',
+        marks: [
+          { kind: 'tag', bar: 4, at: 'low', text: 'S1 6.000', tone: 'confirmed' },
+          { kind: 'cursor', bar: 7 },
+        ],
+      },
+      {
+        show: 19,
+        caption:
+          'S2: pivote bajo en 6.015 (vela 16), confirmado en la 19. Entre los dos hay 12 velas (vale de 10 a 60) y la diferencia es 15 ÷ 6.000 = 0,25 % (vale hasta 0,3 %).',
+        marks: [
+          { kind: 'tag', bar: 4, at: 'low', text: 'S1', tone: 'confirmed' },
+          { kind: 'tag', bar: 16, at: 'low', text: 'S2 6.015', tone: 'confirmed' },
+          { kind: 'brace', from: 5, to: 16, text: '12 velas', tone: 'info' },
+          { kind: 'cursor', bar: 19 },
+        ],
+      },
+      {
+        show: 19,
+        caption:
+          'Neckline: el máximo más alto entre S1 y S2, 6.040 (vela 10). Altura: 6.040 − 6.000 = 40 puntos; con un ATR de 15 (supuesto) supera 1 ATR.',
+        marks: [
+          { kind: 'tag', bar: 4, at: 'low', text: 'S1', tone: 'confirmed' },
+          { kind: 'tag', bar: 16, at: 'low', text: 'S2', tone: 'confirmed' },
+          { kind: 'hline', price: 6040, from: 4, text: '6.040', tone: 'candidate' },
+          { kind: 'cursor', bar: 19 },
+        ],
+      },
+      {
+        show: 23,
+        caption:
+          'Gatillo: la vela 22 cierra en 6.049, arriba del neckline, y la 21 había cerrado debajo (6.038). Pasó 3 velas después de confirmar S2 (vale hasta 20). Es una definición para medir, no una señal que funcione sola.',
+        marks: [
+          { kind: 'hline', price: 6040, from: 4, text: '6.040', tone: 'confirmed' },
+          { kind: 'ring', bar: 22, tone: 'confirmed' },
+          { kind: 'tag', bar: 22, at: 'high', text: 'gatillo', tone: 'confirmed' },
+          { kind: 'cursor', bar: 22 },
+        ],
+      },
+    ],
+  },
+]
+
+const SWEEP_SCENES: Scene[] = [
+  {
+    id: 'barrida',
+    title: 'Barrida (sweep)',
+    candles: BARRIDA,
+    steps: [
+      {
+        show: 9,
+        caption:
+          'La línea es el último pivote bajo de 1 h confirmado: 5.980. En el lenguaje ICT/SMC, debajo «hay liquidez»: órdenes de stop.',
+        marks: [{ kind: 'hline', price: 5980, text: '5.980', tone: 'confirmed' }],
+      },
+      {
+        show: 10,
+        caption:
+          'La vela 10 pincha hasta 5.976, debajo del pivote, y cierra en 5.985, arriba. Mínimo < 5.980 y cierre > 5.980: es una barrida.',
+        marks: [
+          { kind: 'hline', price: 5980, text: '5.980', tone: 'confirmed' },
+          { kind: 'ring', bar: 10, tone: 'confirmed' },
+          { kind: 'tag', bar: 10, at: 'low', text: 'sweep', tone: 'confirmed' },
+        ],
+      },
+      {
+        show: 11,
+        caption:
+          'Una barrida dice que el precio pinchó y volvió; no dice que vaya a subir. Sobre ICT/SMC no encontramos estudios revisados a favor.',
+        marks: [
+          { kind: 'hline', price: 5980, text: '5.980', tone: 'confirmed' },
+          { kind: 'ring', bar: 10, tone: 'confirmed' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'roto',
+    title: 'Roto, no barrido',
+    candles: ROTO,
+    steps: [
+      {
+        show: 10,
+        caption:
+          'Mismo pivote en 5.980. La vela 10 baja a 5.976 pero cierra en 5.978, debajo: no es barrida. Para el mapa de liquidez el nivel quedó roto.',
+        marks: [
+          { kind: 'hline', price: 5980, text: '5.980', tone: 'cancelled' },
+          { kind: 'ring', bar: 10, tone: 'cancelled' },
+          { kind: 'tag', bar: 10, at: 'low', text: 'roto', tone: 'cancelled' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'bos',
+    title: 'Ruptura (BOS / CHoCH)',
+    candles: RUPTURA,
+    steps: [
+      {
+        show: 7,
+        caption: 'Pivote alto de 15 m en 6.030 (vela 4), confirmado al cierre de la vela 7.',
+        marks: [
+          { kind: 'hline', price: 6030, from: 4, text: '6.030', tone: 'confirmed' },
+          { kind: 'cursor', bar: 7 },
+        ],
+      },
+      {
+        show: 10,
+        caption:
+          'La vela 10 cierra en 6.034, arriba de 6.030, y la 9 había cerrado debajo (6.026): ruptura alcista. Si la tendencia de 1 h es alcista es un BOS; si es bajista, un CHoCH; si es neutral, ninguna.',
+        marks: [
+          { kind: 'hline', price: 6030, from: 4, text: '6.030', tone: 'confirmed' },
+          { kind: 'ring', bar: 10, tone: 'confirmed' },
+          { kind: 'tag', bar: 10, at: 'high', text: 'ruptura', tone: 'confirmed' },
+          { kind: 'cursor', bar: 10 },
+        ],
+      },
+      {
+        show: 11,
+        caption:
+          'Cada pivote se rompe una sola vez: si el precio vuelve abajo y cruza de nuevo, no es otra ruptura.',
+        marks: [{ kind: 'hline', price: 6030, from: 4, to: 10, text: '6.030', tone: 'cancelled' }],
+      },
+    ],
+  },
+]
+
+const VELAS_SCENES: Scene[] = [
+  {
+    id: 'martillo',
+    title: 'Martillo',
+    candles: MARTILLO,
+    steps: [
+      {
+        show: 6,
+        caption:
+          'Regla 1, venía cayendo: el cierre de la vela anterior (6.000, vela 6) es menor que el de 5 velas antes (6.030, vela 1).',
+        marks: [
+          { kind: 'tag', bar: 1, at: 'high', text: '6.030', tone: 'info' },
+          { kind: 'tag', bar: 6, at: 'low', text: '6.000', tone: 'info' },
+          { kind: 'cursor', bar: 6 },
+        ],
+      },
+      {
+        show: 7,
+        caption:
+          'Vela 7 cerrada: O 6.000, H 6.005, L 5.980, C 6.004. Cuerpo 4, rango 25, mecha inferior 20 (≥ 2 × 4) y superior 1 (≤ 0,3 × 25).',
+        marks: [
+          { kind: 'ring', bar: 7, tone: 'candidate' },
+          { kind: 'tag', bar: 7, at: 'low', text: 'mecha 20', tone: 'candidate' },
+          { kind: 'cursor', bar: 7 },
+        ],
+      },
+      {
+        show: 7,
+        caption:
+          'Cuerpo 4 ≥ 0,05 × 25 y, con un ATR de 20, rango 25 ≥ 0,5 × 20. Cumple las 5 reglas: martillo. Es una forma medible, no una predicción.',
+        marks: [
+          { kind: 'ring', bar: 7, tone: 'confirmed' },
+          { kind: 'tag', bar: 7, at: 'low', text: 'martillo', tone: 'confirmed' },
+          { kind: 'cursor', bar: 7 },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'envolvente',
+    title: 'Envolvente alcista',
+    candles: ENVOLVENTE,
+    steps: [
+      {
+        show: 7,
+        caption: 'Vela 7 bajista: abre 6.004 y cierra 5.997 (cuerpo 7).',
+        marks: [
+          { kind: 'ring', bar: 7, tone: 'info' },
+          { kind: 'cursor', bar: 7 },
+        ],
+      },
+      {
+        show: 8,
+        caption:
+          'Vela 8 alcista: abre 5.996 (≤ 5.997) y cierra 6.008 (≥ 6.004), con cuerpo 12, más grande que 7. Su cuerpo envuelve al anterior: envolvente alcista.',
+        marks: [
+          { kind: 'ring', bar: 7, tone: 'info' },
+          { kind: 'ring', bar: 8, tone: 'confirmed' },
+          { kind: 'tag', bar: 8, at: 'high', text: 'envolvente', tone: 'confirmed' },
+          { kind: 'cursor', bar: 8 },
+        ],
+      },
+    ],
+  },
+]
+
 /** Las animaciones de cada lección, por id de lección. Una lección sin entrada no muestra nada. */
 export const LESSON_SCENES: Readonly<Record<string, readonly Scene[]>> = {
+  '3.1': VELAS_SCENES,
   '3.5': TOOLS,
   '4.1': PIVOTS,
+  '4.2': SOPORTE_SCENES,
+  '4.3': DOBLE_SUELO_SCENES,
+  '5.2': SWEEP_SCENES,
 }

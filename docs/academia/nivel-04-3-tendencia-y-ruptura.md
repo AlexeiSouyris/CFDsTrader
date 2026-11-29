@@ -59,6 +59,8 @@ funcione por sí misma.
 
 ## Interactivo
 
+Arriba de este texto, en **Paso a paso**, hay animaciones con velas de ejemplo: un **doble suelo** paso a paso: S1, S2, las velas entre los dos, el neckline y el gatillo.
+
 **Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: la capa de tendencia de 1 h del motor sobre el gráfico de 15 m: cada tramo se pinta alcista,
 bajista o neutral según la última vela de 1 h cerrada, y la capa de patrones marca los dobles
 techos y suelos en la vela del gatillo.

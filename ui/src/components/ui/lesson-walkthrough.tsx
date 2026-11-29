@@ -94,6 +94,12 @@ function ScenePlayer({ scene }: { scene: Scene }) {
   }, [running, i, last])
 
   const f = frameOf(scene)
+  // con muchas velas, los números de las impares y los de las velas que marca el paso
+  const named = new Set(
+    step.marks.flatMap((m) =>
+      m.kind === 'ring' || m.kind === 'tag' || m.kind === 'cursor' ? [m.bar] : [],
+    ),
+  )
   const dur = reduced ? 0 : 0.35
   const button =
     'min-h-9 rounded-sm border border-border px-3 text-[12.5px] font-bold disabled:opacity-40'
@@ -125,14 +131,16 @@ function ScenePlayer({ scene }: { scene: Scene }) {
             >
               <line x1={x} x2={x} y1={f.y(c.h)} y2={f.y(c.l)} stroke="currentColor" />
               <rect x={x - body / 2} y={top} width={body} height={h} fill="currentColor" rx={1} />
-              <text
-                x={x}
-                y={H - 8}
-                textAnchor="middle"
-                className="fill-muted-foreground font-mono text-[13px]"
-              >
-                {bar}
-              </text>
+              {(scene.candles.length <= 14 || bar % 2 === 1 || named.has(bar)) && (
+                <text
+                  x={x}
+                  y={H - 8}
+                  textAnchor="middle"
+                  className="fill-muted-foreground font-mono text-[13px]"
+                >
+                  {bar}
+                </text>
+              )}
             </motion.g>
           )
         })}
