@@ -1,8 +1,8 @@
 # 0020 – GDELT 2.0 como feed global de eventos y noticias
 
-- **Estado:** propuesta
+- **Estado:** aprobada (29-11-2026)
 - **Fecha:** 2026-11-26
-- **Aprobada por:** pendiente. Solo el dueño la aprueba (modo de un solo constructor, `CLAUDE.md`); un agente no la da por aprobada. **Nada de este ADR habilita dinero real ni órdenes reales.**
+- **Aprobada por:** el dueño, 29-11-2026 (modo de un solo constructor, #873): «Para el 0020, me gusto la idea y si me gustaria que guardemos los ultimos 7 dias y que vengan las noticias como vengan. Yo puedo leer ingles perfectamente asique no hace falta traducirlo.» **Nada de este ADR habilita dinero real ni órdenes reales.**
 - **Issue:** #734 (épica #707, eje 4; investigación #711, recomendación 4)
 - **Amplía:** [ADR 0006](0006-fuentes-de-noticias.md) (fuentes de noticias oficiales y sin costo). El ADR 0006 sigue vigente: este agrega una fuente, no cambia las que ya hay.
 - **Relacionados:** [ADR 0003](0003-modelo-adaptativo-y-contexto.md) §C (el contexto se mide antes de sumar al puntaje), [ADR 0008](0008-modelo-local-para-noticias.md) (modelo local para noticias), [ADR 0012](0012-tesoro-y-vix.md) (ejemplo de regla de hora de publicación), `docs/research/2026-11-terminal-pro-investigacion.md` §3.6, #735 (ADR 0021 de la EIA, hermano)
@@ -198,3 +198,14 @@ Contratos primero (`CLAUDE.md` §1): se definen en el PR de la ingesta o en uno 
 5. **Carga histórica:** solo 7 días (recomendado) o más, con el tamaño medido a la vista.
 
 Aprobado este ADR, se abre el Issue de la ingesta: contratos, migraciones, `config/gdelt.toml`, el módulo, tests (huecos, MD5 distinto, `Last-Modified` tardío, `DATEADDED` distinto de la hora del lote, filas sin título, campos de personas descartados) y el día de medición en el Mac mini.
+
+## Decisión del dueño (29-11-2026)
+
+Cita textual: «Para el 0020, me gusto la idea y si me gustaria que guardemos los ultimos 7 dias y que vengan las noticias como vengan. Yo puedo leer ingles perfectamente asique no hace falta traducirlo.»
+
+Cómo quedan los puntos pendientes:
+1. **GDELT aprobada** como fuente.
+2. **Títulos:** se guardan tal como los publica el medio («que vengan las noticias como vengan»), con los límites de §2.3.
+3. **Flujo traducido:** apagado. El dueño lee inglés.
+4. **Carga histórica:** los últimos **7 días**.
+5. **Retención:** se guarda todo lo que llega desde la carga, como recomienda §2. El dueño no pidió borrar. Si dijo «guardemos los últimos 7 días» pensando en una ventana móvil, se cambia en `config/gdelt.toml` con su Issue cuando se haya medido el tamaño.

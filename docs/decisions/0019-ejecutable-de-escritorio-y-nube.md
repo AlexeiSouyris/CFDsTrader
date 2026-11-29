@@ -1,8 +1,8 @@
 # 0019 – Ejecutable de escritorio e interfaz online con la nube
 
-- **Estado:** propuesta
+- **Estado:** aprobada en parte (29-11-2026)
 - **Fecha:** 2026-11-26
-- **Aprobada por:** pendiente. Solo el dueño la aprueba (modo de un solo constructor, `CLAUDE.md`); un agente no la da por aprobada. **Nada de este ADR habilita dinero real ni órdenes reales.**
+- **Aprobada por:** el dueño, 29-11-2026 (modo de un solo constructor, #873): «Para el 0019, quizas esta bueno la idea de conectar a supabase y sin problema lo podemos hacer. Lo que si, no me gusta la idea de pagar por un app para mac. Si tenemos que pagar entonces mejor me quedo con como estamos ahora.» **Nada de este ADR habilita dinero real ni órdenes reales.**
 - **Issue:** #712 (épica #707)
 - **Relacionados:** [ADR 0001](0001-arquitectura-hibrida.md) (arquitectura), [ADR 0014](0014-app-celular-cuentas-push-votos.md) (cuentas, push y acceso por Tailscale, en propuesta), [ADR 0002](0002-broker-ig.md) (IG), [ADR 0009](0009-tiingo-verificacion-transitoria.md) (Tiingo), [ADR 0011](0011-historico-intradia-databento.md) (Databento), [ADR 0012](0012-tesoro-y-vix.md) (VIX), [ADR 0017](0017-ibkr-paper-futuros-micro.md) (IBKR), `docs/guides/puesta-en-marcha-local.md`, `infra/scripts/ui_liquidez.sh`, #708, #709 y #710 (los otros ejes de la épica)
 
@@ -271,3 +271,18 @@ Ninguna pieza de la nube guarda credenciales de broker ni puede llegar al motor 
 7. Región de la nube (propuesta: UE) y si se cifran las notas del diario del lado del cliente.
 8. Para el ADR 0014: si mostrar precios de IG o de IBKR a los otros miembros cuenta como darlos a terceros.
 9. Dónde se compilan las versiones (en el CI o en el Mac) y quién guarda la clave del actualizador.
+
+## Decisión del dueño (29-11-2026)
+
+Cita textual: «Para el 0019, quizas esta bueno la idea de conectar a supabase y sin problema lo podemos hacer. Lo que si, no me gusta la idea de pagar por un app para mac. Si tenemos que pagar entonces mejor me quedo con como estamos ahora.»
+
+Cómo queda:
+1. **Fase 1 (aprobada):** el gateway sirve la UI compilada y hay una instalación de un comando. Costo 0 €.
+2. **Fase 3a (ya en marcha):** el acceso por Tailscale (#859, #863, #867). Costo 0 €.
+3. **Fase 3b (aprobada): Supabase en el plan gratis**, con la UI estática en Cloudflare Pages gratis. Sube solo lo propio y lo público (§3.2).
+   - La cuenta de Supabase la crea el dueño. Ningún agente crea cuentas ni acepta términos.
+   - Si el plan gratis no alcanza, se vuelve a preguntar antes de pagar.
+4. **Fase 2 (Tauri) y la firma: sin pago.**
+   - No se paga el Apple Developer Program (USD 99/año) ni ninguna firma de Windows.
+   - Una app de escritorio solo se hace si sale a 0 €, con firma *ad hoc* y solo para las computadoras del dueño. Si no, se queda como hoy: la PWA y el navegador.
+5. Siguen pendientes los puntos 5 a 9 de la lista anterior (qué sube exactamente, términos de IG, Databento y CME, región y cifrado, el ADR 0014, dónde se compila). Se deciden en el Issue de cada fase.
