@@ -16,6 +16,7 @@ import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 
 import { InstrumentName } from '@/components/ui/instrument-name'
 import { ToolLock } from '@/components/ui/tool-lock'
+import { TradingViewAlerts } from '@/components/ui/tradingview-alerts'
 import type { ExitReason } from '@/lib/backtest-contracts'
 import { dateUtc, decimal, isNegative, signed } from '@/lib/format'
 import { useJournal, type JournalEntry } from '@/lib/journal-api'
@@ -190,6 +191,9 @@ export function JournalView() {
           </p>
         )}
       </section>
+      <div className="border-t border-border pt-5">
+        <TradingViewAlerts max={20} />
+      </div>
     </div>
   )
 }

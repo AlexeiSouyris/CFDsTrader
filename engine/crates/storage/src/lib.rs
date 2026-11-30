@@ -38,6 +38,7 @@ mod paper_pending;
 mod pg;
 mod stream;
 pub mod test_db;
+mod tradingview_alerts;
 
 pub use eia_values::EiaValueRow;
 pub use futures_candles::{CandleFeed, IbkrFeed};
@@ -55,6 +56,7 @@ pub use paper_checkpoints::CheckpointRow;
 pub use paper_kill_switch::KillSwitchRow;
 pub use pg::{AllowanceRecord, InsertReport, NULL_FILL_REASON, PgStore, migrator};
 pub use stream::{CandlePublisher, Published, stream_id, stream_key};
+pub use tradingview_alerts::{NewTradingViewAlert, TradingViewAlert};
 
 use chrono::{DateTime, Utc};
 

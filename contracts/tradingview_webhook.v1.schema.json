@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/tradingview_webhook.v1.schema.json",
+  "title": "TradingView webhook v1",
+  "description": "El cuerpo que TradingView manda por POST a /api/v1/tradingview/webhook (#944): el mensaje de la alerta, escrito como JSON en TradingView (llega con Content-Type application/json). El gateway compara `secret` en tiempo constante con la variable de entorno de [tradingview] secret_env y guarda el resto como tradingview_alert.v1. SOLO INFORMATIVO: nunca dispara órdenes. Ver docs/guides/tradingview-alertas.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["secret", "message"],
+  "properties": {
+    "secret": {
+      "description": "Secreto compartido, solo para este webhook. Nunca se guarda ni se muestra.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+    "ticker": { "type": "string", "pattern": "^[A-Za-z0-9._:!/-]{1,64}$" },
+    "exchange": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,32}$" },
+    "interval": { "type": "string", "pattern": "^[A-Za-z0-9]{1,8}$" },
+    "price": {
+      "description": "{{close}} entre comillas: un decimal en texto.",
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "time": {
+      "description": "{{timenow}}: fecha RFC 3339 en UTC (termina en Z).",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    }
+  }
+}
