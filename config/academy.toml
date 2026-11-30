@@ -3,7 +3,7 @@
 # academy_catalog.v1 (GET /api/v1/academy/catalog). Nada de esto toca el motor de trading, el
 # riesgo ni el paper: solo qué se enseña, cómo se corrige y qué se ve en la UI.
 #
-# Niveles 0 a 12, con su contenido (#760, #819, #828, #838 y #847; §8 PR 6, 11 y 15): el texto de
+# Niveles 0 a 13, con su contenido (#760, #819, #828, #838 y #847; §8 PR 6, 11 y 15): el texto de
 # cada lección está en `doc` (docs/academia/*.md, formato que valida cfds_academy::lesson_doc: secciones fijas, aviso,
 # sin promesas y una tabla de cifras que el motor compara con su fuente del repo). Mientras una
 # lección con examen no tenga preguntas, su examen sale `ready = false` y no se puede rendir (sus
@@ -261,6 +261,12 @@ name = "Índice de desequilibrio aproximado (Liquidez)"
 id = "tool.propsim"
 name = "Simulador de cuentas fondeadas (Laboratorio)"
 
+# Nivel 13 (#968). La «Lente Bruni» de Liquidez (US100, 15 m): cada condición de las reglas
+# congeladas de Bruni vela a vela, educativa. La abre la práctica de la 13.8.
+[[tools]]
+id = "tool.bruni_lens"
+name = "Lente Bruni (Liquidez)"
+
 [[levels]]
 level = 0
 title = "Orientación: qué es esto y por qué la mayoría pierde"
@@ -312,6 +318,10 @@ title = "Avanzado, con advertencias: flujo de órdenes, perfil de volumen, GEX y
 [[levels]]
 level = 12
 title = "Cuentas fondeadas (prop firms)"
+
+[[levels]]
+level = 13
+title = "Cómo lee el mercado Gianluca Bruni (educativo, sus reglas no pasaron)"
 
 # exam: quiz (preguntas que corrige el motor) | none (se completa sin nota).
 # Las fuentes de cada número están en la tabla «Cifras y fuentes» del `doc` de la lección.
@@ -4019,3 +4029,487 @@ options = [
   { id = "d", text = "Conviene la firma con la cuota más barata." },
 ]
 answer = "b"
+
+# Nivel 13 (#968, pedido del dueño del 30-11-2026): cómo lee el mercado Gianluca Bruni, paso a paso,
+# con velas reales del período de investigación y la «Lente Bruni» del motor (las reglas congeladas
+# del programa 4, que no pasaron: R029, R030, R033). Lo [inferido] va marcado en el texto. Su
+# riesgo variable (0,5–4 %, Kelly) se explica y no se adopta: el riesgo del proyecto es 1 %.
+[[lessons]]
+id = "13.1"
+title = "El perfil de volumen de cada sesión"
+objective = "Ubicar en un día real el perfil de volumen de la sesión de ayer (cerrado) y el de hoy (en desarrollo), con su POC, VAH y VAL."
+doc = "docs/academia/nivel-13-1-perfil-por-sesion.md"
+exam = "quiz"
+unlocks = []
+
+[[lessons.questions]]
+id = "13.1.1"
+kind = "choice"
+prompt = "¿En qué marco de tiempo analiza y entra Bruni con estas reglas?"
+options = [
+  { id = "a", text = "En velas de 15 minutos, un solo marco." },
+  { id = "b", text = "En diarias, y entra en 1 minuto." },
+  { id = "c", text = "En cualquier marco, según el día." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "13.1.2"
+kind = "choice"
+prompt = "¿Qué es el POC de una sesión?"
+options = [
+  { id = "a", text = "El precio de cierre de la sesión." },
+  { id = "b", text = "El precio con más volumen operado en esa sesión." },
+  { id = "c", text = "El máximo de la sesión." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "13.1.3"
+kind = "number"
+prompt = "¿Qué porcentaje del volumen de la sesión tiene el área de valor que usa el motor?"
+answer = "70"
+tolerance = "0"
+unit = "%"
+
+[[lessons.questions]]
+id = "13.1.4"
+kind = "choice"
+prompt = "A las 10:00 de Nueva York, ¿con qué barras arma el motor el perfil de hoy?"
+options = [
+  { id = "a", text = "Con todas las barras del día, también las de la tarde." },
+  { id = "b", text = "Solo con las barras de 1 minuto que empezaron antes del cierre de esa vela: el perfil de hoy se va armando y no mira el futuro." },
+  { id = "c", text = "Con las barras de ayer." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "13.1.5"
+kind = "choice"
+prompt = "Con las velas del CFD de IG, ¿qué pasa con el perfil de volumen?"
+options = [
+  { id = "a", text = "No existe: el CFD no trae volumen, y la lente dice «sin datos»." },
+  { id = "b", text = "Se estima con el rango de las velas." },
+  { id = "c", text = "Es igual al de los futuros." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "13.1.6"
+kind = "choice"
+prompt = "¿Por qué el perfil de una sesión va de las 18:00 de Nueva York del día hábil anterior a las 17:00?"
+options = [
+  { id = "a", text = "Es el día del CME. Lo elegimos nosotros [inferido]: en su gráfico cada perfil arranca a medianoche de Italia, que en octubre son las 18:00 de Nueva York." },
+  { id = "b", text = "Porque Bruni lo dijo con esas horas exactas." },
+  { id = "c", text = "Porque es la sesión de Londres." },
+]
+answer = "a"
+
+[[lessons]]
+id = "13.2"
+title = "La tendencia: el perfil de hoy contra el de ayer"
+objective = "Decir si para Bruni el mercado está en tendencia comparando el área de valor y el POC de hoy con los de ayer, y por qué se suma la estructura."
+doc = "docs/academia/nivel-13-2-tendencia-por-perfil.md"
+exam = "quiz"
+unlocks = []
+
+[[lessons.questions]]
+id = "13.2.1"
+kind = "choice"
+prompt = "Para Bruni, ¿cuándo está el mercado «en tendencia alcista»?"
+options = [
+  { id = "a", text = "Cuando el área de valor y el POC de la sesión actual, en desarrollo, quedan por encima de los de la sesión anterior." },
+  { id = "b", text = "Cuando la última vela es verde." },
+  { id = "c", text = "Cuando el precio está sobre la media de 200." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "13.2.2"
+kind = "choice"
+prompt = "Ayer: POC 100, VAL 90. Hoy: POC 103, VAL 88. Con la definición congelada, ¿hay desplazamiento para largos?"
+options = [
+  { id = "a", text = "Sí, porque el POC subió." },
+  { id = "b", text = "No: hacen falta el POC y el VAL de hoy por encima de los de ayer, y el VAL bajó." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "13.2.3"
+kind = "choice"
+prompt = "Ayer: POC 100, VAH 110. Hoy: POC 96, VAH 104. ¿Para qué lado hay desplazamiento?"
+options = [
+  { id = "a", text = "Para cortos (POC y VAH de hoy por debajo de los de ayer)." },
+  { id = "b", text = "Para largos." },
+  { id = "c", text = "Para ninguno." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "13.2.4"
+kind = "choice"
+prompt = "¿Por qué el desplazamiento puede aparecer y desaparecer durante el mismo día?"
+options = [
+  { id = "a", text = "Porque el motor repinta las velas viejas." },
+  { id = "b", text = "Porque el perfil de hoy se arma vela a vela: lo que se cumple en una vela cerrada no cambia, pero la vela siguiente tiene otro perfil en desarrollo." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "13.2.5"
+kind = "number"
+prompt = "¿Cuántas velas válidas del color contrario necesita como mínimo una zona para que su ruptura cuente en la estructura?"
+answer = "3"
+tolerance = "0"
+
+[[lessons.questions]]
+id = "13.2.6"
+kind = "choice"
+prompt = "¿El desplazamiento del perfil, por sí solo, anticipa que el precio va a subir?"
+options = [
+  { id = "a", text = "Sí, es una predicción probada." },
+  { id = "b", text = "No: describe dónde se operó hoy contra ayer. Que anticipe algo había que probarlo, y la regla completa (H4.3) no pasó." },
+]
+answer = "b"
+
+[[lessons]]
+id = "13.3"
+title = "La espera: vuelta al área de valor de ayer"
+objective = "Reconocer la espera de Bruni: con tendencia a favor, el precio vuelve al área de valor de ayer sin perforar el mínimo de la estructura."
+doc = "docs/academia/nivel-13-3-vuelta-al-area-de-valor.md"
+exam = "quiz"
+unlocks = []
+
+[[lessons.questions]]
+id = "13.3.1"
+kind = "choice"
+prompt = "¿Hace falta que una vela cierre adentro del área de valor de ayer para contar como vuelta?"
+options = [
+  { id = "a", text = "Sí, tiene que cerrar adentro." },
+  { id = "b", text = "No: alcanza con tocarla, aunque sea con una mecha." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "13.3.2"
+kind = "choice"
+prompt = "En un largo, ¿cómo mide el motor la vuelta al área de valor?"
+options = [
+  { id = "a", text = "Una vela, después de la última ruptura alcista, con el mínimo en o debajo del VAH de ayer." },
+  { id = "b", text = "Una vela con el cierre debajo del VAL de ayer." },
+  { id = "c", text = "Cualquier vela del día anterior." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "13.3.3"
+kind = "choice"
+prompt = "¿Cuál es el mínimo de la estructura, según Bruni?"
+options = [
+  { id = "a", text = "El mínimo del día." },
+  { id = "b", text = "El mínimo de la vela bajista válida más cercana a la ruptura, buscando hacia atrás." },
+  { id = "c", text = "El VAL de ayer." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "13.3.4"
+kind = "choice"
+prompt = "Hubo vuelta al área y después el precio perfora el mínimo de la estructura. ¿Qué pasa con el setup?"
+options = [
+  { id = "a", text = "Queda anulado." },
+  { id = "b", text = "Sigue igual." },
+  { id = "c", text = "Se convierte en un corto." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "13.3.5"
+kind = "choice"
+prompt = "El precio tocó el VAH de ayer antes de la ruptura de la estructura. ¿Cuenta como vuelta?"
+options = [
+  { id = "a", text = "Sí." },
+  { id = "b", text = "No: la vuelta tiene que venir después de la última ruptura de ese lado." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "13.3.6"
+kind = "number"
+prompt = "VAH de ayer 110. Tres velas después de la ruptura tienen mínimos 112, 111 y 109,5. ¿En qué número de vela (1, 2 o 3) hay vuelta por primera vez?"
+answer = "3"
+tolerance = "0"
+
+[[lessons]]
+id = "13.4"
+title = "El disparador: cierre sobre la vela anterior y sobre el VAH, con margen"
+objective = "Reconocer el disparador de la estrategia C: en la misma vela, cierre más allá de la vela anterior y del borde del área de valor de ayer, con margen."
+doc = "docs/academia/nivel-13-4-cierre-sobre-el-vah.md"
+exam = "quiz"
+unlocks = []
+
+[[lessons.questions]]
+id = "13.4.1"
+kind = "choice"
+prompt = "¿Qué cuenta para el disparador: la mecha o el cierre del cuerpo?"
+options = [
+  { id = "a", text = "La mecha." },
+  { id = "b", text = "El cierre del cuerpo, nunca la mecha." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "13.4.2"
+kind = "number"
+prompt = "¿Cuál es el margen m congelado para los dos cierres, en puntos del NQ?"
+answer = "1.5"
+tolerance = "0"
+unit = "pts"
+
+[[lessons.questions]]
+id = "13.4.3"
+kind = "choice"
+prompt = "Él dice «6 para el Nasdaq». ¿Por qué el motor usa 1,5 puntos?"
+options = [
+  { id = "a", text = "Porque lo dijo así." },
+  { id = "b", text = "Es nuestra lectura [inferido]: por cómo mide en ticks, lo más probable es que sean 6 ticks de 0,25 = 1,5 puntos. A confirmar." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "13.4.4"
+kind = "choice"
+prompt = "m = 1,5. Vela anterior con máximo 112 y VAH de ayer 110. Una vela cierra en 113,25. ¿Qué se cumple?"
+options = [
+  { id = "a", text = "Las dos." },
+  { id = "b", text = "Solo el cierre sobre el VAH + m (111,5); no el de la vela anterior + m (113,5)." },
+  { id = "c", text = "Ninguna." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "13.4.5"
+kind = "choice"
+prompt = "En la primera operación de la secuencia, ¿qué pasa si la vela anterior ya había cerrado sobre VAH + m?"
+options = [
+  { id = "a", text = "Igual es la primera." },
+  { id = "b", text = "No es la primera: la primera tiene que ser la vela que cruza el borde." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "13.4.6"
+kind = "choice"
+prompt = "Un día con dato de empleo a las 08:30 de Nueva York, ¿hay disparadores en la prueba?"
+options = [
+  { id = "a", text = "No: congelamos sacar el día entero con FOMC, IPC o empleo (él habla de no operar con un dato fuerte durante el disparador)." },
+  { id = "b", text = "Sí, después de las 10:00." },
+]
+answer = "a"
+
+[[lessons]]
+id = "13.5"
+title = "El volumen «eficiente»"
+objective = "Saber qué llama Bruni volumen eficiente, cómo lo medimos y por qué con el CFD de IG no se puede saber."
+doc = "docs/academia/nivel-13-5-volumen-eficiente.md"
+exam = "quiz"
+unlocks = []
+
+[[lessons.questions]]
+id = "13.5.1"
+kind = "choice"
+prompt = "¿Cuándo es «eficiente» el volumen de la vela del disparador?"
+options = [
+  { id = "a", text = "Cuando es menor que el de la vela anterior o menor que la media de las 20 anteriores." },
+  { id = "b", text = "Cuando es el mayor del día." },
+  { id = "c", text = "Cuando duplica la media." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "13.5.2"
+kind = "choice"
+prompt = "Media de 20 = 500 y anterior = 400. ¿Una vela con 450 es eficiente?"
+options = [
+  { id = "a", text = "Sí: es menor que la media, aunque sea mayor que la anterior." },
+  { id = "b", text = "No: es mayor que la anterior." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "13.5.3"
+kind = "number"
+prompt = "¿Cuántas velas anteriores promedia la media del volumen?"
+answer = "20"
+tolerance = "0"
+
+[[lessons.questions]]
+id = "13.5.4"
+kind = "choice"
+prompt = "Bruni habla de «MA 20» y también de «EMA». ¿Qué usa el motor?"
+options = [
+  { id = "a", text = "La media exponencial." },
+  { id = "b", text = "La media simple: él no lo aclara, así que lo fijamos nosotros al congelar la prueba." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "13.5.5"
+kind = "choice"
+prompt = "Con el CFD de IG, ¿qué dice la lente del volumen eficiente?"
+options = [
+  { id = "a", text = "«Sin datos»: el CFD no trae volumen, así que el setup completo no se puede armar." },
+  { id = "b", text = "Siempre «sí»." },
+  { id = "c", text = "Lo estima con el rango." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "13.5.6"
+kind = "choice"
+prompt = "Justo después de la pausa diaria del mercado, ¿por qué la lente puede decir «sin datos» del volumen?"
+options = [
+  { id = "a", text = "Porque la media necesita 21 velas seguidas y del mismo contrato, y la pausa corta la serie." },
+  { id = "b", text = "Porque de noche no hay volumen." },
+]
+answer = "a"
+
+[[lessons]]
+id = "13.6"
+title = "Stop, objetivo 1:2 y salida en el máximo de la estructura"
+objective = "Armar la operación completa de la estrategia C, ver qué dio con nuestro método y entender su riesgo variable sin adoptarlo."
+doc = "docs/academia/nivel-13-6-stop-objetivo-y-salida.md"
+exam = "quiz"
+unlocks = []
+
+[[lessons.questions]]
+id = "13.6.1"
+kind = "choice"
+prompt = "¿Dónde va el stop de la estrategia C en un largo?"
+options = [
+  { id = "a", text = "Justo en el mínimo de la vela del disparador." },
+  { id = "b", text = "En el VAL de ayer." },
+  { id = "c", text = "No usa stop." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "13.6.2"
+kind = "number"
+prompt = "Largo: entrada 200, stop 196, máximo de la estructura 205. ¿Dónde queda el objetivo?"
+answer = "205"
+tolerance = "0"
+
+[[lessons.questions]]
+id = "13.6.3"
+kind = "choice"
+prompt = "¿Hasta cuándo toma reentradas?"
+options = [
+  { id = "a", text = "Hasta que el precio toca el máximo de la estructura; sin primera operación no hay reentradas." },
+  { id = "b", text = "Hasta el cierre del día, siempre." },
+  { id = "c", text = "Nunca reentra." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "13.6.4"
+kind = "number"
+prompt = "¿Qué riesgo por operación usa el proyecto, en % de la cuenta?"
+answer = "1"
+tolerance = "0"
+unit = "%"
+
+[[lessons.questions]]
+id = "13.6.5"
+kind = "choice"
+prompt = "Bruni arriesga de 0,5 % a 4 % por operación con fracciones de Kelly. ¿Por qué no lo adoptamos?"
+options = [
+  { id = "a", text = "Porque choca con el riesgo fijo del proyecto (1 %) y el tamaño no crea ventaja: solo agranda las rachas; con 4 %, 8 pérdidas seguidas se llevan más del 25 % de la cuenta." },
+  { id = "b", text = "Porque Kelly es ilegal." },
+  { id = "c", text = "Porque con 4 % se gana más seguro." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "13.6.6"
+kind = "choice"
+prompt = "¿Qué dio la estrategia C (H4.3) con nuestro método, en US100 de 2013 a 2025?"
+options = [
+  { id = "a", text = "Pasó todos los criterios." },
+  { id = "b", text = "No pasó: 128 señales y solo 85 operaciones, pierde antes y después de costos, 38,8 % de aciertos." },
+]
+answer = "b"
+
+[[lessons]]
+id = "13.7"
+title = "Estrategia A: dos velas con cuerpo a favor de la estructura"
+objective = "Reconocer la estrategia para prop firms de Bruni: dos velas seguidas con cuerpo grande a favor de la estructura actual y la periférica, y qué dio con nuestro método."
+doc = "docs/academia/nivel-13-7-estrategia-a.md"
+exam = "quiz"
+unlocks = []
+
+[[lessons.questions]]
+id = "13.7.1"
+kind = "number"
+prompt = "¿Qué cuerpo mínimo, en puntos del NQ, tiene que tener cada una de las dos velas (60 ticks)?"
+answer = "15"
+tolerance = "0"
+unit = "pts"
+
+[[lessons.questions]]
+id = "13.7.2"
+kind = "choice"
+prompt = "Primera vela con cuerpo 16, segunda con 14. ¿Hay setup A?"
+options = [
+  { id = "a", text = "Sí." },
+  { id = "b", text = "No: las dos necesitan cuerpo de al menos 15 puntos." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "13.7.3"
+kind = "choice"
+prompt = "Dos velas rojas válidas con cuerpos de 18 y 20; estructura actual bajista y periférica alcista. ¿Hay setup de corto?"
+options = [
+  { id = "a", text = "Sí." },
+  { id = "b", text = "No: hacen falta la actual y la periférica del lado de las velas." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "13.7.4"
+kind = "number"
+prompt = "¿Cuál es el objetivo fijo de la estrategia A, en múltiplos del riesgo?"
+answer = "1.5"
+tolerance = "0"
+unit = "R"
+
+[[lessons.questions]]
+id = "13.7.5"
+kind = "choice"
+prompt = "¿Dónde va el stop de la estrategia A?"
+options = [
+  { id = "a", text = "En el extremo opuesto de la primera de las dos velas." },
+  { id = "b", text = "En el extremo de la segunda." },
+  { id = "c", text = "A 15 puntos fijos." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "13.7.6"
+kind = "choice"
+prompt = "¿Qué dio la estrategia A literal (H4.1) con nuestro método?"
+options = [
+  { id = "a", text = "+0,123 % por mes contra comprar y mantener con p 0,171: no pasa." },
+  { id = "b", text = "Pasó con p 0,01." },
+]
+answer = "a"
+
+[[lessons]]
+id = "13.8"
+title = "Práctica: juzgá como Bruni y abrí su lente"
+objective = "Leer un replay vela por vela como lo haría Bruni, decidir si se cumple cada condición de la estrategia C y comparar tu lectura con la del motor."
+doc = "docs/academia/nivel-13-8-practica-y-lente.md"
+exam = "replay"
+replay_kind = "bruni"
+unlocks = ["tool.bruni_lens"]
