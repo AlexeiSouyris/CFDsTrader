@@ -69,4 +69,25 @@ export const LESSON_WIDGETS: Readonly<Record<string, Widget>> = {
       default: m.LevelFlowExercise,
     })),
   ),
+  '13.1': lazy(() =>
+    import('@/components/academy-widgets/bruni-walkthrough').then((m) => ({ default: m.Bruni131 })),
+  ),
+  '13.2': lazy(() =>
+    import('@/components/academy-widgets/bruni-walkthrough').then((m) => ({ default: m.Bruni132 })),
+  ),
+  '13.3': lazy(() =>
+    import('@/components/academy-widgets/bruni-walkthrough').then((m) => ({ default: m.Bruni133 })),
+  ),
+  '13.4': lazy(() =>
+    import('@/components/academy-widgets/bruni-walkthrough').then((m) => ({ default: m.Bruni134 })),
+  ),
+  '13.5': lazy(() =>
+    import('@/components/academy-widgets/bruni-walkthrough').then((m) => ({ default: m.Bruni135 })),
+  ),
+  '13.6': lazy(() =>
+    import('@/components/academy-widgets/bruni-walkthrough').then((m) => ({ default: m.Bruni136 })),
+  ),
+  '13.7': lazy(() =>
+    import('@/components/academy-widgets/bruni-walkthrough').then((m) => ({ default: m.Bruni137 })),
+  ),
 }

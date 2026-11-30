@@ -375,22 +375,24 @@ export function LiquidityContent({
 
       {lensAvailable && (
         <Card n="06" title="Lente Bruni: cómo lee el mercado Gianluca Bruni">
-          <div className="grid gap-3">
-            <label className="flex items-center gap-2 text-[12.5px]">
-              <input
-                type="checkbox"
-                checked={lensOn}
-                onChange={(e) => setLensOn(e.target.checked)}
-              />
-              Mostrar la lente en el gráfico (marca las velas con setup completo)
-            </label>
-            {!lensOn && <LensNote volume={lensSource !== 'ig'} />}
-            {lens.status === 'loading' && <p className="text-[12.5px]">Pidiendo la lente…</p>}
-            {lens.status === 'error' && (
-              <p className="text-[12.5px]">No se pudo leer la lente: {lens.message}</p>
-            )}
-            {lens.status === 'ok' && <BruniLensPanel lens={lens.data} />}
-          </div>
+          <ToolLock tool="tool.bruni_lens">
+            <div className="grid gap-3">
+              <label className="flex items-center gap-2 text-[12.5px]">
+                <input
+                  type="checkbox"
+                  checked={lensOn}
+                  onChange={(e) => setLensOn(e.target.checked)}
+                />
+                Mostrar la lente en el gráfico (marca las velas con setup completo)
+              </label>
+              {!lensOn && <LensNote volume={lensSource !== 'ig'} />}
+              {lens.status === 'loading' && <p className="text-[12.5px]">Pidiendo la lente…</p>}
+              {lens.status === 'error' && (
+                <p className="text-[12.5px]">No se pudo leer la lente: {lens.message}</p>
+              )}
+              {lens.status === 'ok' && <BruniLensPanel lens={lens.data} />}
+            </div>
+          </ToolLock>
         </Card>
       )}
     </div>
