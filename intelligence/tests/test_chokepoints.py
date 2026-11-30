@@ -190,7 +190,9 @@ def test_main_sin_maquina_de_datos_no_corre(capsys: pytest.CaptureFixture[str]) 
     assert "CFDS_DATA_MACHINE" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("argv", [["x"], ["x", "otra"], ["x", "portwatch", "--todo"]])
+@pytest.mark.parametrize(
+    "argv", [["x"], ["x", "otra"], ["x", "portwatch", "--todo"], ["x", "conflict", "--backfill"]]
+)
 def test_main_uso(argv: list[str]) -> None:
     assert main(argv, env={"CFDS_DATA_MACHINE": "1"}) == 2
 
@@ -213,3 +215,24 @@ def test_main_error_de_portwatch_sale_1(capsys: pytest.CaptureFixture[str]) -> N
         opener=opener,
     )
     assert rc == 1 and "Invalid URL" in capsys.readouterr().err
+
+
+def test_main_conflict_error_de_base_sale_1(capsys: pytest.CaptureFixture[str]) -> None:
+    import psycopg
+
+    class Conn:
+        def __enter__(self) -> "Conn":
+            return self
+
+        def __exit__(self, *a: object) -> None:
+            return None
+
+        def execute(self, *a: object) -> object:
+            raise psycopg.OperationalError("sin base")
+
+    rc = main(
+        ["x", "conflict"],
+        env={"CFDS_DATA_MACHINE": "1"},
+        connect=lambda: Conn(),  # type: ignore[arg-type,return-value]
+    )
+    assert rc == 1 and "sin base" in capsys.readouterr().err
