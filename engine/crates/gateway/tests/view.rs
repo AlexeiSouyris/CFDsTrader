@@ -79,6 +79,7 @@ fn view_analysis() -> ViewAnalysis {
     ViewAnalysis::from_toml(
         include_str!("../../../../config/analysis.toml"),
         include_str!("../../../../config/patterns.toml"),
+        include_str!("../../../../config/indicators.toml"),
     )
     .unwrap()
 }
@@ -583,6 +584,9 @@ fn a_view_with_analysis_follows_the_contract() {
     assert!(!v.is_valid(&bad));
     let mut bad = doc.clone();
     bad["analysis"]["layers"]["levels"] = serde_json::json!([{ "from_index": 3, "levels": [{ "kind": "floor", "price": "1", "touches": 3 }] }]);
+    assert!(!v.is_valid(&bad));
+    let mut bad = doc.clone();
+    bad["analysis"]["layers"]["structure"] = serde_json::json!([{ "index": 9, "side": "long", "kind": "breakout", "level": "1", "pivot_index": 2 }]);
     assert!(!v.is_valid(&bad));
     let mut bad = doc;
     bad["analysis"]["layers"]["atr"][20] = serde_json::json!(12.5);

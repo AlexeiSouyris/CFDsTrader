@@ -10,6 +10,7 @@ chrono = { version = "0.4.45", default-features = false, features = ["std"] }
 chrono-tz = "0.10.4"
 cfds-core = { version = "0.1.0", path = "../core" }
 cfds-indicators = { version = "0.1.0", path = "../indicators" }
+cfds-liquidity = { version = "0.1.0", path = "../liquidity" }
 cfds-patterns = { version = "0.1.0", path = "../patterns" }
 cfds-regime = { version = "0.1.0", path = "../regime" }
 cfds-risk = { version = "0.1.0", path = "../risk" }
@@ -28,7 +29,6 @@ workspace = true
 # Solo para el ejemplo `backtest_run`, que guarda la corrida en el diario (#181). Cargo permite
 # este ciclo en dev-dependencies: `cfds-journal` depende de la biblioteca de este crate.
 cfds-journal = { version = "0.1.0", path = "../journal" }
-cfds-liquidity = { version = "0.1.0", path = "../liquidity" }
 cfds-storage = { path = "../storage" }
 jsonschema = { version = "0.61.2", default-features = false }
 serde_json = "1.0.154"

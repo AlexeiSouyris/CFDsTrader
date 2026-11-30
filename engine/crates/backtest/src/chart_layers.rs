@@ -10,19 +10,37 @@
 //!   (`levels_at`), como una lista de cambios: cada conjunto vale desde `from_index` hasta el
 //!   siguiente.
 //! - **Doble techo y doble suelo** (`[double]`): cada gatillo (`double_at`), en su vela.
+//! - **Sweep** (`cfds_liquidity::sweeps_at`): la vela de 15m que pincha el último pivote de 1h
+//!   confirmado y vuelve a cerrar adentro. Las velas de 1h se arman con las de 15m
+//!   (`aggregate_h1`: solo horas con sus cuatro velas) y un pivote de 1h cuenta recién cuando cerró
+//!   su vela de confirmación.
+//! - **BOS y CHoCH** (`cfds_liquidity::structure_breaks`): el cierre que rompe el último pivote de
+//!   15m confirmado, según la tendencia de la última vela de 1h **cerrada** (`config/indicators.toml`
+//!   `[trend]`).
 //!
 //! Todo es causal: el valor de una vela cerrada no cambia al llegar velas nuevas (hay tests que lo
 //! verifican), y [`ExportLayers::since`] recorta una vista calculada con calentamiento.
 
 use cfds_core::{Candle, decimal_str};
-use cfds_indicators::wilder_atr;
+use cfds_indicators::{TrendConfig, trend, wilder_atr};
+use cfds_liquidity::{BreakKind, Side, structure_breaks, sweeps_at};
+use cfds_market_data::aggregate_h1;
 use cfds_patterns::{
     DoubleKind, LevelKind, PatternsConfig, PivotKind, confirmed_pivots, double_at, levels_at,
 };
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
+use cfds_strategy::align_closed;
+
 use crate::analysis::option_vec;
+
+/// Lo que usan las capas: `config/patterns.toml` y `[trend]` de `config/indicators.toml`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LayersConfig {
+    pub patterns: PatternsConfig,
+    pub trend: TrendConfig,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -39,6 +57,43 @@ pub struct ExportLayers {
     pub levels: Vec<ExportLevelSet>,
     /// Gatillos de doble techo y doble suelo, en orden.
     pub doubles: Vec<ExportDouble>,
+    /// Sweeps de los pivotes de 1h, en orden.
+    pub sweeps: Vec<ExportSweep>,
+    /// Rupturas de estructura (BOS y CHoCH), en orden.
+    pub structure: Vec<ExportBreak>,
+}
+
+fn side(s: Side) -> String {
+    match s {
+        Side::Long => "long",
+        Side::Short => "short",
+    }
+    .into()
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExportSweep {
+    /// Vela de 15m del sweep (la señal es su cierre).
+    pub index: usize,
+    /// `long`: barrió un pivote bajo y cerró arriba; `short`: el espejo.
+    pub side: String,
+    /// Precio del pivote de 1h barrido.
+    #[serde(with = "decimal_str")]
+    pub level: Decimal,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExportBreak {
+    /// Vela que cierra del otro lado del pivote.
+    pub index: usize,
+    pub side: String,
+    pub kind: String,
+    #[serde(with = "decimal_str")]
+    pub level: Decimal,
+    /// Vela del pivote roto.
+    pub pivot_index: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -86,7 +141,8 @@ pub struct ExportPivot {
 }
 
 /// Las capas sobre todas las velas de `m15` (en orden).
-pub fn chart_layers(m15: &[Candle], cfg: &PatternsConfig) -> ExportLayers {
+pub fn chart_layers(m15: &[Candle], lc: &LayersConfig) -> ExportLayers {
+    let cfg = &lc.patterns;
     let strength = cfg.pivots.strength;
     let found = confirmed_pivots(m15, strength);
     let atr = wilder_atr(m15, cfg.candles.atr_period);
@@ -128,6 +184,41 @@ pub fn chart_layers(m15: &[Candle], cfg: &PatternsConfig) -> ExportLayers {
             });
         }
     }
+    // 1h armadas con las de 15m; la tendencia en cada vela de 15m es la de la última de 1h cerrada
+    let h1 = aggregate_h1(m15).unwrap_or_default();
+    let h1_trend = trend(&h1, &lc.trend);
+    let aligned: Vec<_> = align_closed(&h1, m15)
+        .iter()
+        .map(|j| j.and_then(|j| h1_trend[j]))
+        .collect();
+    let structure = structure_breaks(m15, &found, &aligned)
+        .into_iter()
+        .map(|b| ExportBreak {
+            index: b.index,
+            side: side(b.side),
+            kind: match b.kind {
+                BreakKind::Bos => "bos",
+                BreakKind::Choch => "choch",
+            }
+            .into(),
+            level: b.level,
+            pivot_index: b.pivot_index,
+        })
+        .collect();
+    let h1_pivots = confirmed_pivots(&h1, strength);
+    let sweeps = m15
+        .iter()
+        .enumerate()
+        .flat_map(|(t, c)| {
+            sweeps_at(c, &h1, &h1_pivots)
+                .into_iter()
+                .map(move |s| ExportSweep {
+                    index: t,
+                    side: side(s.side),
+                    level: s.level,
+                })
+        })
+        .collect();
     let pivots = found
         .into_iter()
         .map(|p| ExportPivot {
@@ -148,22 +239,20 @@ pub fn chart_layers(m15: &[Candle], cfg: &PatternsConfig) -> ExportLayers {
         pivots,
         levels,
         doubles,
+        sweeps,
+        structure,
     }
 }
 
 /// Las capas de una **vista**: calculadas sobre `m15` entero (calentamiento + vista) y recortadas
 /// desde `first_visible` (ver [`ExportLayers::since`]).
-pub fn chart_layers_view(
-    m15: &[Candle],
-    first_visible: usize,
-    cfg: &PatternsConfig,
-) -> ExportLayers {
+pub fn chart_layers_view(m15: &[Candle], first_visible: usize, cfg: &LayersConfig) -> ExportLayers {
     chart_layers(m15, cfg).since(first_visible)
 }
 
 impl ExportLayers {
-    /// Lo de las velas desde `offset`, con los índices corridos. Un pivote o un doble cuya
-    /// primera vela es anterior a la vista no se puede expresar con índices de la vista y se
+    /// Lo de las velas desde `offset`, con los índices corridos. Un pivote, un doble o una
+    /// ruptura cuya primera vela (la del pivote) es anterior a la vista no se puede expresar con índices de la vista y se
     /// descarta; el conjunto de niveles vigente en la primera vela de la vista arranca en 0.
     #[must_use]
     pub fn since(mut self, offset: usize) -> Self {
@@ -187,6 +276,15 @@ impl ExportLayers {
                 s
             })
             .collect();
+        self.sweeps.retain(|w| w.index >= offset);
+        for w in &mut self.sweeps {
+            w.index -= offset;
+        }
+        self.structure.retain(|b| b.pivot_index >= offset);
+        for b in &mut self.structure {
+            b.index -= offset;
+            b.pivot_index -= offset;
+        }
         self.doubles.retain(|d| d.first_index >= offset);
         for d in &mut self.doubles {
             d.index -= offset;
@@ -204,8 +302,13 @@ mod tests {
     use chrono::{DateTime, TimeDelta, Utc};
     use rust_decimal::dec;
 
-    fn cfg() -> PatternsConfig {
-        PatternsConfig::from_toml(include_str!("../../../../config/patterns.toml")).unwrap()
+    fn cfg() -> LayersConfig {
+        LayersConfig {
+            patterns: PatternsConfig::from_toml(include_str!("../../../../config/patterns.toml"))
+                .unwrap(),
+            trend: TrendConfig::from_toml(include_str!("../../../../config/indicators.toml"))
+                .unwrap(),
+        }
     }
 
     fn bar(i: usize, o: Decimal, h: Decimal, l: Decimal, c: Decimal) -> Candle {
@@ -266,7 +369,7 @@ mod tests {
         for (k, set) in l.levels.iter().enumerate() {
             let to = l.levels.get(k + 1).map_or(c.len(), |n| n.from_index);
             for t in set.from_index..to {
-                let engine: Vec<(Decimal, usize)> = levels_at(t, &pivots, &cfg().levels)
+                let engine: Vec<(Decimal, usize)> = levels_at(t, &pivots, &cfg().patterns.levels)
                     .iter()
                     .map(|x| (x.price, x.touches))
                     .collect();
@@ -415,11 +518,101 @@ mod tests {
         assert_eq!((d.index, d.first_index, d.second_index), (20, 0, 15));
     }
 
+    /// 640 velas desde una hora en punto: zigzag que sube (tendencia de 1h alcista) con una mecha
+    /// larga hacia abajo cada 23 velas (para que haya sweeps de los pivotes de 1h).
+    fn trending() -> Vec<Candle> {
+        let t0: DateTime<Utc> = "2026-11-16T00:00:00Z".parse().unwrap();
+        (0..640)
+            .map(|i| {
+                let w = [0, 3, 6, 9, 12, 9, 6, 3, 0, 4, 8, 13, 8, 4][i % 14];
+                let mid = dec!(100) + Decimal::from(w) + Decimal::from(i / 7);
+                let wick = if i % 23 == 0 { dec!(15) } else { dec!(1) };
+                Candle {
+                    start: t0 + TimeDelta::minutes(15 * i as i64),
+                    ..bar(i, mid, mid + dec!(1), mid - wick, mid + dec!(0.5))
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn sweeps_and_breaks_follow_their_definitions() {
+        let c = trending();
+        let l = chart_layers(&c, &cfg());
+        assert!(!l.structure.is_empty(), "rompe pivotes");
+        assert!(l.structure.iter().any(|b| b.kind == "bos"));
+        assert!(!l.sweeps.is_empty(), "las mechas barren pivotes de 1h");
+        for b in &l.structure {
+            let (prev, now) = (c[b.index - 1].close, c[b.index].close);
+            let p = l.pivots.iter().find(|p| p.index == b.pivot_index).unwrap();
+            assert_eq!(p.price, b.level);
+            assert!(
+                p.confirmed_index <= b.index,
+                "pivote confirmado antes de romperse"
+            );
+            match b.side.as_str() {
+                "long" => assert!(now > b.level && prev <= b.level),
+                _ => assert!(now < b.level && prev >= b.level),
+            }
+        }
+        for w in &l.sweeps {
+            let k = &c[w.index];
+            match w.side.as_str() {
+                "long" => assert!(k.low < w.level && k.close > w.level),
+                _ => assert!(k.high > w.level && k.close < w.level),
+            }
+        }
+        // sin repintado: cortar la serie no cambia lo que ya pasó
+        for n in [250, 401, 639] {
+            let part = chart_layers(&c[..n], &cfg());
+            let s: Vec<_> = l.sweeps.iter().filter(|w| w.index < n).cloned().collect();
+            assert_eq!(part.sweeps, s, "sweeps con {n}");
+            let b: Vec<_> = l
+                .structure
+                .iter()
+                .filter(|b| b.index < n)
+                .cloned()
+                .collect();
+            assert_eq!(part.structure, b, "rupturas con {n}");
+        }
+        // vista: índices corridos; una ruptura de un pivote anterior a la vista se descarta
+        let v = chart_layers_view(&c, 300, &cfg());
+        let b: Vec<_> = l
+            .structure
+            .iter()
+            .filter(|b| b.pivot_index >= 300)
+            .map(|b| ExportBreak {
+                index: b.index - 300,
+                pivot_index: b.pivot_index - 300,
+                ..b.clone()
+            })
+            .collect();
+        assert_eq!(v.structure, b);
+        let s: Vec<_> = l
+            .sweeps
+            .iter()
+            .filter(|w| w.index >= 300)
+            .map(|w| ExportSweep {
+                index: w.index - 300,
+                ..w.clone()
+            })
+            .collect();
+        assert_eq!(v.sweeps, s);
+    }
+
+    /// Sin tendencia de 1h (menos velas que su calentamiento) no hay BOS ni CHoCH.
+    #[test]
+    fn no_break_without_a_closed_1h_trend() {
+        let l = chart_layers(&trending()[..200], &cfg());
+        assert!(l.structure.is_empty());
+    }
+
     #[test]
     fn empty_and_short_series() {
         let l = chart_layers(&[], &cfg());
         assert!(l.atr.is_empty() && l.pivots.is_empty());
         assert!(l.levels.is_empty() && l.doubles.is_empty());
+        assert!(l.sweeps.is_empty() && l.structure.is_empty());
         let c = series(5);
         let l = chart_layers(&c, &cfg());
         assert_eq!(l.atr.len(), 5);

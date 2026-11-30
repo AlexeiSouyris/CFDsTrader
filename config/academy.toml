@@ -151,7 +151,7 @@ name = "Mapa de liquidez"
 
 [[tools]]
 id = "tool.sweep_structure"
-name = "Capas de sweep y estructura (BOS y CHoCH) (todavía no está en la app)"
+name = "Capas de sweep y estructura (BOS y CHoCH)"
 
 [[tools]]
 id = "tool.fvg_order_blocks"
