@@ -1,6 +1,6 @@
 /**
  * Tipos de los contratos del broker simulado (fase 7, #278) para la UI: `order.v1`,
- * `ticket_verdict.v1`, `order_report.v1`, `position.v1` y `paper_account.v1` de `contracts/`.
+ * `ticket_verdict.v1`, `ticket_costs.v1`, `order_report.v1`, `position.v1` y `paper_account.v1` de `contracts/`.
  * Son la misma forma del contrato: si cambia el contrato, se cambia acá. Solo existe el modo
  * `paper`. Montos y precios viajan como texto decimal; la UI no hace cuentas con ellos.
  */
@@ -55,6 +55,44 @@ export type TicketVerdict = {
   margin: Decimal | null
   leverage_capped: boolean
   as_of: Utc
+}
+
+/**
+ * `ticket_costs.v1` (#922): costos previstos de entrar y salir al mismo precio medio, con
+ * `nights` noches de financiación. Los calcula el motor; la UI los muestra. Montos en la moneda
+ * del instrumento salvo `total_account` (la de la cuenta). Positivo es un costo; la financiación
+ * puede ser negativa (un cobro).
+ */
+export type TicketCosts = {
+  instrument_id: string
+  side: 'long' | 'short'
+  size: Decimal
+  reference: Decimal
+  price_given: boolean
+  nights: number
+  benchmark_pct: Decimal
+  admin_fee_pct: Decimal
+  spread_points: Decimal
+  slippage_points: Decimal
+  spread: Decimal
+  slippage: Decimal
+  commission: Decimal
+  funding_per_night: Decimal
+  funding: Decimal
+  total: Decimal
+  total_points: Decimal
+  total_account: Decimal | null
+  as_of: Utc
+}
+
+/** El pedido de `GET /api/v1/paper/costs`: tamaño y precio, como texto decimal del contrato. */
+export type CostQuery = {
+  instrument_id: string
+  side: 'long' | 'short'
+  size: Decimal
+  nights: number
+  /** sin precio, el motor usa el último cierre */
+  price?: Decimal
 }
 
 /** `order_report.v1`: qué pasó con una orden enviada. */

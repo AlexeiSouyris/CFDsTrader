@@ -53,7 +53,9 @@ use cfds_gateway::ml::{is_ml_route, respond_ml};
 use cfds_gateway::news::{NewsConfig, is_news_route, respond_news};
 use cfds_gateway::ops::{connection_end, url_password};
 use cfds_gateway::ops_store::{persistence, run_persister};
-use cfds_gateway::paper::{HttpIn, Ops, PaperConfig, PgPaper, is_paper_route, respond_paper};
+use cfds_gateway::paper::{
+    COSTS, HttpIn, Ops, PaperConfig, PgPaper, is_paper_route, respond_costs, respond_paper,
+};
 use cfds_gateway::paper_runner::RunnerDeps;
 use cfds_gateway::status::{
     Feed, FeedWriter, StatusConfig, StatusDeps, is_status_route, respond_status,
@@ -432,6 +434,15 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
     }
     let reply = if is_lab_route(req.uri().path()) {
         lab_reply(&state, req).await
+    } else if req.uri().path() == COSTS {
+        respond_costs(
+            state.paper.as_ref(),
+            &state.paper_cfg,
+            req.method().as_str(),
+            req.uri().query(),
+            chrono::Utc::now(),
+        )
+        .await
     } else if is_paper_route(req.uri().path()) {
         paper_reply(&state, req).await
     } else if is_replay_route(req.uri().path()) {

@@ -1,5 +1,5 @@
 //! Mensajes del broker (fase 7, #278). Contratos: `order.v1`, `order_report.v1`,
-//! `ticket_verdict.v1`, `position.v1` y `paper_account.v1` de `contracts/`.
+//! `ticket_verdict.v1`, `ticket_costs.v1`, `position.v1` y `paper_account.v1` de `contracts/`.
 //!
 //! Solo existe el modo paper ([`crate::Mode`]): ninguno de estos tipos puede describir una orden
 //! real (CLAUDE.md §5, fase 11).
@@ -187,6 +187,48 @@ pub struct TicketVerdict {
     #[serde(with = "crate::decimal_str::option")]
     pub margin: Option<Decimal>,
     pub leverage_capped: bool,
+    #[serde(with = "utc_z")]
+    pub as_of: DateTime<Utc>,
+}
+
+/// `ticket_costs.v1` (#922): costos previstos de ida y vuelta de una operación, para la columna
+/// de costos del ticket y la calculadora. Montos en la moneda del instrumento salvo
+/// `total_account`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TicketCosts {
+    pub instrument_id: InstrumentId,
+    pub side: OrderSide,
+    #[serde(with = "crate::decimal_str")]
+    pub size: Decimal,
+    #[serde(with = "crate::decimal_str")]
+    pub reference: Decimal,
+    pub price_given: bool,
+    pub nights: u32,
+    #[serde(with = "crate::decimal_str::signed")]
+    pub benchmark_pct: Decimal,
+    #[serde(with = "crate::decimal_str::signed")]
+    pub admin_fee_pct: Decimal,
+    #[serde(with = "crate::decimal_str::signed")]
+    pub spread_points: Decimal,
+    #[serde(with = "crate::decimal_str::signed")]
+    pub slippage_points: Decimal,
+    #[serde(with = "crate::decimal_str::signed")]
+    pub spread: Decimal,
+    #[serde(with = "crate::decimal_str::signed")]
+    pub slippage: Decimal,
+    #[serde(with = "crate::decimal_str::signed")]
+    pub commission: Decimal,
+    #[serde(with = "crate::decimal_str::signed")]
+    pub funding_per_night: Decimal,
+    #[serde(with = "crate::decimal_str::signed")]
+    pub funding: Decimal,
+    #[serde(with = "crate::decimal_str::signed")]
+    pub total: Decimal,
+    #[serde(with = "crate::decimal_str::signed")]
+    pub total_points: Decimal,
+    #[serde(with = "crate::decimal_str::signed_option")]
+    pub total_account: Option<Decimal>,
     #[serde(with = "utc_z")]
     pub as_of: DateTime<Utc>,
 }

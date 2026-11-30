@@ -5,10 +5,10 @@
 //! **Un solo cálculo:** el mismo `cfds_risk::check` del broker simulado, con una cuenta sin
 //! historia (sin posiciones abiertas, sin caída, sin kill switch) y el riesgo por operación
 //! recortado al de `config/risk.toml`. Los costos de entrar y salir son los del backtest
-//! (`fill_price`, `commission`). Función pura: el gateway le pasa las velas cerradas, el
+//! (`round_trip_estimate`, #922). Función pura: el gateway le pasa las velas cerradas, el
 //! instrumento del catálogo y el tipo de cambio.
 
-use cfds_backtest::{CostConfig, Execution, InstrumentCosts, commission, fill_price};
+use cfds_backtest::{CostConfig, InstrumentCosts, round_trip_estimate};
 use cfds_broker::paper::rejection_code;
 use cfds_core::broker::OrderRejection;
 use cfds_core::{Candle, InstrumentId};
@@ -210,11 +210,17 @@ pub fn preview(req: &PreviewRequest, i: &PreviewInputs) -> RiskPreview {
     let fx_value = fx.unwrap_or(Decimal::ONE);
     let round_trip = match (&checked, reference, InstrumentCosts::from_spec(i.spec)) {
         (Ok(sz), Some(r), Ok(c)) => {
-            let s = side(req.direction);
-            let entry = fill_price(s, Execution::Entry, r, &c, i.costs);
-            let exit = fill_price(s, Execution::Exit, r, &c, i.costs);
-            let fees = commission(&c, sz.size, entry) + commission(&c, sz.size, exit);
-            Some(((entry - exit).abs() * sz.size + fees) / fx_value)
+            // Sin noches: la financiación no entra (el mismo cálculo que el ticket, #922).
+            let e = round_trip_estimate(
+                side(req.direction),
+                r,
+                sz.size,
+                0,
+                Decimal::ZERO,
+                &c,
+                i.costs,
+            );
+            Some(e.total / fx_value)
         }
         (Ok(_), _, Err(_)) => {
             notes.push("al catálogo le falta algún costo: sin costo de ida y vuelta".into());

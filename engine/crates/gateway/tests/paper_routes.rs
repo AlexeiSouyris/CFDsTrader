@@ -6,14 +6,18 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use cfds_backtest::{Commission, CostConfig, ExitConfig, FundingRates, InstrumentCosts};
-use cfds_broker::{Broker, BrokerConfig, FundingSetup, MarketSetup, PaperBroker};
+use cfds_broker::{
+    Broker, BrokerConfig, CostEstimateError, FundingSetup, MarketSetup, PaperBroker,
+};
 use cfds_core::{
     Candle, InstrumentId, Order, OrderReport, OrderSide, PaperAccount, PaperMode, Position,
-    TicketVerdict, Timeframe,
+    TicketCosts, TicketVerdict, Timeframe,
 };
 use cfds_gateway::Reply;
 use cfds_gateway::ops::{Gate, GateState};
-use cfds_gateway::paper::{HttpIn, PaperConfig, PaperService, respond_paper};
+use cfds_gateway::paper::{
+    CostQuery, HttpIn, PaperConfig, PaperService, respond_costs, respond_paper,
+};
 use cfds_journal::{BacktestRun, RunDetail};
 use cfds_risk::{InstrumentLimits, RiskConfig};
 use chrono::{DateTime, NaiveTime, TimeDelta, Utc};
@@ -40,6 +44,20 @@ impl PaperService for MemPaper {
     }
     async fn submit(&self, order: Order) -> Result<OrderReport, String> {
         Ok(self.0.lock().await.submit(&order))
+    }
+    async fn costs(
+        &self,
+        q: CostQuery,
+        now: DateTime<Utc>,
+    ) -> Result<Result<TicketCosts, CostEstimateError>, String> {
+        Ok(self.0.lock().await.cost_estimate(
+            &q.instrument_id,
+            q.side,
+            q.size,
+            q.nights,
+            q.price,
+            now,
+        ))
     }
     async fn positions(&self, now: DateTime<Utc>) -> Result<Vec<Position>, String> {
         Ok(self.0.lock().await.positions(now))
@@ -664,5 +682,91 @@ async fn the_manual_kill_switch_needs_token_and_confirmation_and_only_activates(
     assert_eq!(rep["status"], "rejected", "{}", r.body);
     // Sin broker: 503.
     let r = call(None, "POST", path, Some(TOKEN), json_ct, &bytes, at(20)).await;
+    assert_eq!(r.status, 503);
+}
+
+// ---------- Costos previstos (#922) ----------
+
+async fn costs(p: Option<&MemPaper>, method: &str, query: &str) -> Reply {
+    respond_costs(p, &cfg(), method, Some(query), at(29)).await
+}
+
+#[tokio::test]
+async fn costs_answer_the_contract_with_the_last_close() {
+    let p = paper();
+    let r = costs(
+        Some(&p),
+        "GET",
+        "instrument_id=US100&side=long&size=5&nights=2",
+    )
+    .await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_valid("ticket_costs.v1.schema.json", &r.body);
+    let v: Value = serde_json::from_str(&r.body).unwrap();
+    assert_eq!(v["reference"], "100");
+    assert_eq!(v["price_given"], false);
+    // spread 1 × 5 + slippage 2 × 0,2 × 5 = 7, más 2 noches de 100 × 5 × 4,5 % / 365 = 0,12.
+    assert_eq!(v["spread"], "5");
+    assert_eq!(v["slippage"], "2");
+    assert_eq!(v["funding"], "0.12");
+    assert_eq!(v["total"], "7.12");
+    assert_eq!(v["total_account"], "7.12");
+}
+
+#[tokio::test]
+async fn costs_with_a_price_and_a_short_that_collects_funding_still_match_the_contract() {
+    let p = paper();
+    // Corto con €STR 2 % y tasa adm. 2,5 %: paga 0,5 %; con el precio pedido.
+    let r = costs(
+        Some(&p),
+        "GET",
+        "instrument_id=US100&side=short&size=1&nights=0&price=21000.5",
+    )
+    .await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_valid("ticket_costs.v1.schema.json", &r.body);
+    let v: Value = serde_json::from_str(&r.body).unwrap();
+    assert_eq!(v["reference"], "21000.5");
+    assert_eq!(v["price_given"], true);
+    assert_eq!(v["total"], "1.4");
+}
+
+#[tokio::test]
+async fn costs_reject_bad_requests() {
+    let p = paper();
+    let max = cfg().costs_max_nights;
+    let too_many = format!("instrument_id=US100&side=long&size=1&nights={}", max + 1);
+    for q in [
+        "",
+        "instrument_id=US100&side=long&size=1",
+        "instrument_id=US100&side=up&size=1&nights=0",
+        "instrument_id=US100&side=long&size=0&nights=0",
+        "instrument_id=US100&side=long&size=-1&nights=0",
+        "instrument_id=US100&side=long&size=1e3&nights=0",
+        "instrument_id=US100&side=long&size=1&nights=0&price=0",
+        "instrument_id=US100&side=long&size=1&nights=-1",
+        "instrument_id=US100&side=long&size=1&nights=0&nights=1",
+        "instrument_id=US100&side=long&size=1&nights=0&extra=1",
+        "instrument_id=us%20100&side=long&size=1&nights=0",
+        too_many.as_str(),
+    ] {
+        let r = costs(Some(&p), "GET", q).await;
+        assert_eq!(r.status, 400, "{q}: {}", r.body);
+    }
+    let r = costs(
+        Some(&p),
+        "POST",
+        "instrument_id=US100&side=long&size=1&nights=0",
+    )
+    .await;
+    assert_eq!(r.status, 405);
+    let r = costs(
+        Some(&p),
+        "GET",
+        "instrument_id=DE40&side=long&size=1&nights=0",
+    )
+    .await;
+    assert_eq!(r.status, 404);
+    let r = costs(None, "GET", "instrument_id=US100&side=long&size=1&nights=0").await;
     assert_eq!(r.status, 503);
 }

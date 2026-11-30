@@ -23,8 +23,8 @@ pub use checkpoint::{
 };
 pub use live::{LiveAuthorization, LiveBroker, live_trading_status};
 pub use paper::{
-    BrokerConfig, BrokerEvent, FundingSetup, MarketSetup, PaperBroker, PaperExit, PaperTrade,
-    RestorePending, rejection_code,
+    BrokerConfig, BrokerEvent, CostEstimateError, FundingSetup, MarketSetup, PaperBroker,
+    PaperExit, PaperTrade, RestorePending, rejection_code,
 };
 pub use persist::{
     Flush, JournalStore, ReconcileSchedule, RestoredPending, flush_journal, kill_switch_marks,

@@ -36,11 +36,12 @@ use std::cell::Cell;
 
 use cfds_backtest::{
     AccountFx, CostConfig, Execution, ExitConfig, ExitReason, Fill, FundingRates, InstrumentCosts,
-    Trade, commission, fill_price, funding_cutoffs, funding_over, simulate,
+    Trade, commission, fill_price, funding_cutoffs, funding_over, round_trip_estimate, simulate,
 };
 use cfds_core::{
     AccountCurrency, Candle, ClientId, InstrumentId, KillSwitch, Order, OrderRejection,
-    OrderReport, OrderSide, OrderStatus, PaperAccount, PaperMode, Position, TicketVerdict,
+    OrderReport, OrderSide, OrderStatus, PaperAccount, PaperMode, Position, TicketCosts,
+    TicketVerdict,
 };
 use cfds_indicators::{AtrSeed, wilder_atr, wilder_atr_after};
 use cfds_market_data::{ExchangeCalendar, Session, trading_window};
@@ -400,6 +401,19 @@ struct Valued {
     as_of: Option<DateTime<Utc>>,
 }
 
+/// Por qué no hay costos previstos (`GET /api/v1/paper/costs`, #922).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CostEstimateError {
+    /// El instrumento no está en el broker (o le falta algún costo en el catálogo).
+    UnknownInstrument,
+    /// Tamaño o precio no positivos.
+    InvalidInput,
+    /// No hay ninguna vela cerrada y no se pidió precio.
+    NoPrice,
+    /// Todavía no hay tipo de referencia publicado para la financiación.
+    NoFundingRate,
+}
+
 impl PaperBroker {
     pub fn new(cfg: BrokerConfig, markets: BTreeMap<InstrumentId, MarketSetup>) -> Self {
         let peak = cfg.initial_equity;
@@ -548,6 +562,76 @@ impl PaperBroker {
     /// Los mercados con sus velas (para reconstruir aparte, por ejemplo al reconciliar).
     pub fn markets(&self) -> &BTreeMap<InstrumentId, MarketSetup> {
         &self.markets
+    }
+
+    /// Costos previstos de ida y vuelta (#922, `ticket_costs.v1`) de `size` en `instrument`, con
+    /// `nights` cortes de financiación. Precio: `price` si se pide (calculadora) o el último
+    /// cierre hasta `now`. Tipo de referencia y de cambio: los vigentes en ese momento. Solo
+    /// lectura: no cambia nada del broker. Nunca inventa un dato que falta: devuelve el error.
+    pub fn cost_estimate(
+        &self,
+        instrument: &InstrumentId,
+        side: OrderSide,
+        size: Decimal,
+        nights: u32,
+        price: Option<Decimal>,
+        now: DateTime<Utc>,
+    ) -> Result<TicketCosts, CostEstimateError> {
+        let m = self
+            .markets
+            .get(instrument)
+            .ok_or(CostEstimateError::UnknownInstrument)?;
+        if size <= Decimal::ZERO || price.is_some_and(|p| p <= Decimal::ZERO) {
+            return Err(CostEstimateError::InvalidInput);
+        }
+        let last = m.candles.iter().take_while(|c| c.end() <= now).last();
+        let (reference, as_of) = match (price, last) {
+            (Some(p), _) => (p, now),
+            (None, Some(c)) => (c.close, c.end()),
+            (None, None) => return Err(CostEstimateError::NoPrice),
+        };
+        let benchmark = m
+            .funding
+            .rates
+            .at(as_of)
+            .ok_or(CostEstimateError::NoFundingRate)?;
+        let s = match side {
+            OrderSide::Long => Side::Long,
+            OrderSide::Short => Side::Short,
+        };
+        let e = round_trip_estimate(
+            s,
+            reference,
+            size,
+            nights,
+            benchmark,
+            &m.costs,
+            &self.cfg.costs,
+        );
+        Ok(TicketCosts {
+            instrument_id: instrument.clone(),
+            side,
+            size,
+            reference,
+            price_given: price.is_some(),
+            nights,
+            benchmark_pct: benchmark,
+            admin_fee_pct: m.costs.funding_admin_fee_pct,
+            spread_points: e.spread_points,
+            slippage_points: e.slippage_points.normalize(),
+            spread: e.spread.normalize(),
+            slippage: e.slippage.normalize(),
+            commission: e.commission.round_dp(2).normalize(),
+            funding_per_night: e.funding_per_night.round_dp(4).normalize(),
+            funding: e.funding.round_dp(2).normalize(),
+            total: e.total.round_dp(2).normalize(),
+            total_points: (e.total / size).round_dp(4).normalize(),
+            total_account: m
+                .account_to_instrument
+                .at(as_of)
+                .map(|fx| (e.total / fx).round_dp(2).normalize()),
+            as_of,
+        })
     }
 
     pub(crate) fn markets_mut(&mut self) -> &mut BTreeMap<InstrumentId, MarketSetup> {

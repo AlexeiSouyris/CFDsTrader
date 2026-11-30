@@ -2,7 +2,7 @@
 
 use cfds_backtest::{
     BacktestConfig, Commission, CostConfig, Execution, InstrumentCosts, commission, fill_price,
-    funding, funding_nights,
+    funding, funding_nights, round_trip_estimate,
 };
 use cfds_strategy::Side;
 use chrono::{DateTime, NaiveTime, Utc};
@@ -440,4 +440,85 @@ mod commodity {
         assert_eq!(f(0, dec!(5)), dec!(0));
         assert_eq!(f(1, dec!(0.5)), dec!(0.19));
     }
+}
+
+// ---------- Estimación de ida y vuelta (#922) ----------
+
+#[test]
+fn round_trip_estimate_adds_every_cost_by_hand() {
+    // Largo de 2 € por punto a 100, 3 noches, €STR 2 %: spread 1,6 × 2 = 3,2; slippage
+    // 2 × 0,26 × 2 = 1,04; sin comisión; financiación por noche 100 × 2 × 4,5 % / 360 = 0,025.
+    let e = round_trip_estimate(Side::Long, dec!(100), dec!(2), 3, dec!(2), &index(), &cfg());
+    assert_eq!(e.spread_points, dec!(1.6));
+    assert_eq!(e.slippage_points, dec!(0.26));
+    assert_eq!(e.spread, dec!(3.2));
+    assert_eq!(e.slippage, dec!(1.04));
+    assert_eq!(e.commission, dec!(0));
+    assert_eq!(e.funding_per_night, dec!(0.025));
+    assert_eq!(e.funding, dec!(0.075));
+    assert_eq!(e.total, dec!(4.315));
+}
+
+#[test]
+fn spread_plus_slippage_is_the_loss_of_buying_and_selling_at_the_same_mid() {
+    let (c, k) = (index(), cfg());
+    for side in [Side::Long, Side::Short] {
+        let e = round_trip_estimate(side, dec!(5000), dec!(3), 0, dec!(2), &c, &k);
+        let entry = fill_price(side, Execution::Entry, dec!(5000), &c, &k);
+        let exit = fill_price(side, Execution::Exit, dec!(5000), &c, &k);
+        let loss = match side {
+            Side::Long => (entry - exit) * dec!(3),
+            Side::Short => (exit - entry) * dec!(3),
+        };
+        assert_eq!(e.spread + e.slippage, loss, "{side:?}");
+        assert_eq!(e.funding, dec!(0));
+        assert_eq!(e.total, loss);
+    }
+}
+
+#[test]
+fn round_trip_costs_are_never_zero_even_without_nights() {
+    let e = round_trip_estimate(
+        Side::Long,
+        dec!(100),
+        dec!(0.01),
+        0,
+        dec!(0),
+        &index(),
+        &cfg(),
+    );
+    assert!(e.total > dec!(0), "{e:?}");
+}
+
+#[test]
+fn a_short_with_a_high_benchmark_collects_funding() {
+    // Corto: tasa = 2,5 − 4 = −1,5 %: la financiación es un cobro (negativa) y baja el total.
+    let e = round_trip_estimate(
+        Side::Short,
+        dec!(100),
+        dec!(2),
+        2,
+        dec!(4),
+        &index(),
+        &cfg(),
+    );
+    assert!(e.funding < dec!(0), "{e:?}");
+    assert_eq!(e.total, e.spread + e.slippage + e.commission + e.funding);
+}
+
+#[test]
+fn round_trip_charges_commission_on_both_executions() {
+    let share = InstrumentCosts {
+        spread: dec!(0.02),
+        tick: dec!(0.01),
+        commission: Commission::PerShare {
+            per_share: dec!(0.02),
+            min: dec!(15),
+        },
+        funding_admin_fee_pct: dec!(2.5),
+        funding_day_count: dec!(360),
+    };
+    // 100 acciones: 0,02 × 100 = 2 < mínimo 15 → 15 por ejecución.
+    let e = round_trip_estimate(Side::Long, dec!(50), dec!(100), 0, dec!(2), &share, &cfg());
+    assert_eq!(e.commission, dec!(30));
 }
