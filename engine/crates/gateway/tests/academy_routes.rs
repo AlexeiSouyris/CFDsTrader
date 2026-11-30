@@ -463,3 +463,40 @@ async fn without_the_database_there_is_no_grade() {
     assert_eq!(r.status, 500);
     assert!(!r.body.contains("passed"));
 }
+
+#[tokio::test]
+async fn a_lesson_widget_answers_with_its_contract_and_saves_nothing() {
+    let store = MemStore::default();
+    let path = "/api/v1/academy/widgets/position_pnl";
+    let r = post(
+        &store,
+        path,
+        json!({"side": "short", "size": "1", "entry": "25000", "exit": "25040"}),
+    )
+    .await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    let doc: Value = serde_json::from_str(&r.body).unwrap();
+    assert_valid("academy_position_pnl.v1.schema.json", &doc);
+    assert_eq!(
+        (&doc["points"], &doc["result"]),
+        (&json!("-40"), &json!("-40"))
+    );
+    // sin token, con un pedido malo, con GET o con un interactivo que no existe: nada
+    let no_token = call(&store, "POST", path, None, &json!({})).await;
+    assert_eq!(no_token.status, 403, "{}", no_token.body);
+    let bad = post(
+        &store,
+        path,
+        json!({"side": "long", "size": "0", "entry": "1", "exit": "1"}),
+    )
+    .await;
+    assert_eq!(bad.status, 400, "{}", bad.body);
+    let get = call(&store, "GET", path, None, &json!(null)).await;
+    assert_eq!(get.status, 405);
+    let unknown = post(&store, "/api/v1/academy/widgets/nada", json!({})).await;
+    assert_eq!(unknown.status, 404);
+    assert!(
+        store.events.lock().unwrap().is_empty(),
+        "un interactivo no guarda eventos"
+    );
+}

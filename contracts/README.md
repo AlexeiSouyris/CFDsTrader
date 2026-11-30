@@ -18,6 +18,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`academy_catalog.v1`](academy_catalog.v1.schema.json) | Academy catalog v1 | El catálogo de la Academia (docs/design/2026-11-academia.md §4 y §5.5, #717) |
 | [`academy_event.v1`](academy_event.v1.schema.json) | Academy event v1 | Un evento de progreso de la Academia (docs/design/2026-11-academia.md §4.2, #717), tal como se guarda en academy_events (solo agregar |
 | [`academy_lesson_doc.v1`](academy_lesson_doc.v1.schema.json) | Academy lesson doc v1 | El texto de una lección de la Academia (docs/design/2026-11-academia.md §2, #798) |
+| [`academy_position_pnl.v1`](academy_position_pnl.v1.schema.json) | Academy position P/L v1 | Respuesta de POST /api/v1/academy/widgets/position_pnl (#925, interactivo de la lección 1.2) |
 | [`academy_progress.v1`](academy_progress.v1.schema.json) | Academy progress v1 | El estado de la Academia de una persona, calculado por el motor leyendo sus eventos (academy_event.v1) contra el catálogo vigente (docs/design/2026-11-academia… |
 | [`analog_report.v1`](analog_report.v1.schema.json) | Analog report v1 | Análogos históricos de la última ventana de un índice (spec §13, #148, #294) |
 | [`backtest_run.v1`](backtest_run.v1.schema.json) | Backtest run v1 | Una corrida de backtest del diario (spec §15b, #200) |
@@ -526,6 +527,14 @@ Diseño en `docs/design/2026-11-academia.md` (§4 y §5.5). Todo lo calcula el m
 - **Solo agregar:** `academy_events` nunca se edita; cada intento queda guardado. El estado no se guarda aparte: se reconstruye.
 - **Desbloqueo a mano:** `unlock` abre la herramienta aunque no se haya aprobado su lección; `relock` quita ese desbloqueo (vuelve a lo que digan las lecciones: lo aprobado sigue abierto). El último evento que alcanza a una herramienta (el suyo o uno de `*`) decide. Desbloquear no cambia nada del motor, del riesgo ni del paper.
 - Una herramienta que no está en el catálogo no tiene candado. Los intentos guardados con otra `catalog_version` siguen contando para su lección.
+
+#### Interactivos de las lecciones (#925)
+
+Cálculos de ejemplo para los interactivos de las lecciones, en `cfds_academy::widgets`. Son `POST` sin efectos (no guardan nada ni tocan el riesgo, el paper ni las órdenes); el `POST` es solo para mandar el pedido en JSON, con el mismo token anti-CSRF que el resto de la Academia. La UI muestra la respuesta y no hace la cuenta.
+
+| Contrato | Dónde | Qué es |
+|---|---|---|
+| `academy_position_pnl.v1` | `POST /api/v1/academy/widgets/position_pnl` (pedido en `$defs/request`) | Lección 1.2: el resultado de una posición de ejemplo (largo o corto) cerrada a un precio, antes de costos: puntos a favor y `points × size`. |
 
 #### Replay de exámenes (#720)
 

@@ -13,4 +13,7 @@ type Widget = LazyExoticComponent<ComponentType>
 
 export const LESSON_WIDGETS: Readonly<Record<string, Widget>> = {
   '0.3': lazy(() => import('@/components/ui/widget-tour').then((m) => ({ default: m.TourWidget }))),
+  '1.2': lazy(() =>
+    import('@/components/ui/widget-long-short').then((m) => ({ default: m.LongShortWidget })),
+  ),
 }

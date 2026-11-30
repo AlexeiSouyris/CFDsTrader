@@ -44,3 +44,20 @@ for (const mobile of [false, true]) {
     expect(unmocked).toEqual([])
   })
 }
+
+for (const mobile of [false, true]) {
+  test(`1.2: posición larga o corta${mobile ? ' (375 px)' : ''}`, async ({ page }) => {
+    if (mobile) await page.setViewportSize(MOBILE)
+    const { unmocked, errors } = await openView(page, 'academia', 'dark', async (p) => {
+      await p.route('**/api/v1/academy/lessons/*/doc', (r) => r.fulfill({ json: academyLessonDoc }))
+    })
+    const map = page.getByRole('navigation', { name: 'Mapa de niveles' })
+    await map.getByRole('button', { name: /Largo y corto/ }).click()
+    await expect(page.locator('[data-pnl-result="50"]')).toBeVisible()
+    await page.getByRole('button', { name: 'Corto', exact: true }).click()
+    await expect(page.locator('[data-pnl-result="-50"]')).toBeVisible()
+    await checks(page, '[data-widget="long-short"]', mobile)
+    expect(errors).toEqual([])
+    expect(unmocked).toEqual([])
+  })
+}
