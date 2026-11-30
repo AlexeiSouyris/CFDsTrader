@@ -61,9 +61,11 @@ contra la fórmula publicada, esta lección abrirá su capa.
 
 ## Interactivo
 
-**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: una tabla del motor con la volatilidad realizada y el ATR diario de los últimos días
-(`daily_indicator.v1`) y el tercio de cada día (`daily_vol_tercile.v1`). No hay capa de RSI ni de
-VWAP porque el motor no los calcula.
+Arriba de este texto, en **Interactivo**, hay una tabla del motor con la volatilidad realizada
+(20 días) y el ATR diario de los últimos días de un instrumento (`daily_indicator.v1`) y el tercio
+de cada día (`daily_vol_tercile.v1`), tal como quedaron guardados al cierre de cada vela diaria.
+Fijate cómo un día de volatilidad alta cambia de tercio. No hay capa de RSI ni de VWAP porque el
+motor no los calcula.
 
 ## Ejemplo resuelto
 

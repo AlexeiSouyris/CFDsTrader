@@ -5,11 +5,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { LESSON_WIDGETS } from '@/components/ui/lesson-widgets'
+import { DailyVolTable } from '@/components/academy-widgets/daily-vol'
 import { LosingStreak } from '@/components/academy-widgets/losing-streak'
+import { PreRegistration } from '@/components/academy-widgets/pre-registration'
 import { RConverter } from '@/components/academy-widgets/r-converter'
 import { ENGINE_DEBOUNCE_MS } from '@/components/academy-widgets/use-engine'
-import type { RMeasures, Streak } from '@/lib/academy-tools'
+import { LESSON_WIDGETS } from '@/components/ui/lesson-widgets'
+import type { AlphaBudget, DailyVol, EdgeFilter, RMeasures, Streak } from '@/lib/academy-tools'
+import { clearRemoteCache } from '@/lib/liquidity-api'
 
 const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
 
@@ -52,6 +55,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  clearRemoteCache()
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
@@ -63,8 +67,10 @@ async function settle() {
 }
 
 describe('registro', () => {
-  it('7.1 y 7.4 tienen widget', () => {
-    expect(Object.keys(LESSON_WIDGETS)).toEqual(expect.arrayContaining(['7.1', '7.4']))
+  it('6.3, 7.1, 7.4 y 10.2 tienen widget', () => {
+    expect(Object.keys(LESSON_WIDGETS)).toEqual(
+      expect.arrayContaining(['6.3', '7.1', '7.4', '10.2']),
+    )
   })
 })
 
@@ -119,5 +125,125 @@ describe('mala racha (7.4)', () => {
     ).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Empezar de nuevo' }))
     expect(screen.getAllByRole('row')).toHaveLength(2)
+  })
+})
+
+const INSTRUMENTS = {
+  default_instrument: 'US500',
+  default_timeframe: '15m',
+  timeframes: ['15m'],
+  instruments: [
+    { id: 'US500', name: 'S&P 500' },
+    { id: 'US100', name: 'Nasdaq 100' },
+  ],
+}
+
+const ind = (day: string, vol: string | null) => ({
+  instrument_id: 'US500',
+  day,
+  published_at: `${day}T21:00:00Z`,
+  atr_period: 14,
+  atr: '61.5',
+  realized_vol_window: 20,
+  realized_vol: vol,
+})
+
+const DAILY: DailyVol = {
+  instrument_id: 'US500',
+  atr_period: 14,
+  realized_vol_window: 20,
+  vol_tercile_years: 3,
+  indicators: [ind('2026-11-26', null), ind('2026-11-27', '0.0123')],
+  terciles: [
+    {
+      instrument_id: 'US500',
+      day: '2026-11-27',
+      published_at: '2026-11-27T21:00:00Z',
+      realized_vol_window: 20,
+      history_years: 3,
+      tercile: 'high',
+    },
+  ],
+}
+
+describe('volatilidad diaria (6.3)', () => {
+  it('pide el instrumento por defecto y muestra lo guardado, del más nuevo al más viejo', async () => {
+    fetchMock.mockImplementation((url: string) =>
+      ok(String(url).startsWith('/api/v1/instruments') ? INSTRUMENTS : DAILY),
+    )
+    render(<DailyVolTable />)
+    await settle()
+    await settle()
+    const urls = fetchMock.mock.calls.map((c) => String(c[0]))
+    expect(urls).toContain('/api/v1/academy/tools/daily_vol?instrument=US500&days=20')
+    const rows = screen.getAllByRole('row')
+    expect(rows[1]!.textContent).toContain('2026-11-27')
+    expect(rows[1]!.textContent).toContain('1,23 %')
+    expect(rows[1]!.textContent).toContain('alto')
+    expect(rows[2]!.textContent).toContain('—')
+    expect(rows[2]!.textContent).toContain('sin tercio')
+  })
+})
+
+const BUDGET: AlphaBudget = {
+  alpha: '0.05',
+  initial_wealth: '0.0475',
+  start: '2026-11-25',
+  max_bet: '0.0125',
+  payout: '0.05',
+  edge_cost_factor: '2',
+  default_ic: '0.05',
+  wealth: '0.0475',
+  next_bet: '0.0125',
+  next_cost: '0.012658',
+  wealth_after_next: '0.034842',
+  ledger: [
+    {
+      date: '2026-11-25',
+      hypothesis: 'W(0): inicio de la época',
+      reference: '#660, #690',
+      bet: '—',
+      cost: '—',
+      payout: '—',
+      wealth_before: '—',
+      wealth_after: '4,7500 %',
+    },
+  ],
+}
+
+const EDGE: EdgeFilter = {
+  ic: '0.05',
+  ic_is_default: true,
+  sigma_h: '40',
+  cost: '2.12',
+  edge_cost_factor: '2',
+  gross_edge: '2',
+  threshold: '4.24',
+  passes: false,
+}
+
+describe('pre-registro (10.2)', () => {
+  it('muestra el libro, el filtro del motor y copia la plantilla', async () => {
+    fetchMock.mockImplementation((url: string) =>
+      ok(String(url).includes('alpha_budget') ? BUDGET : EDGE),
+    )
+    const writeText = vi.fn(() => Promise.resolve())
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+    render(<PreRegistration />)
+    await settle()
+    expect(screen.getByText('W(0): inicio de la época')).toBeTruthy()
+    expect(screen.getByText('1,2658 %')).toBeTruthy()
+    expect(screen.getByText('3,4842 %')).toBeTruthy()
+    const urls = fetchMock.mock.calls.map((c) => String(c[0]))
+    expect(urls).toContain('/api/v1/academy/tools/edge_filter?sigma=40&cost=2.12')
+    expect(screen.getByText(/No pasa/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText(/^Hipótesis/), { target: { value: 'Mi idea' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copiar como Markdown' }))
+    })
+    const md = String((writeText.mock.calls as unknown as string[][])[0]![0])
+    expect(md).toContain('## Hipótesis\n\nMi idea')
+    expect(md).toContain('W antes 4,7500 %')
+    expect(screen.getByText('Copiado.')).toBeTruthy()
   })
 })
