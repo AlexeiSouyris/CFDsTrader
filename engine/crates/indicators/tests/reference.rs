@@ -14,7 +14,7 @@
 use std::str::FromStr;
 
 use cfds_core::{Candle, Timeframe};
-use cfds_indicators::{ema, sma, wilder_atr};
+use cfds_indicators::{IndicatorKind, TvCompareConfig, ema, sma, wilder_atr};
 use chrono::{DateTime, TimeDelta, Utc};
 use rust_decimal::Decimal;
 
@@ -160,8 +160,11 @@ fn matches_talib() {
 ///
 /// Usa las columnas `open`, `high`, `low` y `close` de la exportación y compara las que estén de
 /// `sma50`, `ema10`, `ema365` y `atr14` (títulos de los `plot` del script de la guía). SMA,
-/// desde su primer valor; EMA y ATR, desde la vela 400, porque TradingView las siembra en la
-/// primera vela de su historia y la exportación puede empezar después.
+/// desde su primer valor. EMA y ATR: TradingView las siembra en la primera vela de su historia y
+/// la exportación puede empezar después, así que se comparan desde la vela que deriva
+/// `IndicatorKind::first_compared` con la tolerancia y la diferencia de semilla de
+/// `config/tv_compare.toml` (#954): EMA(10) desde la 78, ATR(14) desde la 200, EMA(365) desde la
+/// 2886. Antes era la 400 para todas, y ahí la EMA(365) todavía arrastraba ~11 % de la diferencia de semilla.
 #[test]
 #[ignore = "necesita una exportación local de TradingView (ver docs/guides/golden-tradingview.md)"]
 fn matches_a_local_tradingview_export() {
@@ -209,16 +212,30 @@ fn matches_a_local_tradingview_export() {
             volume: None,
         })
         .collect();
-    let tol = Decimal::new(1, 6);
+    let cfg =
+        TvCompareConfig::from_toml(include_str!("../../../../config/tv_compare.toml")).unwrap();
+    let tol = cfg.rel_tolerance;
+    let from = |kind: IndicatorKind| kind.first_compared(tol, cfg.seed_gap);
     let mut compared = 0;
     let checks: [(&str, Vec<Option<Decimal>>, usize); 4] = [
-        ("sma50", sma(&candles, 50), 0),
-        ("ema10", ema(&candles, 10), 400),
-        ("ema365", ema(&candles, 365), 400),
-        ("atr14", wilder_atr(&candles, 14), 400),
+        ("sma50", sma(&candles, 50), from(IndicatorKind::Sma(50))),
+        ("ema10", ema(&candles, 10), from(IndicatorKind::Ema(10))),
+        ("ema365", ema(&candles, 365), from(IndicatorKind::Ema(365))),
+        (
+            "atr14",
+            wilder_atr(&candles, 14),
+            from(IndicatorKind::Atr(14)),
+        ),
     ];
     for (name, mine, from) in checks {
         let Some(reference) = col(name) else { continue };
+        if from >= candles.len() {
+            eprintln!(
+                "{name}: la exportación tiene {} velas y el calentamiento llega a la {from}; \
+                 exportá más historia para compararla",
+                candles.len()
+            );
+        }
         for i in from..candles.len() {
             if let (Some(a), Some(b)) = (mine[i], reference[i]) {
                 let rel = (a - b).abs() / b.abs();

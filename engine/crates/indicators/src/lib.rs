@@ -24,7 +24,7 @@ pub use tercile::vol_terciles;
 pub use trend::{Trend, TrendConfig, trend};
 pub use tv_compare::{
     DiffStats, FeedStats, IndicatorKind, TvBar, TvCompareConfig, TvExport, TvReport, compare,
-    parse_tv_csv,
+    parse_tv_csv, seed_decay_bars,
 };
 pub use volatility::{DailyConfig, realized_volatility};
 pub use wilson::wilson;

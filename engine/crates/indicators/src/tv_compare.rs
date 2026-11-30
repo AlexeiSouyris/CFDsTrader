@@ -16,8 +16,12 @@
 //!
 //! Calentamiento: la SMA no tiene memoria y se compara desde su primer valor. EMA y ATR arrastran
 //! la semilla del principio de la historia: TradingView siembra en la primera vela de **su**
-//! historia y la exportación puede empezar después, así que se saltean las primeras
-//! `warmup_bars` velas de la exportación (`config/tv_compare.toml`).
+//! historia y la exportación puede empezar después. Las velas que se saltean **no son un número
+//! fijo**: se derivan del período y de la tolerancia (#954). Un suavizado exponencial de factor
+//! `α` multiplica la diferencia de semilla por `1 − α` en cada vela, así que, si al primer valor
+//! del motor la diferencia relativa es a lo sumo `seed_gap`, después de `k` velas es a lo sumo
+//! `seed_gap · (1 − α)^k`. Se compara desde la primera vela en que eso queda debajo de
+//! `rel_tolerance` ([`seed_decay_bars`]). EMA: `α = 2 / (N + 1)`; ATR de Wilder: `α = 1 / N`.
 
 use std::collections::{BTreeMap, HashMap};
 use std::str::FromStr;
@@ -35,8 +39,9 @@ use crate::moving_average::{ema_values, sma_values};
 pub struct TvCompareConfig {
     /// Diferencia relativa máxima `|motor − TV| / |TV|` para contar una vela como igual.
     pub rel_tolerance: Decimal,
-    /// Velas del principio de la exportación que no se comparan en EMA y ATR.
-    pub warmup_bars: usize,
+    /// Diferencia relativa máxima supuesta entre la EMA/ATR de TradingView y la semilla del motor
+    /// en el primer valor del motor (1 = 100 %). Con la tolerancia, fija cuántas velas se saltean.
+    pub seed_gap: Decimal,
     /// Días de velas propias antes de la primera vela de la exportación, para calentar el motor.
     pub history_days: u32,
     /// Alias: nombre de columna de la exportación → indicador (`sma50`, `ema10`, `atr14`).
@@ -49,7 +54,7 @@ impl TvCompareConfig {
         #[serde(deny_unknown_fields)]
         struct File {
             rel_tolerance: String,
-            warmup_bars: usize,
+            seed_gap: String,
             history_days: u32,
             #[serde(default)]
             columns: BTreeMap<String, String>,
@@ -60,6 +65,11 @@ impl TvCompareConfig {
         if rel_tolerance.is_sign_negative() || rel_tolerance.is_zero() {
             return Err("rel_tolerance tiene que ser mayor que 0".into());
         }
+        let seed_gap = Decimal::from_str(&f.seed_gap)
+            .map_err(|e| format!("seed_gap no es un decimal: {e}"))?;
+        if seed_gap.is_sign_negative() {
+            return Err("seed_gap no puede ser negativo".into());
+        }
         for (column, target) in &f.columns {
             if IndicatorKind::parse(target).is_none() {
                 return Err(format!(
@@ -69,11 +79,29 @@ impl TvCompareConfig {
         }
         Ok(Self {
             rel_tolerance,
-            warmup_bars: f.warmup_bars,
+            seed_gap,
             history_days: f.history_days,
             columns: f.columns,
         })
     }
+}
+
+/// Menor `k` con `seed_gap · (1 − α)^k ≤ rel_tolerance`: las velas que tarda un suavizado
+/// exponencial de factor `α` (0 < α ≤ 1) en achicar una diferencia de semilla relativa
+/// `seed_gap` por debajo de la tolerancia (#954). Aritmética decimal exacta salvo el redondeo de
+/// `rust_decimal` en la vigésimo octava cifra.
+pub fn seed_decay_bars(alpha: Decimal, seed_gap: Decimal, rel_tolerance: Decimal) -> usize {
+    assert!(
+        alpha > Decimal::ZERO && alpha <= Decimal::ONE,
+        "α tiene que estar en (0, 1]"
+    );
+    let decay = Decimal::ONE - alpha;
+    let (mut gap, mut k) = (seed_gap, 0);
+    while gap > rel_tolerance {
+        gap *= decay;
+        k += 1;
+    }
+    k
 }
 
 /// Qué indicador del motor corresponde a una columna.
@@ -110,12 +138,28 @@ impl IndicatorKind {
         }
     }
 
-    /// Índice desde el que se compara, en velas de la serie (`warmup_bars` solo para EMA y ATR).
-    fn first_compared(self, warmup_bars: usize) -> usize {
+    /// Factor de suavizado: EMA `2 / (N + 1)` (`ta.ema`), ATR `1 / N` (RMA de Wilder, `ta.atr`).
+    /// La SMA no tiene memoria: `None`.
+    pub fn smoothing_alpha(self) -> Option<Decimal> {
         match self {
-            Self::Sma(n) => n - 1,
-            Self::Ema(n) | Self::Atr(n) => warmup_bars.max(n - 1),
+            Self::Sma(_) => None,
+            Self::Ema(n) => Some(Decimal::TWO / Decimal::from(n + 1)),
+            Self::Atr(n) => Some(Decimal::ONE / Decimal::from(n)),
         }
+    }
+
+    /// Velas que se saltean **después** del primer valor del motor (`n − 1`) para que la
+    /// diferencia de semilla quede debajo de la tolerancia. SMA: 0.
+    pub fn seed_warmup(self, rel_tolerance: Decimal, seed_gap: Decimal) -> usize {
+        self.smoothing_alpha()
+            .map_or(0, |a| seed_decay_bars(a, seed_gap, rel_tolerance))
+    }
+
+    /// Índice desde el que se compara, en velas de la serie: el primer valor del motor (`n − 1`)
+    /// más [`Self::seed_warmup`].
+    pub fn first_compared(self, rel_tolerance: Decimal, seed_gap: Decimal) -> usize {
+        let (Self::Sma(n) | Self::Ema(n) | Self::Atr(n)) = self;
+        n - 1 + self.seed_warmup(rel_tolerance, seed_gap)
     }
 
     /// El indicador del motor sobre una serie de velas.
@@ -426,7 +470,7 @@ pub struct TvReport {
     pub first: DateTime<Utc>,
     pub last: DateTime<Utc>,
     pub rel_tolerance: Decimal,
-    pub warmup_bars: usize,
+    pub seed_gap: Decimal,
     pub ignored: Vec<String>,
     pub feed: Option<FeedStats>,
     pub indicators: Vec<IndicatorReport>,
@@ -490,7 +534,7 @@ pub fn compare(export: &TvExport, ours: Option<&[Candle]>, cfg: &TvCompareConfig
         .enumerate()
         .map(|(k, column)| {
             let kind = column.kind;
-            let from = kind.first_compared(cfg.warmup_bars);
+            let from = kind.first_compared(tol, cfg.seed_gap);
             let on_tv = kind.compute(bars);
             let formula = diff_stats(
                 bars.iter()
@@ -535,7 +579,7 @@ pub fn compare(export: &TvExport, ours: Option<&[Candle]>, cfg: &TvCompareConfig
         first,
         last,
         rel_tolerance: tol,
-        warmup_bars: cfg.warmup_bars,
+        seed_gap: cfg.seed_gap,
         ignored: export.ignored.clone(),
         feed,
         indicators,
@@ -587,16 +631,29 @@ impl TvReport {
 
     /// Informe en Markdown (sin precios de la exportación: solo diferencias y horas).
     pub fn to_markdown(&self, title: &str) -> String {
+        let warmups: Vec<String> = self
+            .indicators
+            .iter()
+            .map(|r| {
+                let k = r.column.kind;
+                format!(
+                    "{} desde la vela {}",
+                    k.label(),
+                    k.first_compared(self.rel_tolerance, self.seed_gap)
+                )
+            })
+            .collect();
         let mut out = format!(
             "# {title}\n\n\
              - Velas de la exportación: {} (de {} a {})\n\
-             - Tolerancia relativa: {}. Calentamiento de EMA y ATR: {} velas (la SMA, desde su \
-             primer valor)\n",
+             - Tolerancia relativa: {}. Calentamiento derivado del período, la tolerancia y una \
+             diferencia de semilla de hasta {} (`seed_gap`): {}\n",
             self.bars,
             self.first.format("%Y-%m-%d %H:%M UTC"),
             self.last.format("%Y-%m-%d %H:%M UTC"),
             fmt(self.rel_tolerance),
-            self.warmup_bars,
+            fmt(self.seed_gap),
+            warmups.join("; "),
         );
         if !self.ignored.is_empty() {
             out += &format!(
@@ -691,13 +748,49 @@ mod tests {
 
     #[test]
     fn rejects_bad_config() {
-        let base = "rel_tolerance = \"0.000001\"\nwarmup_bars = 400\nhistory_days = 120\n";
+        let base = "rel_tolerance = \"0.000001\"\nseed_gap = \"1\"\nhistory_days = 120\n";
         assert!(TvCompareConfig::from_toml(base).is_ok());
         assert!(TvCompareConfig::from_toml(&base.replace("0.000001", "0")).is_err());
         assert!(TvCompareConfig::from_toml(&base.replace("0.000001", "x")).is_err());
+        assert!(TvCompareConfig::from_toml(&base.replace("\"1\"", "\"-1\"")).is_err());
+        // El número fijo de velas de antes (#945) ya no existe: se deriva (#954).
+        assert!(TvCompareConfig::from_toml(&format!("{base}warmup_bars = 400\n")).is_err());
         let alias = format!("{base}[columns]\nEMA = \"rsi14\"\n");
         assert!(TvCompareConfig::from_toml(&alias).is_err());
         assert!(TvCompareConfig::from_toml(&format!("{base}otra = 1\n")).is_err());
+    }
+
+    /// La cota de #954: `k` es el **menor** número de velas con `seed_gap · (1 − α)^k ≤ tol`.
+    #[test]
+    fn seed_warmup_is_the_smallest_k_under_the_tolerance() {
+        let tol = dec!(0.000001);
+        for (kind, k) in [
+            (IndicatorKind::Ema(10), 69),
+            (IndicatorKind::Ema(365), 2522),
+            (IndicatorKind::Atr(14), 187),
+        ] {
+            assert_eq!(kind.seed_warmup(tol, Decimal::ONE), k, "{kind:?}");
+            let decay = Decimal::ONE - kind.smoothing_alpha().unwrap();
+            let pow = |e: usize| (0..e).fold(Decimal::ONE, |p, _| p * decay);
+            assert!(pow(k) <= tol && pow(k - 1) > tol, "{kind:?}");
+        }
+        // Las 400 velas fijas de antes dejaban en la EMA(365) ~11 % de la diferencia de semilla.
+        let decay = Decimal::ONE - IndicatorKind::Ema(365).smoothing_alpha().unwrap();
+        let at_400 = (0..400).fold(Decimal::ONE, |p, _| p * decay);
+        assert!(at_400 > dec!(0.1) && at_400 < dec!(0.12));
+        assert_eq!(
+            IndicatorKind::Ema(365).first_compared(tol, Decimal::ONE),
+            364 + 2522
+        );
+        // Sin memoria o sin diferencia de semilla, no se saltea nada después del primer valor.
+        assert_eq!(IndicatorKind::Sma(50).first_compared(tol, Decimal::ONE), 49);
+        assert_eq!(IndicatorKind::Ema(365).seed_warmup(tol, Decimal::ZERO), 0);
+        // Más tolerancia o menos diferencia de semilla: menos velas.
+        assert!(
+            IndicatorKind::Ema(365).seed_warmup(dec!(0.0001), Decimal::ONE)
+                < IndicatorKind::Ema(365).seed_warmup(tol, Decimal::ONE)
+        );
+        assert_eq!(seed_decay_bars(Decimal::ONE, Decimal::ONE, tol), 1);
     }
 
     #[test]

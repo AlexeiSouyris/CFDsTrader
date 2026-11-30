@@ -16,11 +16,12 @@ Falta la prueba de verdad: los números que muestra **TradingView** para las mis
 | Indicador | En el motor | En TradingView | Comparación |
 |---|---|---|---|
 | SMA(50) | `cfds_indicators::sma` | `ta.sma(close, 50)` | desde su primer valor |
-| EMA(10) y EMA(365) | `cfds_indicators::ema` | `ta.ema(close, n)` | desde la vela 400 |
-| ATR(14) de Wilder | `cfds_indicators::wilder_atr` | `ta.atr(14)` | desde la vela 400 |
+| EMA(10) | `cfds_indicators::ema` | `ta.ema(close, 10)` | desde la vela 78 |
+| EMA(365) | `cfds_indicators::ema` | `ta.ema(close, 365)` | desde la vela 2886 |
+| ATR(14) de Wilder | `cfds_indicators::wilder_atr` | `ta.atr(14)` | desde la vela 200 |
 | RSI(14) | **no existe en el motor** | `ta.rsi(close, 14)` | se exporta igual, para cuando se agregue |
 
-EMA y ATR se comparan desde la vela 400 porque TradingView los siembra en la primera vela de **su** historia, y la exportación puede empezar más tarde. Pasadas unas cientos de velas, el suavizado borra esa diferencia. La SMA no tiene memoria: coincide desde el principio.
+EMA y ATR no se comparan desde el principio porque TradingView los siembra en la primera vela de **su** historia, y la exportación puede empezar más tarde. En cada vela, el suavizado multiplica esa diferencia de arranque por `1 − α` (EMA: `α = 2/(N+1)`; ATR de Wilder: `α = 1/N`). El test compara desde la primera vela en que una diferencia de arranque del 100 % ya quedó debajo de la tolerancia de `1e-6`: el primer valor del motor (`N − 1`) más las velas `k` con `(1 − α)^k ≤ 1e-6`. Sale de `config/tv_compare.toml` (`rel_tolerance` y `seed_gap`), igual que en la herramienta de [comparar-con-tradingview.md](comparar-con-tradingview.md) (#954). Un número fijo no sirve: en la vela 400 la EMA(365) todavía arrastra cerca del 10 % de esa diferencia. La SMA no tiene memoria: coincide desde el principio.
 
 No importa de qué proveedor sean las velas de TradingView (no tienen que ser las de IG): el test recalcula los indicadores del motor **sobre las mismas velas de la exportación** y compara.
 
@@ -28,7 +29,7 @@ No importa de qué proveedor sean las velas de TradingView (no tienen que ser la
 
 1. Entrá a TradingView con tu cuenta.
 2. Abrí un gráfico de **un solo instrumento y un solo timeframe**. Sugerencia: el S&P 500 en **1 hora** (por ejemplo, el CFD `US500` de cualquier broker de la lista, o el índice `SPX`).
-3. Cargá bastante historia: con la vista en 1 hora, desplazate hacia la izquierda hasta tener **al menos 1000 velas** (unos dos meses). Cuantas más, mejor: las primeras 400 no se comparan para EMA y ATR.
+3. Cargá bastante historia: con la vista en 1 hora, desplazate hacia la izquierda hasta tener **al menos 1000 velas** (unos dos meses) para EMA(10) y ATR(14), y **al menos 3500** (unos siete meses) si querés comparar también la EMA(365), que recién se compara desde la vela 2886. Con menos, el test avisa y esa columna queda sin comparar.
 
 ## Paso 2: agregar el script de los indicadores
 
