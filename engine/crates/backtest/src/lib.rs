@@ -14,6 +14,7 @@ pub mod metrics;
 pub mod portfolio;
 pub mod proposals;
 pub mod rates;
+pub mod replay;
 pub mod research;
 pub mod rollover;
 pub mod runner;

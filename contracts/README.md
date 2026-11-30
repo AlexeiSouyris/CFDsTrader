@@ -32,6 +32,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`academy_tool_streak.v1`](academy_tool_streak.v1.schema.json) | Academy tool streak v1 | El simulador de una mala racha de la lección 7.4 de la Academia (#925) |
 | [`academy_tool_trend.v1`](academy_tool_trend.v1.schema.json) | Academy tool trend v1 | La prueba R016 para la lección 10.5 de la Academia (#925) |
 | [`analog_report.v1`](analog_report.v1.schema.json) | Analog report v1 | Análogos históricos de la última ventana de un índice (spec §13, #148, #294) |
+| [`backtest_replay.v1`](backtest_replay.v1.schema.json) | Backtest replay v1 | El backtest visual de una estrategia (#965) |
 | [`backtest_run.v1`](backtest_run.v1.schema.json) | Backtest run v1 | Una corrida de backtest del diario (spec §15b, #200) |
 | [`backtest_run_curve.v1`](backtest_run_curve.v1.schema.json) | Backtest run curve v1 | La curva de una corrida de backtest (#299) |
 | [`backtest_run_detail.v1`](backtest_run_detail.v1.schema.json) | Backtest run detail v1 | El detalle de una corrida de backtest que devuelve el gateway en GET /api/v1/backtest_runs/{run_id} (#299) |

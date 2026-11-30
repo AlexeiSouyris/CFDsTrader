@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/backtest_replay.v1.schema.json",
+  "title": "Backtest replay v1",
+  "description": "El backtest visual de una estrategia (#965): el motor corre el backtest de siempre (la confluencia de cfds-strategy con run_checked, o una spec del Laboratorio con plans_from_spec y run_plans) sobre las velas de futuros guardadas, solo en el período de investigación, y devuelve una línea de tiempo vela por vela para que la UI la reproduzca. Cada línea de indicador tiene un valor por vela calculado solo con velas hasta esa; cada evento tiene su vela (index) y su hora (at), que nunca pasa el cierre de esa vela: la señal al cierre de t, la entrada, el stop y el objetivo en la apertura de t+1, cada cambio del stop al cierre de la vela anterior y cada salida al cierre de su vela. Toda operación pasa por el módulo de riesgo (stop obligatorio) y paga spread, slippage, comisión y financiación. Un tramo que toca el fuera de muestra (config/data_split.toml) se rechaza. Índices relativos a candles (0 = primera vela del tramo). Lo calcula el motor; la UI no calcula nada. Simulación: no manda órdenes. Pedido: $defs/request en POST /api/v1/backtest/replay.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "strategy", "instrument_id", "candle_source", "source_label", "timeframe",
+    "execution_timeframe", "from", "to", "warmup_from", "holdout_start", "initial_equity",
+    "account_currency", "candles", "lines", "bands", "trades", "events", "equity",
+    "final_equity", "rejected", "suspicious_candles", "rolls", "notes"
+  ],
+  "properties": {
+    "strategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "label", "spec_sha256", "cost_multiplier"],
+      "properties": {
+        "kind": { "enum": ["engine", "lab"] },
+        "id": { "description": "La estrategia del motor (confluence), o null si es del Laboratorio.", "oneOf": [{ "const": "confluence" }, { "type": "null" }] },
+        "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "spec_sha256": { "description": "Hash canónico de la spec del Laboratorio (con el tramo pedido como período), o null.", "oneOf": [{ "type": "string", "pattern": "^[0-9a-f]{64}$" }, { "type": "null" }] },
+        "cost_multiplier": { "description": "El multiplicador de costos de la spec (el informe del Laboratorio lo aplica; acá los costos se muestran tal como se ejecutan, × 1). null en la del motor.", "$ref": "#/$defs/decimal_or_null" }
+      }
+    },
+    "instrument_id": { "$ref": "#/$defs/instrument_id" },
+    "candle_source": { "description": "De dónde son las velas. Hoy solo futuros (Databento): las de IG y las de IBKR están todas dentro del fuera de muestra.", "const": "futures" },
+    "source_label": { "type": "string", "minLength": 1 },
+    "timeframe": { "description": "Timeframe de la señal.", "enum": ["15m", "1h"] },
+    "execution_timeframe": { "description": "Timeframe de las velas, de la ejecución y de los índices.", "const": "15m" },
+    "from": { "$ref": "#/$defs/utc" },
+    "to": { "$ref": "#/$defs/utc" },
+    "warmup_from": { "description": "Desde dónde se cargaron velas para el calentamiento (ahí no se opera ni se muestra).", "$ref": "#/$defs/utc" },
+    "holdout_start": { "description": "Inicio del fuera de muestra vigente: el tramo termina antes.", "$ref": "#/$defs/utc" },
+    "initial_equity": { "description": "Capital hipotético inicial, en la moneda de la cuenta.", "$ref": "#/$defs/decimal" },
+    "account_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "candles": {
+      "description": "Las velas de 15m del tramo, en orden.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start", "open", "high", "low", "close"],
+        "properties": {
+          "start": { "$ref": "#/$defs/utc" },
+          "open": { "$ref": "#/$defs/decimal" },
+          "high": { "$ref": "#/$defs/decimal" },
+          "low": { "$ref": "#/$defs/decimal" },
+          "close": { "$ref": "#/$defs/decimal" }
+        }
+      }
+    },
+    "lines": {
+      "description": "Líneas de precio de la estrategia (la SMA de 15m de la confluencia; las medias de cada cruce de una spec, llevadas a 15m con la última vela cerrada del timeframe de la señal). Un valor por vela; null en el calentamiento.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "values"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
+          "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "values": { "type": "array", "items": { "$ref": "#/$defs/decimal_or_null" } }
+        }
+      }
+    },
+    "bands": {
+      "description": "Estados por vela que se pintan de fondo (la tendencia de 1h de la última vela cerrada en la confluencia).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "values"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
+          "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "values": { "type": "array", "items": { "enum": ["up", "down", "neutral", null] } }
+        }
+      }
+    },
+    "trades": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id", "side", "signal_index", "signal_at", "entry_index", "entry_at", "close_index",
+          "closed_at", "open_at_end", "reference", "entry_mid", "entry_price", "size", "stops",
+          "target", "exits", "costs", "gross_pnl", "net_pnl", "net_pnl_account", "r_multiple"
+        ],
+        "properties": {
+          "id": { "type": "integer", "minimum": 0 },
+          "side": { "enum": ["long", "short"] },
+          "signal_index": { "type": "integer", "minimum": 0 },
+          "signal_at": { "$ref": "#/$defs/utc" },
+          "entry_index": { "type": "integer", "minimum": 0 },
+          "entry_at": { "$ref": "#/$defs/utc" },
+          "close_index": { "description": "Vela de la última salida.", "type": "integer", "minimum": 0 },
+          "closed_at": { "$ref": "#/$defs/utc" },
+          "open_at_end": { "description": "El tramo terminó con la operación abierta: se cerró al último cierre.", "type": "boolean" },
+          "reference": { "description": "Cierre de la vela de la señal (entrada de referencia del riesgo).", "$ref": "#/$defs/decimal" },
+          "entry_mid": { "$ref": "#/$defs/decimal" },
+          "entry_price": { "description": "Precio ejecutado (con spread y slippage).", "$ref": "#/$defs/decimal" },
+          "size": { "description": "Moneda del instrumento por punto.", "$ref": "#/$defs/decimal" },
+          "stops": {
+            "description": "El stop inicial y cada cambio (stop en la entrada después de TP1, trailing), con la vela desde la que vale.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["index", "price"],
+              "properties": {
+                "index": { "type": "integer", "minimum": 0 },
+                "price": { "$ref": "#/$defs/decimal" }
+              }
+            }
+          },
+          "target": { "description": "Objetivo (TP1 desde la entrada ejecutada, o el objetivo en R de la spec), o null.", "$ref": "#/$defs/decimal_or_null" },
+          "exits": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["index", "at", "mid", "price", "fraction", "reason"],
+              "properties": {
+                "index": { "type": "integer", "minimum": 0 },
+                "at": { "description": "Fin de la vela de salida.", "$ref": "#/$defs/utc" },
+                "mid": { "$ref": "#/$defs/decimal" },
+                "price": { "description": "Precio ejecutado.", "$ref": "#/$defs/decimal" },
+                "fraction": { "description": "Fracción de la posición original.", "$ref": "#/$defs/decimal" },
+                "reason": { "$ref": "#/$defs/exit_reason" }
+              }
+            }
+          },
+          "costs": {
+            "description": "En la moneda del instrumento.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["spread_slippage", "commission", "funding", "total"],
+            "properties": {
+              "spread_slippage": { "description": "P/L a precio medio − P/L ejecutado.", "$ref": "#/$defs/signed" },
+              "commission": { "$ref": "#/$defs/decimal" },
+              "funding": { "description": "Financiación del CFD (swap) menos lo que la base del futuro ya descontó; negativo = cobro.", "$ref": "#/$defs/signed" },
+              "total": { "$ref": "#/$defs/signed" }
+            }
+          },
+          "gross_pnl": { "description": "A precios ejecutados, en la moneda del instrumento.", "$ref": "#/$defs/signed" },
+          "net_pnl": { "description": "Bruto − comisión − financiación, en la moneda del instrumento.", "$ref": "#/$defs/signed" },
+          "net_pnl_account": { "description": "El neto en la moneda de la cuenta, al tipo vigente al cerrar.", "$ref": "#/$defs/signed" },
+          "r_multiple": { "description": "Neto / (tamaño × distancia de la referencia al stop), o null.", "oneOf": [{ "$ref": "#/$defs/signed" }, { "type": "null" }] }
+        }
+      }
+    },
+    "events": {
+      "description": "Lo que pasó en cada vela, en orden de vela y, en la misma vela, por operación.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["index", "at", "kind", "trade", "side", "price"],
+        "properties": {
+          "index": { "type": "integer", "minimum": 0 },
+          "at": { "description": "Cuándo se supo (nunca después del cierre de la vela index).", "$ref": "#/$defs/utc" },
+          "kind": { "enum": ["signal", "entry", "stop", "target", "exit"] },
+          "trade": { "description": "id de la operación.", "type": "integer", "minimum": 0 },
+          "side": { "enum": ["long", "short"] },
+          "price": { "$ref": "#/$defs/decimal" },
+          "reason": { "description": "Solo en las salidas.", "$ref": "#/$defs/exit_reason" }
+        }
+      }
+    },
+    "equity": {
+      "description": "Capital realizado al cierre de cada vela (el inicial más las operaciones ya cerradas), en la moneda de la cuenta. Uno por vela.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/signed" }
+    },
+    "final_equity": { "$ref": "#/$defs/signed" },
+    "rejected": {
+      "description": "Señales que no se operaron, por motivo (rechazos del riesgo, kill switch, apertura del lado del stop).",
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 1 }
+    },
+    "suspicious_candles": { "description": "Velas descartadas por la validación (§7.8), incluido el calentamiento.", "type": "integer", "minimum": 0 },
+    "rolls": { "description": "Cambios de contrato del futuro en lo cargado: ahí se cierra antes y el calentamiento empieza de nuevo.", "type": "integer", "minimum": 0 },
+    "notes": { "description": "Lo que el resultado no incluye o supone, para mostrar tal cual.", "type": "array", "items": { "type": "string", "minLength": 1 } }
+  },
+  "$defs": {
+    "request": {
+      "description": "El pedido de POST /api/v1/backtest/replay. El tramo [from, to) tiene que terminar antes del fuera de muestra y no pasar el máximo de días de config/gateway.toml [backtest_replay].",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "instrument_id", "timeframe", "from", "to", "initial_equity"],
+      "properties": {
+        "strategy": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "id"],
+              "properties": { "kind": { "const": "engine" }, "id": { "const": "confluence" } }
+            },
+            {
+              "description": "Una spec del Laboratorio; su período se reemplaza por [from, to) y se valida contra el catálogo y la separación de datos.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "spec"],
+              "properties": { "kind": { "const": "lab" }, "spec": { "$ref": "strategy_spec.v1.schema.json" } }
+            }
+          ]
+        },
+        "instrument_id": { "$ref": "#/$defs/instrument_id" },
+        "timeframe": { "description": "15m para la del motor; el de la spec para una del Laboratorio.", "enum": ["15m", "1h"] },
+        "from": { "$ref": "#/$defs/utc" },
+        "to": { "$ref": "#/$defs/utc" },
+        "initial_equity": { "$ref": "#/$defs/decimal" }
+      }
+    },
+    "options": {
+      "description": "Respuesta de GET /api/v1/backtest/replay/options: lo que se puede elegir en el formulario. Cada instrumento con velas de futuros guardadas, su primera vela y el inicio de su fuera de muestra (el tramo tiene que terminar antes); las estrategias del motor (las del Laboratorio llegan como spec).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_days", "warmup_days", "source_label", "strategies", "instruments"],
+      "properties": {
+        "max_days": { "type": "integer", "minimum": 1 },
+        "warmup_days": { "type": "integer", "minimum": 1 },
+        "source_label": { "type": "string", "minLength": 1 },
+        "strategies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "id", "label", "timeframes"],
+            "properties": {
+              "kind": { "const": "engine" },
+              "id": { "const": "confluence" },
+              "label": { "type": "string", "minLength": 1 },
+              "timeframes": { "type": "array", "minItems": 1, "items": { "enum": ["15m", "1h"] } }
+            }
+          }
+        },
+        "instruments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["instrument_id", "first_candle", "holdout_start"],
+            "properties": {
+              "instrument_id": { "$ref": "#/$defs/instrument_id" },
+              "first_candle": { "$ref": "#/$defs/utc" },
+              "holdout_start": { "$ref": "#/$defs/utc" }
+            }
+          }
+        }
+      }
+    },
+    "exit_reason": { "enum": ["stop", "stop_gap", "tp1", "break_even", "trailing", "time", "forced", "planned", "target", "end_of_data"] },
+    "instrument_id": { "type": "string", "pattern": "^[A-Z0-9][A-Z0-9._-]{0,31}$" },
+    "decimal": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
+    "signed": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+    "decimal_or_null": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+    "utc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" }
+  }
+}
