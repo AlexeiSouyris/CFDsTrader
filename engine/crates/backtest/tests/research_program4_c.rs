@@ -6,9 +6,9 @@ use std::path::PathBuf;
 
 use cfds_backtest::research::program4::{Breakout, Structure};
 use cfds_backtest::research::program4_c::{
-    ChampionshipInputs, Profile, ProfileBuilder, ProfileContext, atr_percentile, bin_width,
-    championship_plans, profile_contexts, profile_session, regime_band, release_dates,
-    session_minutes,
+    ChampionshipInputs, LensRow, Profile, ProfileBuilder, ProfileContext, SideChecks,
+    atr_percentile, bin_width, championship_lens, championship_plans, profile_contexts,
+    profile_session, regime_band, release_dates, session_minutes,
 };
 use cfds_backtest::research::{
     ChampionshipConfig, Plan, Program4Config, ResearchConfig, StudyExit, run_plans,
@@ -647,4 +647,158 @@ fn the_regime_percentile_and_bands() {
     assert_eq!(regime_band(dec!(25), &bands), 0);
     assert_eq!(regime_band(dec!(25.5), &bands), 1);
     assert_eq!(regime_band(dec!(100), &bands), 3);
+}
+
+// ── lente Bruni (#968) ─────────────────────────────────────────────────────────────────────
+
+fn lens_of(w: &World, excluded: &BTreeSet<NaiveDate>) -> Vec<LensRow> {
+    let s = session();
+    let i = ChampionshipInputs {
+        m15: &w.m15,
+        session: &s,
+        entries: &w.entries,
+        atr: &w.atr,
+        breakouts: &w.breakouts,
+        states: &w.states,
+        rolls: &[],
+        contexts: &w.contexts,
+        excluded,
+    };
+    championship_lens(&i, &p4(), &h43())
+}
+
+fn setups(rows: &[LensRow]) -> Vec<(usize, Side)> {
+    let mut out = Vec::new();
+    for r in rows {
+        for s in [&r.long, &r.short] {
+            if s.setup {
+                out.push((r.index, s.side));
+            }
+        }
+    }
+    out
+}
+
+fn signals(w: &World, excluded: &BTreeSet<NaiveDate>) -> Vec<(usize, Side)> {
+    plans_of(w, excluded)
+        .into_iter()
+        .map(|(p, _)| (p.signal_index, p.side))
+        .collect()
+}
+
+fn reentry_day() -> Vec<Ohlcv> {
+    let mut v = long_day();
+    v[idx("15:30")] = (dec!(114), dec!(116), dec!(113), dec!(115), dec!(100));
+    v[idx("15:45")] = (dec!(115), dec!(118), dec!(114.5), dec!(117.75), dec!(40));
+    v
+}
+
+#[test]
+fn the_lens_setups_are_exactly_the_frozen_signals() {
+    let cases = [
+        (long_day(), Side::Long),
+        (mirror(&long_day()), Side::Short),
+        (reentry_day(), Side::Long),
+        (mirror(&reentry_day()), Side::Short),
+    ];
+    for (v, side) in cases {
+        let w = world(&v, side);
+        let none = BTreeSet::new();
+        let lens = lens_of(&w, &none);
+        assert_eq!(lens.len(), w.m15.len(), "una fila por vela");
+        assert!(!signals(&w, &none).is_empty());
+        assert_eq!(setups(&lens), signals(&w, &none), "{side:?}");
+        // Con el día excluido, ni señal ni setup.
+        let day_off = BTreeSet::from([day("2024-01-10")]);
+        assert!(setups(&lens_of(&w, &day_off)).is_empty());
+        assert!(signals(&w, &day_off).is_empty());
+    }
+}
+
+#[test]
+fn each_condition_of_the_trigger_candle_is_shown_on_its_own() {
+    let t = idx("15:00");
+    let checks = |v: Vec<Ohlcv>| lens_of(&world(&v, Side::Long), &BTreeSet::new())[t].long;
+    let all = checks(long_day());
+    assert!(all.setup && all.checks.passes());
+    assert_eq!(all.checks.extreme, Some(dec!(130)));
+    // Volumen no eficiente: solo esa condición falla, las demás se siguen viendo cumplidas.
+    let mut v = long_day();
+    v[t].4 = dec!(150);
+    let x = checks(v);
+    assert!(!x.setup);
+    assert_eq!(x.checks.volume, Some(false));
+    assert_eq!(
+        x.checks,
+        SideChecks {
+            volume: Some(false),
+            ..all.checks
+        }
+    );
+    // Cierre debajo del máximo anterior + m: falla 5a; 5b (VAH + m = 111,5) se cumple igual.
+    let mut v = long_day();
+    v[t].3 = dec!(113.25);
+    let x = checks(v);
+    assert_eq!(x.checks.close_beyond_previous, Some(false));
+    assert_eq!(x.checks.close_beyond_value_area, Some(true));
+    assert!(!x.setup);
+}
+
+#[test]
+fn without_volume_or_profile_the_lens_says_no_data() {
+    let t = idx("15:00");
+    // Velas sin volumen (como las del CFD de IG): la condición de volumen no se puede saber.
+    let mut w = world(&long_day(), Side::Long);
+    for c in &mut w.m15 {
+        c.volume = None;
+    }
+    let row = lens_of(&w, &BTreeSet::new())[t];
+    assert_eq!(row.long.checks.volume, None);
+    assert!(!row.long.setup);
+    assert_eq!(row.long.checks.close_beyond_previous, Some(true));
+    // Sin perfil: las condiciones del área de valor no se pueden saber, el resto sí.
+    let mut w = world(&long_day(), Side::Long);
+    w.contexts = vec![None; w.m15.len()];
+    let row = lens_of(&w, &BTreeSet::new())[t];
+    assert!(row.profile.is_none());
+    for x in [
+        row.long.checks.displacement,
+        row.long.checks.value_area_return,
+        row.long.checks.close_beyond_value_area,
+        row.long.checks.first_or_reentry,
+    ] {
+        assert_eq!(x, None);
+    }
+    assert!(row.long.checks.structure);
+    assert_eq!(row.long.checks.volume, Some(true));
+    assert!(!row.long.setup);
+}
+
+#[test]
+fn the_lens_does_not_look_ahead_nor_repaint() {
+    let w = world(&reentry_day(), Side::Long);
+    let full = lens_of(&w, &BTreeSet::new());
+    for cut in [
+        idx("14:45"),
+        idx("15:00"),
+        idx("15:30"),
+        idx("15:45"),
+        idx("20:00"),
+    ] {
+        let short = World {
+            m15: w.m15[..=cut].to_vec(),
+            entries: w.entries[..=cut].to_vec(),
+            atr: w.atr[..=cut].to_vec(),
+            breakouts: w.breakouts.clone(),
+            states: w.states[..=cut].to_vec(),
+            contexts: w.contexts[..=cut].to_vec(),
+        };
+        // La última vela conocida ya dice lo mismo que con todas las velas: la lente no
+        // necesita la vela siguiente, y nada de lo ya mostrado cambia.
+        assert_eq!(
+            lens_of(&short, &BTreeSet::new()),
+            full[..=cut],
+            "corte {cut}"
+        );
+    }
 }
