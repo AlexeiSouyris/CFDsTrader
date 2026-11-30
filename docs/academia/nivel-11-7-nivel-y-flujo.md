@@ -123,5 +123,5 @@ No abre ninguna herramienta: nivel y flujo son solo informativos.
 | Velas del ATR | 14 (`14`) | `config/patterns.toml` `candles.atr_period` | A |
 | Velas de confirmación de un pivote (N) | 3 (`3`) | `config/patterns.toml` `pivots.strength` | A |
 | Ruptura del rango de apertura (familia C): retorno medio por mes | −0,504 % (`-0.504`) | `docs/analysis/registro-de-resultados.csv` `R014` | A |
-| Toques del motor como mínimo en el examen (provisorio) | 3 (`3`) | `config/academy.toml` `replay.flow_touches_per_exam` | A |
+| Toques del motor como mínimo en el examen (aprobado por el dueño) | 3 (`3`) | `config/academy.toml` `replay.flow_touches_per_exam` | A |
 | Porcentaje de respuestas correctas para aprobar (decisión del dueño del 30-11-2026, #947) | 90 % (`90`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |
