@@ -46,7 +46,6 @@ import { CostCalculator, type CostsFetcher } from '@/components/ui/ticket-costs'
 import { ToolLock } from '@/components/ui/tool-lock'
 import { useToolLock } from '@/lib/academy-locks'
 import { SessionOrders, type SentOrder } from '@/components/ui/session-orders'
-import { TerminalEnergy } from '@/components/ui/terminal-energy'
 import { TerminalNews } from '@/components/ui/terminal-news'
 import { TradingViewAlerts } from '@/components/ui/tradingview-alerts'
 import {
@@ -640,7 +639,7 @@ export function TerminalView({ member }: { member: Member }) {
     Actividad: 'eventos del broker y alertas',
     Noticias: 'del gateway, con su hora de publicación real',
     'Alertas TV': 'webhook de TradingView: solo informativas, nunca órdenes',
-    Energía: 'EIA, semanal: contexto, no señal',
+    Energía: 'ahora es una sección propia',
     Propuestas: 'de ejemplo: el motor todavía no las publica acá',
   }
 
@@ -881,9 +880,17 @@ export function TerminalView({ member }: { member: Member }) {
           )}
           {tab === 'Alertas TV' && <TradingViewAlerts />}
           {tab === 'Energía' && (
-            <ToolLock tool="tool.terminal_news">
-              <TerminalEnergy />
-            </ToolLock>
+            // Energía es una sección propia desde #992: acá queda el enlace, sin repetir la vista
+            <p className="py-3 text-[12px] text-muted-foreground">
+              Los datos semanales de la EIA y el globo de rutas de buques tienen ahora su sección,
+              en el grupo Mercado.{' '}
+              <a
+                href="#energia"
+                className="font-bold text-foreground underline underline-offset-4 hover:text-primary"
+              >
+                Abrir Energía →
+              </a>
+            </p>
           )}
           {tab === 'Propuestas' && (
             <section aria-label="Propuestas" className="grid gap-3 xl:grid-cols-2">

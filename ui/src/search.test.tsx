@@ -115,8 +115,8 @@ describe('buscador del encabezado (#362)', () => {
     fireEvent.keyDown(input(), { key: 'ArrowDown' })
     fireEvent.keyDown(input(), { key: 'ArrowDown' })
     fireEvent.keyDown(input(), { key: 'Enter' })
-    // la segunda de la lista: Backtest, entre Inicio y Terminal (#872)
-    expect(location.hash).toBe('#backtest')
+    // la segunda de la lista: Panel, que vive dentro de Inicio (orden del menú, #992)
+    expect(location.hash).toBe('#panel')
   })
 
   it('Esc cierra sin navegar', () => {

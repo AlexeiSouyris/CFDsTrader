@@ -1,0 +1,135 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+
+import App from '@/App'
+import { LOGIN_INTRO_MS, LoginIntro } from '@/components/ui/login-intro'
+import { LoginIntroBoundary } from '@/components/ui/login-intro-gate'
+import { preloadLoginIntro, utcStamp } from '@/lib/login-intro'
+
+const overlay = () => screen.queryByTestId('login-intro')
+
+function signIn() {
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.co' } })
+  fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'x' } })
+  fireEvent.change(screen.getByLabelText('Código del segundo factor'), {
+    target: { value: '123456' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+}
+
+function reduceMotion() {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (q: string) =>
+      ({
+        matches: q.includes('reduce'),
+        media: q,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }) as unknown as MediaQueryList,
+  )
+}
+
+// el chunk de la animación ya bajado: así se dibuja sin pasar por `Suspense`
+beforeAll(() => preloadLoginIntro())
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+})
+
+describe('intro de ingreso (#989)', () => {
+  it('aparece al aceptarse el ingreso, sobre la app ya montada, y se va sola', () => {
+    vi.useFakeTimers()
+    render(<App initialStage="signin" />)
+    expect(overlay()).not.toBeInTheDocument()
+    signIn()
+    expect(overlay()).toBeInTheDocument()
+    expect(screen.getByText('Tocá o presioná una tecla para saltar')).toBeInTheDocument()
+    // la app ya está montada debajo: no espera a que termine
+    expect(screen.getByRole('navigation', { name: 'Vistas' })).toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(LOGIN_INTRO_MS + 600))
+    expect(overlay()).not.toBeInTheDocument()
+  })
+
+  it('se saltea con un clic, un toque o cualquier tecla', () => {
+    render(<App initialStage="signin" />)
+    signIn()
+    fireEvent.pointerDown(overlay()!)
+    expect(overlay()).not.toBeInTheDocument()
+
+    const onDone = vi.fn()
+    render(<LoginIntro onDone={onDone} />)
+    fireEvent.keyDown(window, { key: 'a' })
+    expect(onDone).toHaveBeenCalledOnce()
+  })
+
+  it('con prefers-reduced-motion no aparece ni dibuja', () => {
+    reduceMotion()
+    render(<App initialStage="signin" />)
+    signIn()
+    expect(overlay()).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Vistas' })).toBeInTheDocument()
+
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+    getContext.mockClear()
+
+    const onDone = vi.fn()
+    render(<LoginIntro onDone={onDone} />)
+    expect(onDone).toHaveBeenCalledOnce()
+    expect(getContext).not.toHaveBeenCalled()
+  })
+
+  it('al desmontar se detiene: cancela el cuadro, el temporizador y las escuchas', () => {
+    vi.useFakeTimers()
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame')
+    const removed = vi.spyOn(window, 'removeEventListener')
+    const onDone = vi.fn()
+    const { unmount } = render(<LoginIntro onDone={onDone} />)
+    unmount()
+    expect(cancel).toHaveBeenCalled()
+    expect(removed).toHaveBeenCalledWith('keydown', expect.any(Function))
+    act(() => vi.advanceTimersByTime(LOGIN_INTRO_MS * 2))
+    fireEvent.keyDown(window, { key: 'Enter' })
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('si la animación falla, sigue sin intro', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const Broken = () => {
+      throw new Error('sin canvas')
+    }
+    const onDone = vi.fn()
+    // el mismo borde que usa la entrada: un hijo que falla cierra la intro
+    render(
+      <LoginIntroBoundary onError={onDone}>
+        <Broken />
+      </LoginIntroBoundary>,
+    )
+    expect(onDone).toHaveBeenCalled()
+  })
+
+  it('no aparece al cambiar de vista ni al recargar con la app abierta', () => {
+    vi.useFakeTimers()
+    render(<App initialStage="app" />)
+    expect(overlay()).not.toBeInTheDocument()
+    act(() => {
+      location.hash = '#graficos'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(overlay()).not.toBeInTheDocument()
+  })
+
+  it('no aparece cuando el ingreso se saltea con VITE_SKIP_SIGNIN (e2e)', async () => {
+    vi.stubEnv('VITE_SKIP_SIGNIN', '1')
+    vi.resetModules()
+    const { default: SkippedApp } = await import('@/App')
+    render(<SkippedApp />)
+    expect(screen.getByRole('navigation', { name: 'Vistas' })).toBeInTheDocument()
+    expect(overlay()).not.toBeInTheDocument()
+  })
+
+  it('la hora del mensaje de ingreso va en UTC', () => {
+    expect(utcStamp(new Date('2026-11-30T23:05:00-03:00'))).toBe('01-12-2026 02:05 UTC')
+  })
+})

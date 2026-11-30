@@ -26,10 +26,10 @@ describe('multigráfico (#540)', () => {
   it('Gráficos lleva al Multigráfico (vive dentro de su sección)', () => {
     history.replaceState(null, '', '/#graficos')
     render(<App initialStage="app" />)
-    expect(screen.getByRole('link', { name: 'Multigráfico' })).toHaveAttribute(
-      'href',
-      '#multigrafico',
-    )
+    // el de la vista (la barra lateral también lo lista bajo Gráficos, #992)
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Multigráfico' }),
+    ).toHaveAttribute('href', '#multigrafico')
   })
 
   it('por defecto, dos gráficos lado a lado; con 4, una cuadrícula de 2 × 2', () => {
