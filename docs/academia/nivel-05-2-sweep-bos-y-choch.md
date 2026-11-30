@@ -98,7 +98,8 @@ son preguntas.)
 
 ## Desbloquea
 
-- *(Todavía no está en la app.)* **Capas de sweep y estructura**: barridas, BOS y CHoCH del motor sobre el gráfico.
+- **Capas de sweep y estructura**: barridas, BOS y CHoCH del motor sobre el gráfico de 15 m (menú
+  **Herramientas** → *Sweep, BOS y CHoCH*), cada uno en la vela en que se confirma.
 
 ## Cifras y fuentes
 

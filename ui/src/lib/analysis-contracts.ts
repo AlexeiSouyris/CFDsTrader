@@ -94,6 +94,16 @@ export type ChartLayers = {
   levels: { from_index: number; levels: SrLevel[] }[]
   /** gatillos de doble techo y doble suelo */
   doubles: DoublePattern[]
+  /** sweeps de los pivotes de 1h (long: barrió un bajo y cerró arriba) */
+  sweeps: { index: number; side: 'long' | 'short'; level: Decimal }[]
+  /** rupturas de estructura del último pivote de 15m confirmado */
+  structure: {
+    index: number
+    side: 'long' | 'short'
+    kind: 'bos' | 'choch'
+    level: Decimal
+    pivot_index: number
+  }[]
 }
 
 export type SrLevel = { kind: 'support' | 'resistance'; price: Decimal; touches: number }

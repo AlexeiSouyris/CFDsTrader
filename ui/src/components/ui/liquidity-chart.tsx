@@ -1153,6 +1153,79 @@ export function LiquidityChart({
                   )
                 })}
 
+              {/* BOS y CHoCH (#921): del pivote roto a la vela que cierra del otro lado */}
+              {tools.structure &&
+                layers?.breaks.map((b) => {
+                  const y = yP(Number(b.level))
+                  const x0 = cx(b.from)
+                  const x1 = cx(b.at)
+                  const color = b.side === 'long' ? 'var(--chart-up)' : 'var(--chart-down)'
+                  const name = b.kind === 'bos' ? 'BOS' : 'CHoCH'
+                  return (
+                    <g key={`${b.kind}-${b.side}-${b.at}`} data-break={b.kind}>
+                      <line
+                        x1={x0}
+                        x2={x1}
+                        y1={y}
+                        y2={y}
+                        stroke={color}
+                        strokeOpacity={0.75}
+                        strokeDasharray={b.kind === 'choch' ? '2 2' : undefined}
+                        vectorEffect={THIN}
+                      />
+                      <text
+                        x={(x0 + x1) / 2}
+                        y={b.side === 'long' ? y - 4 : y + 10}
+                        textAnchor="middle"
+                        fontSize={8.5}
+                        fontWeight={800}
+                        fill={color}
+                        stroke="var(--background)"
+                        strokeWidth={3}
+                        paintOrder="stroke"
+                      >
+                        <title>{`${name} ${b.side === 'long' ? 'alcista' : 'bajista'}: el cierre de ${closedAt(b.at)} cruza el pivote ${price(b.level, digits)} (${b.kind === 'bos' ? 'a favor' : 'en contra'} de la tendencia de 1 h)`}</title>
+                        {name}
+                      </text>
+                    </g>
+                  )
+                })}
+
+              {/* sweeps (#921): la mecha que pincha el pivote de 1h y la vela que cierra adentro */}
+              {tools.structure &&
+                layers?.sweeps.map((w) => {
+                  const x = cx(w.at)
+                  const yl = yP(Number(w.level))
+                  const long = w.side === 'long'
+                  const ya = yP(Number(w.anchor))
+                  return (
+                    <g key={`${w.side}-${w.at}`} data-sweep={w.side}>
+                      <line
+                        x1={x - slot * 2}
+                        x2={x + slot / 2}
+                        y1={yl}
+                        y2={yl}
+                        stroke="var(--chart-mark)"
+                        vectorEffect={THIN}
+                      />
+                      <text
+                        x={x}
+                        y={long ? ya + 12 : ya - 5}
+                        textAnchor="middle"
+                        fontSize={8.5}
+                        fontWeight={800}
+                        fill="var(--chart-mark)"
+                        stroke="var(--background)"
+                        strokeWidth={3}
+                        paintOrder="stroke"
+                      >
+                        <title>{`Sweep ${long ? 'de un pivote bajo' : 'de un pivote alto'} de 1 h (${price(w.level, digits)}): pincha y cierra adentro al cierre de ${closedAt(w.at)}`}</title>
+                        SW
+                      </text>
+                    </g>
+                  )
+                })}
+
               {/* pivotes confirmados (#921): en la vela del máximo o mínimo; existen desde su confirmación */}
               {tools.swings &&
                 layers?.swings.map((p) => {
@@ -1552,6 +1625,9 @@ export function LiquidityChart({
           )}
           {layers && tools.doubles && layers.doubles.length > 0 && (
             <li>DT doble techo · DS doble suelo (en la vela del gatillo)</li>
+          )}
+          {layers && tools.structure && (layers.sweeps.length > 0 || layers.breaks.length > 0) && (
+            <li>SW sweep de un pivote de 1 h · BOS y CHoCH (punteado) del pivote roto al cierre</li>
           )}
           {markers.length > 0 && (
             <li>

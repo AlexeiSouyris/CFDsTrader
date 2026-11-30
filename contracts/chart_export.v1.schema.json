@@ -231,7 +231,7 @@
           "description": "Capas del gráfico de la Academia (#921, agregado sin romper v1): las arma cfds_backtest::chart_layers con config/patterns.toml. Opcional: el gateway lo manda en la vista; el export de backtest no. Cada valor usa solo velas cerradas hasta la suya (sin repintado). Solo se muestran: no entran al puntaje, a la estrategia ni al riesgo.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["atr_period", "atr", "pivot_strength", "pivots", "levels", "doubles"],
+          "required": ["atr_period", "atr", "pivot_strength", "pivots", "levels", "doubles", "sweeps", "structure"],
           "properties": {
             "atr_period": { "description": "Período del ATR de Wilder (config/patterns.toml [candles] atr_period).", "type": "integer", "minimum": 1 },
             "atr": {
@@ -295,6 +295,36 @@
                   "second_index": { "type": "integer", "minimum": 0 },
                   "second_price": { "$ref": "#/$defs/decimal" },
                   "neckline": { "$ref": "#/$defs/decimal" }
+                }
+              }
+            },
+            "sweeps": {
+              "description": "Sweeps (cfds_liquidity::sweeps_at): la vela de 15m (index) pincha el último pivote de 1h confirmado y vuelve a cerrar adentro. Las velas de 1h se arman con las de 15m (solo horas completas) y un pivote de 1h cuenta cuando cerró su vela de confirmación. long: barrió un pivote bajo; short: uno alto.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["index", "side", "level"],
+                "properties": {
+                  "index": { "type": "integer", "minimum": 0 },
+                  "side": { "enum": ["long", "short"] },
+                  "level": { "description": "Precio del pivote de 1h barrido.", "$ref": "#/$defs/decimal" }
+                }
+              }
+            },
+            "structure": {
+              "description": "Rupturas de estructura (cfds_liquidity::structure_breaks): el cierre de index cruza el último pivote de 15m confirmado (pivot_index). BOS si la tendencia de la última vela de 1h cerrada (config/indicators.toml [trend]) va a favor; CHoCH si va en contra; con tendencia neutral no hay ninguna.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["index", "side", "kind", "level", "pivot_index"],
+                "properties": {
+                  "index": { "type": "integer", "minimum": 0 },
+                  "side": { "enum": ["long", "short"] },
+                  "kind": { "enum": ["bos", "choch"] },
+                  "level": { "$ref": "#/$defs/decimal" },
+                  "pivot_index": { "type": "integer", "minimum": 0 }
                 }
               }
             }

@@ -12543,6 +12543,73 @@
           "kind": "high",
           "price": "20000.0"
         }
+      ],
+      "structure": [
+        {
+          "index": 221,
+          "kind": "choch",
+          "level": "19878.5",
+          "pivot_index": 216,
+          "side": "long"
+        },
+        {
+          "index": 261,
+          "kind": "bos",
+          "level": "20005.8",
+          "pivot_index": 255,
+          "side": "long"
+        },
+        {
+          "index": 268,
+          "kind": "choch",
+          "level": "19996.3",
+          "pivot_index": 258,
+          "side": "short"
+        },
+        {
+          "index": 276,
+          "kind": "choch",
+          "level": "19985.8",
+          "pivot_index": 270,
+          "side": "short"
+        }
+      ],
+      "sweeps": [
+        {
+          "index": 139,
+          "level": "19832.8",
+          "side": "long"
+        },
+        {
+          "index": 140,
+          "level": "19832.8",
+          "side": "long"
+        },
+        {
+          "index": 150,
+          "level": "19832.8",
+          "side": "long"
+        },
+        {
+          "index": 166,
+          "level": "19874.7",
+          "side": "short"
+        },
+        {
+          "index": 167,
+          "level": "19874.7",
+          "side": "short"
+        },
+        {
+          "index": 169,
+          "level": "19874.7",
+          "side": "short"
+        },
+        {
+          "index": 232,
+          "level": "19930.9",
+          "side": "short"
+        }
       ]
     },
     "ma_cross": {

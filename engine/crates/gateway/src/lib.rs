@@ -56,7 +56,8 @@ use std::net::SocketAddr;
 use std::num::NonZeroU32;
 
 use cfds_backtest::{
-    AnalysisConfig, ExportAnalysis, analysis_export, analysis_view, chart_layers, chart_layers_view,
+    AnalysisConfig, ExportAnalysis, LayersConfig, analysis_export, analysis_view, chart_layers,
+    chart_layers_view,
 };
 use cfds_core::{
     Candle, DailyCandle, FvgEvent, Imbalance, Instrument, InstrumentId, LiquidityLevel,
@@ -373,23 +374,39 @@ pub fn has_analysis(source: CandleSource, tf: StatsTimeframe) -> bool {
     source == CandleSource::Ig && tf == StatsTimeframe::M15
 }
 
-/// Lo que necesita el bloque `analysis`: `config/analysis.toml` y `config/patterns.toml` (los
-/// mismos pivotes que el export, y el ATR y los pivotes de las capas de la Academia, #921).
+/// Lo que necesita el bloque `analysis`: `config/analysis.toml`, `config/patterns.toml` (los
+/// mismos pivotes que el export, y las capas de la Academia, #921) y `[trend]` de
+/// `config/indicators.toml` (la tendencia de 1h de BOS y CHoCH).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ViewAnalysis {
     pub config: AnalysisConfig,
     pub pivot_strength: usize,
-    pub patterns: cfds_patterns::PatternsConfig,
+    pub layers: LayersConfig,
 }
 
 impl ViewAnalysis {
-    pub fn from_toml(analysis: &str, patterns: &str) -> Result<Self, String> {
+    pub fn from_toml(analysis: &str, patterns: &str, indicators: &str) -> Result<Self, String> {
         let patterns = cfds_patterns::PatternsConfig::from_toml(patterns)
             .map_err(|e| format!("patterns: {e}"))?;
+        let trend = cfds_indicators::TrendConfig::from_toml(indicators)
+            .map_err(|e| format!("indicators: {e}"))?;
+        let config = AnalysisConfig::from_toml(analysis).map_err(|e| format!("analysis: {e}"))?;
+        // Las capas también se calculan con el calentamiento de la vista: tiene que alcanzar para
+        // los niveles y para la tendencia de 1h (4 velas de 15m por cada una de 1h).
+        let need = patterns
+            .levels
+            .lookback_bars
+            .max(4 * (trend.sma_period + trend.slope_lookback));
+        if config.warmup.m15_bars < need {
+            return Err(format!(
+                "analysis: warmup.m15_bars {} < {need} (niveles y tendencia de 1h de las capas)",
+                config.warmup.m15_bars
+            ));
+        }
         Ok(Self {
-            config: AnalysisConfig::from_toml(analysis).map_err(|e| format!("analysis: {e}"))?,
+            config,
             pivot_strength: patterns.pivots.strength,
-            patterns,
+            layers: LayersConfig { patterns, trend },
         })
     }
 
@@ -402,7 +419,7 @@ impl ViewAnalysis {
         vix: &[(DateTime<Utc>, rust_decimal::Decimal)],
     ) -> ExportAnalysis {
         ExportAnalysis {
-            layers: Some(chart_layers(m15, &self.patterns)),
+            layers: Some(chart_layers(m15, &self.layers)),
             ..analysis_export(m15, daily, vix, self.pivot_strength, &self.config)
         }
     }
@@ -419,7 +436,7 @@ impl ViewAnalysis {
     ) -> ExportAnalysis {
         let all: Vec<Candle> = warmup.iter().chain(view).cloned().collect();
         ExportAnalysis {
-            layers: Some(chart_layers_view(&all, warmup.len(), &self.patterns)),
+            layers: Some(chart_layers_view(&all, warmup.len(), &self.layers)),
             ..analysis_view(
                 &all,
                 warmup.len(),
@@ -993,10 +1010,11 @@ mod tests {
         let va = ViewAnalysis::from_toml(
             include_str!("../../../../config/analysis.toml"),
             include_str!("../../../../config/patterns.toml"),
+            include_str!("../../../../config/indicators.toml"),
         )
         .unwrap();
         assert_eq!(va.config.ema_daily_period, 365);
-        assert!(ViewAnalysis::from_toml("x = 1", "").is_err());
+        assert!(ViewAnalysis::from_toml("x = 1", "", "").is_err());
     }
 
     /// `[warmup]` de `config/analysis.toml` (#511): se valida al cargar y se usan solo las
@@ -1005,7 +1023,8 @@ mod tests {
     fn the_warmup_is_validated_and_keeps_the_last_bars() {
         let real = include_str!("../../../../config/analysis.toml");
         let patterns = include_str!("../../../../config/patterns.toml");
-        let va = ViewAnalysis::from_toml(real, patterns).unwrap();
+        let ind = include_str!("../../../../config/indicators.toml");
+        let va = ViewAnalysis::from_toml(real, patterns, ind).unwrap();
         assert_eq!(va.config.warmup.m15_bars, 1000);
         for bad in [
             real.replace("m15_bars = 1000", "m15_bars = 50"),
@@ -1013,8 +1032,16 @@ mod tests {
             real.replace("max_lookback_days = 45", "max_lookback_days = \"45\""),
             real.replace("m15_bars = 1000", "m15_bars = 1000\nextra = 1"),
         ] {
-            assert!(ViewAnalysis::from_toml(&bad, patterns).is_err(), "{bad}");
+            assert!(
+                ViewAnalysis::from_toml(&bad, patterns, ind).is_err(),
+                "{bad}"
+            );
         }
+        // las capas (#921): el calentamiento alcanza para los niveles y la tendencia de 1h
+        let slow = ind.replace("sma_period = 50", "sma_period = 300");
+        assert!(ViewAnalysis::from_toml(real, patterns, &slow).is_err());
+        let wide = patterns.replace("lookback_bars = 200", "lookback_bars = 2000");
+        assert!(ViewAnalysis::from_toml(real, &wide, ind).is_err());
         let t0: DateTime<Utc> = "2026-11-20T00:00:00Z".parse().unwrap();
         let bars: Vec<Candle> = (0..1200i64)
             .map(|k| Candle {

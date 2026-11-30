@@ -25,6 +25,7 @@ const TOOLS = [
   ['tool.pivots_layer', 'Capa de pivotes del motor', '4.1'],
   ['tool.levels_layer', 'Capa de soportes y resistencias', '4.3'],
   ['tool.chart_patterns', 'Patrones chartistas', '4.3'],
+  ['tool.sweep_structure', 'Capas de sweep y estructura (BOS y CHoCH)', '5.2'],
   ['tool.atr', 'ATR', '6.1'],
   ['tool.moving_averages', 'EMA, SMA y cruces de medias', '6.2'],
   ['tool.fibonacci', 'Fibonacci y golden pocket', '6.4'],
@@ -108,6 +109,7 @@ describe('capas del menú Herramientas (#836)', () => {
     swings: true,
     levels: true,
     doubles: true,
+    structure: true,
   }
   const menu = () => {
     fireEvent.click(screen.getByRole('button', { name: /Herramientas/ }))
@@ -134,6 +136,7 @@ describe('capas del menú Herramientas (#836)', () => {
       ['Pivotes confirmados', '4\\.1'],
       ['Soportes y resistencias', '4\\.3'],
       ['Doble techo y doble suelo', '4\\.3'],
+      ['Sweep, BOS y CHoCH', '5\\.2'],
     ])
       expect(
         within(m).getByRole('link', {
@@ -149,6 +152,8 @@ describe('capas del menú Herramientas (#836)', () => {
     expect(container.querySelector('[data-swing]')).toBeNull()
     expect(container.querySelector('[data-sr]')).toBeNull()
     expect(container.querySelector('[data-double]')).toBeNull()
+    expect(container.querySelector('[data-sweep]')).toBeNull()
+    expect(container.querySelector('[data-break]')).toBeNull()
     expect(screen.getByRole('button', { name: /Herramientas/ }).textContent).toBe('Herramientas')
     // la preferencia guardada no se toca: al abrirse vuelve como estaba
     expect(JSON.parse(localStorage.getItem(TOOLS_KEY)!)).toEqual(SAVED)
@@ -177,6 +182,12 @@ describe('capas del menú Herramientas (#836)', () => {
     expect(container.querySelectorAll('[data-double]').length).toBe(
       DATA.analysis!.layers!.doubles.length,
     )
+    expect(container.querySelectorAll('[data-sweep]').length).toBe(
+      DATA.analysis!.layers!.sweeps.length,
+    )
+    expect(container.querySelectorAll('[data-break]').length).toBe(
+      DATA.analysis!.layers!.structure.length,
+    )
   })
 
   it('sin el motor no se bloquea nada', async () => {
@@ -185,7 +196,7 @@ describe('capas del menú Herramientas (#836)', () => {
     const { container } = draw()
     await vi.waitFor(() => expect(academyCalls()).toBe(2))
     await new Promise((r) => setTimeout(r, 0))
-    expect(within(menu()).getAllByRole('checkbox')).toHaveLength(11)
+    expect(within(menu()).getAllByRole('checkbox')).toHaveLength(12)
     expect(container.querySelector('[data-fib-leg]')).not.toBeNull()
   })
 })

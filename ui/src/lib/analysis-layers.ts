@@ -24,6 +24,7 @@ export type AnalysisTool =
   | 'swings'
   | 'levels'
   | 'doubles'
+  | 'structure'
 
 /**
  * Las herramientas en el orden del menú; `term` es el id de su definición en `docs/GLOSARIO.md` y
@@ -68,6 +69,12 @@ export const TOOLS: { id: AnalysisTool; label: string; term: string; lock: strin
     term: 'doble-techo',
     lock: 'tool.chart_patterns',
   },
+  {
+    id: 'structure',
+    label: 'Sweep, BOS y CHoCH',
+    term: 'sweep',
+    lock: 'tool.sweep_structure',
+  },
 ]
 
 export type ToolState = Record<AnalysisTool, boolean>
@@ -85,6 +92,7 @@ export const DEFAULT_TOOLS: ToolState = {
   swings: false,
   levels: false,
   doubles: false,
+  structure: false,
 }
 
 export const TOOLS_KEY = 'cfdstrader.chart.tools'
@@ -171,6 +179,18 @@ export type Double = {
   neckline: string
 }
 
+/** Un sweep: la vela (su cierre), el pivote de 1h barrido y la mecha que lo pinchó. */
+export type SweepMark = { side: 'long' | 'short'; at: string; level: string; anchor: string }
+
+/** Una ruptura: del pivote de 15m (`from`) a la vela que cierra del otro lado (`at`). */
+export type StructureBreak = {
+  side: 'long' | 'short'
+  kind: 'bos' | 'choch'
+  from: string
+  at: string
+  level: string
+}
+
 export type AnalysisLayers = {
   emaPeriod: number
   /** tramos seguidos de la EMA (un null la corta) */
@@ -189,6 +209,9 @@ export type AnalysisLayers = {
   levelSets: LevelSet[]
   /** doble techo y doble suelo (#921) */
   doubles: Double[]
+  /** sweeps y rupturas de estructura (#921) */
+  sweeps: SweepMark[]
+  breaks: StructureBreak[]
 }
 
 export const MARKER_NAME: Record<MarkerKind, string> = {
@@ -356,6 +379,24 @@ export function analysisLayers(analysis: ChartAnalysis, bars: ChartBar[]): Analy
       neckline: d.neckline,
     })
   }
+  const sweeps: SweepMark[] = []
+  for (const w of ly?.sweeps ?? []) {
+    const bar = bars[w.index]
+    if (!bar) continue
+    sweeps.push({
+      side: w.side,
+      at: bar.end,
+      level: w.level,
+      anchor: w.side === 'long' ? bar.low : bar.high,
+    })
+  }
+  const breaks: StructureBreak[] = []
+  for (const b of ly?.structure ?? []) {
+    const t = at(b.index)
+    const from = at(b.pivot_index)
+    if (t === undefined || from === undefined) continue
+    breaks.push({ side: b.side, kind: b.kind, from, at: t, level: b.level })
+  }
   return {
     emaPeriod: analysis.ema_daily_period,
     ema,
@@ -368,6 +409,8 @@ export function analysisLayers(analysis: ChartAnalysis, bars: ChartBar[]): Analy
     swings,
     levelSets,
     doubles,
+    sweeps,
+    breaks,
   }
 }
 
@@ -434,6 +477,8 @@ export function mergeLayers(
       ...newer.levelSets,
     ],
     doubles: [...older.doubles.filter((d) => before(d.at)), ...newer.doubles],
+    sweeps: [...older.sweeps.filter((w) => before(w.at)), ...newer.sweeps],
+    breaks: [...older.breaks.filter((b) => before(b.at)), ...newer.breaks],
   }
 }
 
