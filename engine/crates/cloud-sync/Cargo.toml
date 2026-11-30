@@ -1,0 +1,23 @@
+[package]
+name = "cfds-cloud-sync"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono = { version = "0.4.45", default-features = false, features = ["std", "serde"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+# TLS con rustls (ring + raíces webpki): la conexión a la nube exige SSL (ADR 0019 §3.2).
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "chrono", "tls-rustls-ring-webpki"] }
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["rt", "macros"] }
+toml = "0.9"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+cfds-storage = { version = "0.1.0", path = "../storage" }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros"] }

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/cloud_sync_run.v1.schema.json",
+  "title": "Cloud sync run v1",
+  "description": "Una fila de auditoría de la sincronización de un solo sentido Mac mini → Supabase (ADR 0019 fase 3b, #962): qué tabla subió una corrida, cuántas filas leyó y cuántas borró de la nube por quedar fuera de la ventana. Tabla cloud_sync_log de la nube (infra/supabase/schema.sql), de solo agregar; la escribe cfds-cloud-sync y la lee la UI online del dueño (RLS: owner_id = auth.uid()). Las filas de las tablas sincronizadas tienen las columnas de sus propios contratos (academy_event.v1 sin replay y con replay_passed, journal_note.v1, backtest_run.v1 sin news, news_item.v1, eia_release.v1, eia_weekly_value.v1, gdelt_article.v1 y gdelt_event.v1) más owner_id y synced_at.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["owner_id", "run_id", "table_name", "rows_read", "rows_pruned", "started_at", "finished_at", "origin"],
+  "properties": {
+    "owner_id": {
+      "description": "El id del usuario de Supabase Auth del dueño (SUPABASE_OWNER_ID).",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "run_id": {
+      "description": "UUID de la corrida: todas las tablas de una misma corrida lo comparten.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "table_name": {
+      "description": "La tabla sincronizada (una de config/cloud_sync.toml).",
+      "enum": ["academy_events", "journal_notes", "backtest_runs", "news_items", "eia_releases", "eia_weekly_values", "gdelt_articles", "gdelt_events"]
+    },
+    "rows_read": {
+      "description": "Filas leídas de la base local y mandadas a la nube (las que ya estaban no se duplican: ON CONFLICT DO NOTHING).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "rows_pruned": {
+      "description": "Filas borradas de la nube por quedar fuera de window_days (solo GDELT; 0 en las demás).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "started_at": { "$ref": "#/$defs/utc" },
+    "finished_at": { "$ref": "#/$defs/utc" },
+    "origin": {
+      "description": "Quién escribió la fila. Por ahora solo el Mac mini: la nube no escribe.",
+      "const": "mac-mini"
+    }
+  },
+  "$defs": {
+    "utc": {
+      "description": "Hora en UTC.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  }
+}
