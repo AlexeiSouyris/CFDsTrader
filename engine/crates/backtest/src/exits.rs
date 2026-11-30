@@ -57,6 +57,12 @@ pub struct Outcome {
     pub fills: Vec<Fill>,
     /// Fracción que sigue abierta al terminar las velas (0 si se cerró todo).
     pub open_fraction: Decimal,
+    /// El stop vigente durante cada vela recorrida, desde `entry_index` (#965): el inicial, la
+    /// entrada después de TP1 o el trailing fijado al cierre de la vela anterior. Sirve para
+    /// mostrar el recorrido; no cambia ninguna salida.
+    pub stops: Vec<Decimal>,
+    /// TP1 calculado desde la entrada ejecutada.
+    pub tp1: Decimal,
 }
 
 impl Outcome {
@@ -123,6 +129,7 @@ pub fn simulate(
     let one_r = entry + cfg.time_exit_min_r * r;
 
     let mut fills = Vec::new();
+    let mut stops = Vec::new();
     let mut remaining = Decimal::ONE;
     let mut stop_reason = ExitReason::Stop;
     let mut best_since_tp1: Option<Decimal> = None;
@@ -138,6 +145,7 @@ pub fn simulate(
 
     for (i, c) in candles.iter().enumerate().skip(trade.entry_index) {
         let b = bar(c, trade.side);
+        stops.push(flip(stop));
 
         // 1. Stop (con gap: a la apertura si ya lo saltó).
         if b.low <= stop {
@@ -191,5 +199,7 @@ pub fn simulate(
     Some(Outcome {
         fills,
         open_fraction: remaining,
+        stops,
+        tp1: flip(tp1),
     })
 }
