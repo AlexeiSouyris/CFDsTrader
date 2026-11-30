@@ -367,6 +367,7 @@ Los escribe el motor (`cfds-journal`, tablas `proposals` y `outcomes` de `infra/
 | `chokepoint_transit_day.v1` | `chokepoint_transit_days` | Un día de IMF PortWatch por paso: `chokepoint_id` (`portid`), `portname`, `date`, `n_tanker`, `n_total`, `capacity_tanker` (toneladas métricas), `available_at` (primera vez que nuestra descarga vio esa versión) y `source_url`. |
 | `chokepoint_conflict_count.v1` | `chokepoint_conflict_counts` | Eventos de conflicto de GDELT en los países ribereños de un paso en los últimos `window_days`: `computed_at`, `countries` (FIPS), `quad_classes` y `n_events`. |
 | `gateway_chokepoints.v1` | `GET /api/v1/chokepoints` | Los pasos de `config/chokepoints.toml` con sus últimos días de PortWatch y su último conteo de GDELT, para el globo de la pestaña Energía. |
+| `vessel_position.v1` | ninguna todavía | Una posición de un buque tanque (tipo AIS 80 a 89) en la caja de un paso, de AISStream (fase 2): `mmsi`, `imo`, `name`, `ship_type`, `chokepoint_id`, `lat`, `lon`, `sog`, `cog`, `draught`, `destination` y `available_at` (hora de recepción). **No se guarda** hasta tener el permiso escrito de AISStream. |
 
 - Los escribe Python (`cfds_intel.chokepoints`); el gateway solo lee. La UI no calcula nada.
 - **Anti look-ahead:** un día de PortWatch vale desde `available_at`, nunca desde `date` (se publica los martes con atraso). Una revisión es una fila nueva; la vieja no se toca.

@@ -14,6 +14,7 @@ resumen: Buques tanque por día (IMF PortWatch) y eventos de conflicto cerca (GD
 - Anti look-ahead: `available_at` = hora en que nuestra descarga vio esa versión por primera vez, nunca la fecha del dato. Una revisión de PortWatch es una fila nueva; la vieja no se toca.
 - Si PortWatch responde un error o una fila rara (paso o nombre que no coincide, cifra negativa o faltante), no guarda nada y sale con 1.
 - Conteo de eventos de conflicto de GDELT por paso (`python -m cfds_intel.chokepoints conflict`): eventos de `gdelt_events` con `quad_class` de la config y `available_at` en los últimos `window_days`, cuyo país del hecho está entre los ribereños del paso. Guarda en `chokepoint_conflict_counts` (`chokepoint_conflict_count.v1`). "Cerca" es por país, no por radio: `gdelt_events` no tiene coordenadas.
+- Fase 2, **apagada**: `python -m cfds_intel.chokepoints ais [--seconds N]` escucha AISStream.io (WebSocket desde el servidor, nunca desde el navegador) en cajas alrededor de cada paso, se queda con buques tanque (tipo AIS 80 a 89, sabido por `ShipStaticData`) y como mucho una posición por buque cada `sample_minutes` (`vessel_position.v1`). Solo cuenta en memoria y muestra un resumen: **no guarda nada** hasta tener por escrito el permiso de AISStream. Sin `AISSTREAM_API_KEY` no se conecta.
 - **No** calcula promedios ni cambios. Es contexto: no suma al puntaje. Cita: "International Monetary Fund, PortWatch, Daily Chokepoint Transit Calls and Trade Volume Estimates".
 
 ## Estado
