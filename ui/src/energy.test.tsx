@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { TerminalEnergy } from '@/components/ui/terminal-energy'
@@ -107,13 +107,18 @@ describe('Energía semanal de la EIA (#882)', () => {
     vi.stubGlobal('fetch', answer(404, null))
     render(<TerminalEnergy />)
     expect(await screen.findByRole('status')).toHaveTextContent('Sin conexión con el gateway')
-    expect(screen.queryByRole('table')).toBeNull()
+    expect(eiaTables()).toHaveLength(0)
   })
 
   it('con el gateway vacío lo dice', async () => {
     vi.stubGlobal('fetch', answer(200, { ...ENERGY, series: [] }))
     render(<TerminalEnergy />)
     expect(await screen.findByRole('status')).toHaveTextContent('todavía no tiene datos de la EIA')
-    expect(within(document.body).queryByRole('table')).toBeNull()
+    expect(eiaTables()).toHaveLength(0)
   })
 })
+
+/** Tablas de la EIA (sin contar la de pasos estrechos del globo, #903). */
+function eiaTables() {
+  return screen.queryAllByRole('table').filter((t) => t.closest('[data-energy-routes]') === null)
+}
