@@ -16,11 +16,11 @@ import { lazyView } from '@/lib/lazy-view'
 const chunkError = () =>
   new TypeError('Failed to fetch dynamically imported module: http://x/assets/journal-abc.js')
 
-let reload: ReturnType<typeof vi.fn>
+let reload: ReturnType<typeof vi.fn<() => void>>
 
 beforeEach(() => {
   sessionStorage.clear()
-  reload = vi.fn()
+  reload = vi.fn<() => void>()
   vi.spyOn(browser, 'reload').mockImplementation(reload)
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
