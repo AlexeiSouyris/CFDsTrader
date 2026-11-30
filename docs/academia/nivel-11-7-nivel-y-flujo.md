@@ -32,9 +32,9 @@ anterior, el ORB, el initial balance.
 4. **Después:** nada de esto dice qué va a hacer el precio. Es una **descripción** objetiva de lo
    que pasó hasta esa vela.
 
-Los umbrales (tolerancia 0,1 ATR y 3 velas) son una **propuesta provisoria de esta lección**, en
-`config/session_flow.toml`; el motor los usa para marcar toques, agotamientos y divergencias, y el
-dueño los puede cambiar.
+Los umbrales (tolerancia 0,1 ATR y 3 velas) los **aprobó el dueño el 30-11-2026** (#979) como valores de esta lección, en
+`config/session_flow.toml`; el motor los usa para marcar toques, agotamientos y divergencias. Son
+educativos: no son una estrategia probada.
 
 *Ejemplo:* el mínimo del día anterior es 1.796. Tres velas seguidas bajan hacia él con delta
 estimado −800, −500 y −200; la tercera tiene mínimo 1.795 y cierra en 1.796,6. Toca el nivel, cierra
