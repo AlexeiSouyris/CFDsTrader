@@ -28,11 +28,15 @@ export type GlobeTheme = {
   glow: string
   text: string
   muted: string
+  /** Pasos estrechos y puntos calientes. */
+  hot: string
 }
 
 type Props = {
   hub: Place
   places: readonly Place[]
+  /** Puntos calientes fijos (por ejemplo, pasos estrechos), dibujados como rombos. */
+  hotspots?: readonly Place[]
   /** Nombre accesible del globo. */
   label: string
   theme?: GlobeTheme
@@ -52,7 +56,7 @@ const SPIN = 0.08
 
 /** Colores por defecto: variables del tema (claro y oscuro) vía `--rg-*`. */
 const TOKENS =
-  '[--rg-ground:var(--surface)] [--rg-land:var(--muted-foreground)] [--rg-arc:var(--info)] [--rg-glow:var(--primary)] [--rg-text:var(--foreground)] [--rg-muted:var(--muted-foreground)]'
+  '[--rg-ground:var(--surface)] [--rg-land:var(--muted-foreground)] [--rg-arc:var(--info)] [--rg-glow:var(--primary)] [--rg-text:var(--foreground)] [--rg-muted:var(--muted-foreground)] [--rg-hot:var(--chart-down)]'
 
 function readTheme(el: HTMLElement): GlobeTheme {
   const s = getComputedStyle(el)
@@ -64,6 +68,7 @@ function readTheme(el: HTMLElement): GlobeTheme {
     glow: v('--rg-glow', '#f0b429'),
     text: v('--rg-text', '#e4e6e9'),
     muted: v('--rg-muted', '#959ba3'),
+    hot: v('--rg-hot', '#e0686a'),
   }
 }
 
@@ -79,6 +84,8 @@ function subscribeReduced(on: () => void): () => void {
   mq?.addEventListener?.('change', on)
   return () => mq?.removeEventListener?.('change', on)
 }
+
+const NONE: readonly Place[] = []
 
 type Route = { place: Place; pts: Vec3[] }
 
@@ -104,7 +111,16 @@ function seen(p: { x: number; y: number; z: number }, view: View): boolean {
   return dx * dx + dy * dy > 1
 }
 
-export function RouteGlobe({ hub, places, label, theme, motion, className, style }: Props) {
+export function RouteGlobe({
+  hub,
+  places,
+  hotspots = NONE,
+  label,
+  theme,
+  motion,
+  className,
+  style,
+}: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [tip, setTip] = useState<{ x: number; y: number; place: Place } | null>(null)
@@ -120,6 +136,7 @@ export function RouteGlobe({ hub, places, label, theme, motion, className, style
 
     const H = toVec(hub.lon, hub.lat)
     const routes = places.map((p) => buildRoute(H, p))
+    const hotVecs = hotspots.map((place) => ({ place, v: toVec(place.lon, place.lat) }))
     let colors = theme ?? readTheme(el)
     let dots: Vec3[] = []
     let w = 0
@@ -189,6 +206,25 @@ export function RouteGlobe({ hub, places, label, theme, motion, className, style
           ctx.fill()
         }
       })
+      ctx.lineWidth = 1.4
+      for (const hs of hotVecs) {
+        const p = project(hs.v, v)
+        if (p.z <= 0) continue
+        const s = 5
+        ctx.globalAlpha = 0.25 + 0.75 * p.z
+        ctx.strokeStyle = colors.hot
+        ctx.fillStyle = colors.hot
+        ctx.beginPath()
+        ctx.moveTo(p.x, p.y - s)
+        ctx.lineTo(p.x + s, p.y)
+        ctx.lineTo(p.x, p.y + s)
+        ctx.lineTo(p.x - s, p.y)
+        ctx.closePath()
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, 1.4, 0, Math.PI * 2)
+        ctx.fill()
+      }
       const hp = project(H, v)
       if (hp.z > 0) {
         ctx.globalAlpha = 1
@@ -310,6 +346,12 @@ export function RouteGlobe({ hub, places, label, theme, motion, className, style
         const d = Math.hypot(end.x - p.x, end.y - p.y)
         if (d < 18 && (!best || d < best.d)) best = { d, place: r.place, x: end.x, y: end.y }
       }
+      for (const hs of hotVecs) {
+        const q = project(hs.v, v)
+        if (q.z <= 0) continue
+        const d = Math.hypot(q.x - p.x, q.y - p.y)
+        if (d < 18 && (!best || d < best.d)) best = { d, place: hs.place, x: q.x, y: q.y }
+      }
       setTip(best ? { x: best.x, y: best.y, place: best.place } : null)
     }
     const onUp = (e: PointerEvent) => {
@@ -356,7 +398,7 @@ export function RouteGlobe({ hub, places, label, theme, motion, className, style
       cv.removeEventListener('pointerleave', onLeave)
       cv.removeEventListener('keydown', onKey)
     }
-  }, [hub, places, theme, reduced])
+  }, [hub, places, hotspots, theme, reduced])
 
   return (
     <div
@@ -391,6 +433,16 @@ export function RouteGlobe({ hub, places, label, theme, motion, className, style
           </li>
         ))}
       </ul>
+      {hotspots.length > 0 && (
+        <ul className="rg__sr sr-only" aria-label="Puntos calientes marcados">
+          {hotspots.map((p) => (
+            <li key={`${p.name}-${p.lon}-${p.lat}`}>
+              {p.name}
+              {p.note ? `: ${p.note}` : ''}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

@@ -113,6 +113,21 @@ describe('EnergyRoutes', () => {
     )
     expect(screen.getByRole('list', { name: /Sabine Pass/ })).toBeInTheDocument()
   })
+
+  it('marca los pasos estrechos en el globo y la tabla, sin cifras inventadas', () => {
+    render(<EnergyRoutes motion="reduced" />)
+    const hot = screen.getByRole('list', { name: 'Puntos calientes marcados' })
+    expect(within(hot).getAllByRole('listitem')).toHaveLength(8)
+    expect(hot).toHaveTextContent(/Estrecho de Ormuz/)
+    const table = screen.getByRole('table', { name: /Pasos estrechos/ })
+    const ormuz = within(table).getByRole('row', { name: /Estrecho de Ormuz/ })
+    expect(
+      within(ormuz)
+        .getAllByRole('cell')
+        .map((c) => c.textContent),
+    ).toEqual(['sin datos', 'sin datos'])
+    expect(table.querySelector('tbody')?.textContent).not.toMatch(/\d/)
+  })
 })
 
 function fakeCtx() {
@@ -122,6 +137,7 @@ function fakeCtx() {
     arc: vi.fn(),
     fill: vi.fn(),
     stroke: vi.fn(),
+    closePath: vi.fn(),
     moveTo: vi.fn(),
     lineTo: vi.fn(),
     fillRect: vi.fn(),
