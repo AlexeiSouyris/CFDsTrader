@@ -64,4 +64,9 @@ export const LESSON_WIDGETS: Readonly<Record<string, Widget>> = {
       default: m.SessionLevelsReplay,
     })),
   ),
+  '11.7': lazy(() =>
+    import('@/components/academy-widgets/level-flow').then((m) => ({
+      default: m.LevelFlowExercise,
+    })),
+  ),
 }

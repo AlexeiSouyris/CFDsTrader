@@ -3661,6 +3661,82 @@ options = [
 answer = "b"
 
 [[lessons]]
+id = "11.7"
+title = "Nivel = dónde, flujo = qué"
+objective = "Combinar en un orden fijo y medible el nivel de sesión (dónde mirar) con el flujo estimado (agotamiento o divergencia) sin mirar el futuro, y saber por qué sigue siendo una lectura y no una señal probada."
+doc = "docs/academia/nivel-11-7-nivel-y-flujo.md"
+exam = "quiz"
+unlocks = []
+
+[[lessons.questions]]
+id = "11.7.1"
+kind = "choice"
+prompt = "¿En qué orden se combina nivel y flujo en esta lección?"
+options = [
+  { id = "a", text = "Primero el flujo, y el nivel se dibuja donde giró el precio." },
+  { id = "b", text = "Primero los niveles que ya existen; después, cuando una vela cerrada toca uno, se lee el flujo estimado en ese toque." },
+  { id = "c", text = "Da igual el orden." },
+  { id = "d", text = "Solo el flujo: los niveles sobran." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.7.2"
+kind = "choice"
+prompt = "El ORB de hoy existe desde las 10:00 (hora de Nueva York). La vela de 09:45 a 10:00 llega a su máximo. ¿Tocó el ORB?"
+options = [
+  { id = "a", text = "Sí: llegó al precio." },
+  { id = "b", text = "No: el nivel tiene que existir antes de que empiece la vela, y esa vela es parte de su ventana." },
+  { id = "c", text = "Sí, si cerró arriba." },
+  { id = "d", text = "Depende del volumen." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.7.3"
+kind = "number"
+prompt = "Con un ATR(14) de 12 puntos y la tolerancia de la lección (0,1 × ATR), ¿cuántos puntos de tolerancia tiene un toque?"
+answer = "1.2"
+tolerance = "0"
+unit = "pts"
+
+[[lessons.questions]]
+id = "11.7.4"
+kind = "choice"
+prompt = "En un soporte, las tres últimas velas tienen delta estimado −300, −500 y −200, y la del toque cierra arriba del nivel. ¿Hay agotamiento de vendedores con la definición de la lección?"
+options = [
+  { id = "a", text = "Sí: los tres son negativos." },
+  { id = "b", text = "No: cada delta tiene que ser más chico que el anterior en valor absoluto, y −500 es más grande que −300." },
+  { id = "c", text = "Sí: la última es la más chica." },
+  { id = "d", text = "No: hacen falta deltas positivos." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.7.5"
+kind = "choice"
+prompt = "Viste agotamiento de vendedores en el mínimo del día anterior y después el precio subió 20 puntos. ¿Qué podés concluir?"
+options = [
+  { id = "a", text = "Que la combinación funciona." },
+  { id = "b", text = "Nada general: un caso no dice cuántas veces salió mal; para saberlo hace falta una hipótesis pre-registrada con el presupuesto global de error." },
+  { id = "c", text = "Que el delta estimado es igual al real." },
+  { id = "d", text = "Que hay que operarlo con más tamaño." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.7.6"
+kind = "choice"
+prompt = "¿Por qué una zona de 20 puntos marcada a ojo sirve menos que un nivel de sesión?"
+options = [
+  { id = "a", text = "Porque es más fea." },
+  { id = "b", text = "Porque no dice dónde: el precio puede girar en cualquier parte de la zona o atravesarla; un nivel de sesión es un precio exacto con una definición medible." },
+  { id = "c", text = "Porque los niveles de sesión siempre aguantan." },
+  { id = "d", text = "No hay diferencia." },
+]
+answer = "b"
+
+[[lessons]]
 id = "12.1"
 title = "Cómo funcionan las cuentas fondeadas"
 objective = "Conocer las reglas de una evaluación (fases, objetivo, pérdida diaria, caída máxima fija o que sigue al máximo, días, consistencia, cobro, reparto y cuotas) con la plantilla genérica del simulador, y entender por qué la caída que sigue al máximo es la más traicionera."

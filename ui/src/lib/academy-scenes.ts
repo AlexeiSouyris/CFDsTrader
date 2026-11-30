@@ -1264,6 +1264,66 @@ const DELTA_SCENES: Scene[] = [
   },
 ]
 
+// ---------------------------------------------------------------------------------------------
+// 11.7 Nivel = dónde, flujo = qué (#967): velas y volúmenes de ejemplo (los mismos números del texto
+// y del test del motor). Toque con tolerancia 0,1 ATR y agotamiento de 3 velas, puestos a mano.
+
+const NIVEL_FLUJO: SceneCandle[] = [
+  { o: 1803, h: 1804, l: 1800, c: 1800.5, v: 900 },
+  { o: 1800, h: 1800, l: 1795, c: 1795.5, v: 1000 },
+  { o: 1795, h: 1797, l: 1792, c: 1793.25, v: 1000 },
+  { o: 1795.5, h: 1799, l: 1795, c: 1796.6, v: 1000 },
+  { o: 1796.6, h: 1802, l: 1796, c: 1801.5, v: 1400 },
+]
+
+const NIVEL_FLUJO_SCENES: Scene[] = [
+  {
+    id: 'nivel-flujo',
+    title: 'Primero el nivel, después el flujo',
+    candles: NIVEL_FLUJO,
+    steps: [
+      {
+        show: 1,
+        caption:
+          'Antes de mirar el flujo, el dónde: el mínimo del día anterior, 1.796, ya existe desde el cierre de ayer.',
+        marks: [{ kind: 'hline', price: 1796, text: 'mín. día ant.', tone: 'confirmed' }],
+      },
+      {
+        show: 3,
+        caption:
+          'El precio baja hacia el nivel. Delta estimado de las velas 2 y 3: −800 y −500. Las ventas estimadas ya se achican.',
+        marks: [
+          { kind: 'hline', price: 1796, text: 'mín. día ant.', tone: 'confirmed' },
+          { kind: 'tag', bar: 2, at: 'low', text: '−800', tone: 'info' },
+          { kind: 'tag', bar: 3, at: 'low', text: '−500', tone: 'info' },
+        ],
+      },
+      {
+        show: 4,
+        caption:
+          'La vela 4 toca 1.796 (mínimo 1.795) y cierra arriba, en 1.796,6, con −200: tres deltas negativos cada vez más chicos en un soporte. Agotamiento de vendedores, con la definición de la lección.',
+        marks: [
+          { kind: 'hline', price: 1796, text: 'mín. día ant.', tone: 'confirmed' },
+          { kind: 'tag', bar: 2, at: 'low', text: '−800', tone: 'info' },
+          { kind: 'tag', bar: 3, at: 'low', text: '−500', tone: 'info' },
+          { kind: 'tag', bar: 4, at: 'low', text: '−200', tone: 'candidate' },
+          { kind: 'ring', bar: 4, tone: 'confirmed' },
+          { kind: 'cursor', bar: 4, text: 'toque' },
+        ],
+      },
+      {
+        show: 5,
+        caption:
+          'Acá el precio después subió. Es un ejemplo: la lectura describe lo que pasó hasta la vela 4, no anticipa la 5, y no está probada como señal.',
+        marks: [
+          { kind: 'hline', price: 1796, text: 'mín. día ant.', tone: 'info' },
+          { kind: 'ring', bar: 4, tone: 'confirmed' },
+        ],
+      },
+    ],
+  },
+]
+
 /** Las animaciones de cada lección, por id de lección. Una lección sin entrada no muestra nada. */
 export const LESSON_SCENES: Readonly<Record<string, readonly Scene[]>> = {
   '3.1': VELAS_SCENES,
@@ -1275,4 +1335,5 @@ export const LESSON_SCENES: Readonly<Record<string, readonly Scene[]>> = {
   '11.2': PERFIL_SCENES,
   '11.4': [...ABSORCION_SCENES, ...BURBUJA_SCENES],
   '11.6': DELTA_SCENES,
+  '11.7': NIVEL_FLUJO_SCENES,
 }
