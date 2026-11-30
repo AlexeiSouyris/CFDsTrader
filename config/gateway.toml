@@ -235,6 +235,12 @@ sim_max_body_bytes = 1048576
 # Semanas que devuelve cada serie (las últimas).
 weeks = 12
 
+# Pasos estrechos de energía (ADR 0022, #998): /api/v1/chokepoints, solo lectura. Los pasos
+# salen de config/chokepoints.toml.
+[chokepoints]
+# Días de IMF PortWatch que devuelve cada paso (los últimos).
+days = 28
+
 # Contexto de mercado del Panel (#294): /api/v1/sentiment y /api/v1/analogs, solo lectura.
 [context]
 # Valores del índice de sentimiento que devuelve la historia de un instrumento (los últimos).

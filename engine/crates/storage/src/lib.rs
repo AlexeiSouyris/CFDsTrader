@@ -17,6 +17,7 @@
 //!
 //! Las migraciones viven en `infra/migrations/` y se aplican con [`PgStore::migrate`].
 
+mod chokepoints;
 mod economic_events;
 mod eia_values;
 mod emotional_states;
@@ -40,6 +41,7 @@ mod stream;
 pub mod test_db;
 mod tradingview_alerts;
 
+pub use chokepoints::{ConflictCountRow, TransitDayRow};
 pub use eia_values::EiaValueRow;
 pub use futures_candles::{CandleFeed, IbkrFeed};
 pub use ibkr_bars::{IbkrBarCorrection, IbkrBarRow, IbkrSeries, IbkrSeriesKey};

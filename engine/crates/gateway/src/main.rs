@@ -42,6 +42,7 @@ use cfds_gateway::academy_widgets::{
 use cfds_gateway::backtest_replay::{
     BacktestReplayDeps, ReplayConfigTexts, is_backtest_replay_route, respond_backtest_replay,
 };
+use cfds_gateway::chokepoints::{ChokepointsConfig, is_chokepoints_route, respond_chokepoints};
 use cfds_gateway::context::{ContextConfig, is_context_route, respond_context};
 use cfds_gateway::emotions::{is_emotions_route, respond_emotions};
 use cfds_gateway::energy::{EnergyConfig, is_energy_route, respond_energy};
@@ -116,6 +117,7 @@ const IBKR: &str = include_str!("../../../../config/ibkr.toml");
 const ACADEMY: &str = include_str!("../../../../config/academy.toml");
 const DATA_SPLIT: &str = include_str!("../../../../config/data_split.toml");
 const EIA: &str = include_str!("../../../../config/eia.toml");
+const CHOKEPOINTS: &str = include_str!("../../../../config/chokepoints.toml");
 const LAB: &str = include_str!("../../../../config/lab.toml");
 const PROPSIM: &str = include_str!("../../../../config/propsim.toml");
 const RESEARCH: &str = include_str!("../../../../config/research.toml");
@@ -151,6 +153,7 @@ struct State {
     token: Option<String>,
     context_cfg: ContextConfig,
     energy_cfg: EnergyConfig,
+    chokepoints_cfg: ChokepointsConfig,
     /// Noticias y calendario de la vista Noticias (#600), solo lectura.
     news_cfg: NewsConfig,
     /// Fondo del grupo (#312): solo lectura.
@@ -747,6 +750,15 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             chrono::Utc::now(),
         )
         .await
+    } else if is_chokepoints_route(req.uri().path()) {
+        respond_chokepoints(
+            &state.source.store,
+            &state.chokepoints_cfg,
+            req.method().as_str(),
+            req.uri().path(),
+            chrono::Utc::now(),
+        )
+        .await
     } else {
         liquidity_reply(&state, &req).await
     };
@@ -1127,6 +1139,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         token,
         context_cfg: ContextConfig::from_toml(GATEWAY)?,
         energy_cfg: EnergyConfig::from_toml(GATEWAY, EIA)?,
+        chokepoints_cfg: ChokepointsConfig::from_toml(GATEWAY, CHOKEPOINTS)?,
         news_cfg: NewsConfig::from_toml(GATEWAY)?,
         ibkr_cfg,
         live_hub,
