@@ -8,16 +8,21 @@
  * runner de paper. Sin operaciones, un estado vacío; sin gateway, el aviso del error. Nunca filas
  * de ejemplo. La UI no calcula nada: agrupar por día y mostrar en el orden en que llegan es
  * presentación.
+ *
+ * Notas (#923): arriba del libro, las notas de después de cada ejercicio (`JournalNotes`), con el
+ * candado de la Academia `tool.journal_notes` (lección 3.4).
  */
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 
 import { InstrumentName } from '@/components/ui/instrument-name'
+import { ToolLock } from '@/components/ui/tool-lock'
 import type { ExitReason } from '@/lib/backtest-contracts'
 import { dateUtc, decimal, isNegative, signed } from '@/lib/format'
 import { useJournal, type JournalEntry } from '@/lib/journal-api'
 import { useInstrumentNames, type InstrumentNames } from '@/lib/liquidity-api'
 import { cn } from '@/lib/utils'
 import type { Proposal } from '@/mocks'
+import { JournalNotes } from '@/views/journal-notes'
 
 const TIME = new Intl.DateTimeFormat('es-ES', {
   hour: '2-digit',
@@ -147,6 +152,9 @@ export function JournalView() {
           no promesas.
         </p>
       </header>
+      <ToolLock tool="tool.journal_notes">
+        <JournalNotes />
+      </ToolLock>
       <section aria-label="Diario de operaciones" className="grid gap-8">
         {journal.status === 'loading' ? (
           <Quiet role="status">Pidiendo el diario al motor…</Quiet>

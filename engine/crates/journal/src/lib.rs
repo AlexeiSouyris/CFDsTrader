@@ -10,6 +10,7 @@ pub mod lab;
 pub mod learning;
 pub mod ml_features;
 pub mod ml_label;
+pub mod notes;
 pub mod pg;
 pub mod probability;
 pub mod run;

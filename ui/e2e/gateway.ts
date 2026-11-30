@@ -29,6 +29,7 @@ import ibkrBarsMnq from './fixtures/ibkr-bars-mnq-15m.json' with { type: 'json' 
 import ibkrWatchlist from './fixtures/ibkr-watchlist.json' with { type: 'json' }
 import instruments from './fixtures/instruments.json' with { type: 'json' }
 import journal from './fixtures/journal.json' with { type: 'json' }
+import journalNotes from './fixtures/journal-notes.json' with { type: 'json' }
 import mlExperiments from './fixtures/ml-experiments.json' with { type: 'json' }
 import news from './fixtures/news.json' with { type: 'json' }
 import opsEvents from './fixtures/ops-events.json' with { type: 'json' }
@@ -368,6 +369,12 @@ export const ROUTES: MockRoute[] = [
   },
   { path: '/api/v1/news', schema: 'gateway_news.v1.schema.json', body: () => news },
   { path: '/api/v1/journal', schema: 'gateway_journal.v1.schema.json', body: () => journal },
+  // las notas del Diario (#923): una nota de ejemplo, no de una persona real
+  {
+    path: '/api/v1/journal/notes',
+    schema: 'gateway_journal_notes.v1.schema.json',
+    body: () => journalNotes,
+  },
   // el laboratorio (#778): el catálogo que arma el motor con config/lab.toml y un informe real
   // (US500, EMA 20/50 en 1 h, 2020–2022, exploratorio)
   {

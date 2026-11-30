@@ -48,7 +48,9 @@ use cfds_gateway::ibkr::{IbkrViewConfig, is_ibkr_route, respond_ibkr};
 use cfds_gateway::ibkr_live::{
     HubEvent, LiveHub, LiveReply, is_ibkr_live_route, respond_ibkr_live,
 };
-use cfds_gateway::journal::{is_journal_route, respond_journal};
+use cfds_gateway::journal::{
+    MAX_NOTE_BODY, is_journal_route, is_notes_route, respond_journal, respond_notes,
+};
 use cfds_gateway::lab::{
     LabDeps, LabEventsReply, LabSseClients, PgLabStore, is_lab_route, lab_events_job, respond_lab,
     respond_lab_events,
@@ -242,6 +244,29 @@ async fn academy_reply(state: &State, req: Request<Incoming>) -> Reply {
         &state.lesson_docs,
         &state.academy_routes,
         state.token.as_deref(),
+        HttpIn {
+            method: &method,
+            path: &path,
+            token: token.as_deref(),
+            content_type: content_type.as_deref(),
+            body: &body,
+        },
+        chrono::Utc::now(),
+    )
+    .await
+}
+
+async fn notes_reply(state: &State, req: Request<Incoming>) -> Reply {
+    let query = req.uri().query().map(str::to_owned);
+    let (method, path, token, content_type, body) =
+        match read_request(state, req, MAX_NOTE_BODY).await {
+            Ok(r) => r,
+            Err(reply) => return reply,
+        };
+    respond_notes(
+        &state.walk_forward,
+        state.token.as_deref(),
+        query.as_deref(),
         HttpIn {
             method: &method,
             path: &path,
@@ -550,6 +575,9 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             chrono::Utc::now(),
         )
         .await
+    } else if is_notes_route(req.uri().path()) {
+        // Notas del Diario (#923): GET y POST (con token anti-CSRF).
+        notes_reply(&state, req).await
     } else if is_journal_route(req.uri().path()) {
         // Diario de paper para la vista Diario (#615): solo lectura.
         respond_journal(

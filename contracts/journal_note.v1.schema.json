@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/journal_note.v1.schema.json",
+  "title": "Journal note v1",
+  "description": "Una nota del Diario (herramienta tool.journal_notes, lección 3.4, #923): las tres líneas que se escriben después de un ejercicio (¿seguí el plan?, ¿qué pasó?, ¿qué cambio?), tal como se guardan en journal_notes (solo agregar: una nota guardada no se edita ni se borra). La escribe la persona desde la UI con POST /api/v1/journal/notes (el pedido es $defs/draft) y la lee con GET /api/v1/journal/notes, de la más nueva a la más vieja. Texto libre de la persona: el motor no lo interpreta ni calcula nada con él.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "followed_plan", "what_happened", "what_to_change", "written_at"],
+  "properties": {
+    "id": { "$ref": "#/$defs/id" },
+    "followed_plan": { "$ref": "#/$defs/followed_plan" },
+    "what_happened": { "$ref": "#/$defs/what_happened" },
+    "what_to_change": { "$ref": "#/$defs/what_to_change" },
+    "written_at": {
+      "description": "Hora en que la guardó el motor, en UTC.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "UUID en minúsculas que elige la UI al abrir el formulario: mandar la misma nota dos veces no la duplica (idempotente).",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "followed_plan": {
+      "description": "¿Seguí el plan? yes: sí; partly: en parte; no: no.",
+      "enum": ["yes", "partly", "no"]
+    },
+    "what_happened": {
+      "description": "¿Qué pasó? Sin espacios al principio ni al final, con al menos un carácter y como mucho 1000 (caracteres Unicode). Sin caracteres de control salvo el salto de línea.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "pattern": "^[^\\s](?:[^\\u0000-\\u0009\\u000B-\\u001F\\u007F]*[^\\s])?$"
+    },
+    "what_to_change": {
+      "description": "¿Qué cambio la próxima vez? Puede quedar vacío; si no, mismas reglas que what_happened.",
+      "type": "string",
+      "maxLength": 1000,
+      "pattern": "^(?:[^\\s](?:[^\\u0000-\\u0009\\u000B-\\u001F\\u007F]*[^\\s])?)?$"
+    },
+    "draft": {
+      "description": "El pedido de la UI a POST /api/v1/journal/notes: la nota sin la hora (la pone el motor). Respuestas: 201 con la nota guardada (journal_note.v1); 200 con la misma nota si ese id ya estaba con el mismo contenido; 409 si ese id ya estaba con otro contenido; 422 si no cumple este contrato.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "followed_plan", "what_happened", "what_to_change"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "followed_plan": { "$ref": "#/$defs/followed_plan" },
+        "what_happened": { "$ref": "#/$defs/what_happened" },
+        "what_to_change": { "$ref": "#/$defs/what_to_change" }
+      }
+    }
+  }
+}

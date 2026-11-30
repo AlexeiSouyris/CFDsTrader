@@ -63,6 +63,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`gateway_ibkr_watchlist.v1`](gateway_ibkr_watchlist.v1.schema.json) | Gateway IBKR watchlist v1 | Respuesta de GET /api/v1/ibkr/watchlist del gateway (#551) |
 | [`gateway_instruments.v1`](gateway_instruments.v1.schema.json) | Gateway instruments v1 | Respuesta de GET /api/v1/instruments del gateway (#231) |
 | [`gateway_journal.v1`](gateway_journal.v1.schema.json) | Gateway journal v1 | El diario de paper que devuelve el gateway en GET /api/v1/journal (#615) para la vista Diario de la UI |
+| [`gateway_journal_notes.v1`](gateway_journal_notes.v1.schema.json) | Gateway journal notes v1 | Respuesta de GET /api/v1/journal/notes[?limit=<n>] del gateway (#923) |
 | [`gateway_news.v1`](gateway_news.v1.schema.json) | Gateway news v1 | Respuesta de GET /api/v1/news[?limit=<n>][&before=<UTC>][&feed=<feed>] del gateway (#600) |
 | [`gdelt_article.v1`](gdelt_article.v1.schema.json) | GDELT article v1 | Una nota del GKG 2.1 de GDELT filtrada por los temas de config/gdelt.toml (ADR 0020 §2.1, #876) |
 | [`gdelt_batch.v1`](gdelt_batch.v1.schema.json) | GDELT batch v1 | Un intento de leer un archivo de un lote de 15 minutos de GDELT 2.0 (ADR 0020 §3 y §6, #876), haya salido bien o no |
@@ -71,6 +72,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`ibkr_live_bar.v1`](ibkr_live_bar.v1.schema.json) | IBKR live bar v1 | Cada mensaje (campo data de un evento SSE) de GET /api/v1/ibkr/live?instrument=<id>&timeframe=<tf> del gateway (#558) |
 | [`imbalance.v1`](imbalance.v1.schema.json) | Imbalance v1 | Desequilibrio aproximado desde el precio al cierre de una vela (spec §5.4.1, #231) |
 | [`instrument.v1`](instrument.v1.schema.json) | Instrument v1 | Un instrumento operable o de contexto |
+| [`journal_note.v1`](journal_note.v1.schema.json) | Journal note v1 | Una nota del Diario (herramienta tool.journal_notes, lección 3.4, #923) |
 | [`kill_switch_request.v1`](kill_switch_request.v1.schema.json) | Kill switch request v1 | El pedido manual para activar el kill switch del broker simulado (#869) |
 | [`lab_job_event.v1`](lab_job_event.v1.schema.json) | Lab job event v1 | Un paso de un trabajo del laboratorio de estrategias (docs/design/2026-11-laboratorio.md §5, #710, #774) |
 | [`lab_job_request.v1`](lab_job_request.v1.schema.json) | Lab job request v1 | El pedido de una corrida del laboratorio de estrategias (docs/design/2026-11-laboratorio.md §5, #710, #774) |
@@ -157,6 +159,8 @@ Los escribe el motor (`cfds-journal`, tablas `proposals` y `outcomes` de `infra/
 | `backtest_run_curve.v1` | `backtest_run_curves` | La curva de una corrida (#299): capital al cierre de cada día con el drawdown de ese día (lo calcula el motor; su máximo es `max_drawdown`) y comprar y mantener de cada instrumento con los mismos costos. Una por corrida, de solo agregar. |
 | `backtest_run_detail.v1` | (respuesta del gateway) | `GET /api/v1/backtest_runs/{run_id}` (#299): la corrida (`backtest_run.v1`), su curva (o `null`) y sus operaciones (`proposal.v1` con su `outcome.v1` simulado o `null`). Solo junta contratos existentes. |
 | `gateway_journal.v1` | (respuesta del gateway) | `GET /api/v1/journal[?limit=<n>]` (#615): el diario de paper para la vista Diario: las propuestas con `source = paper` (`proposal.v1`), de la señal más nueva a la más vieja, con su `outcome.v1` simulado o `null`, y el `limit` aplicado. Solo junta contratos existentes; solo lectura. |
+| `journal_note.v1` | `journal_notes` | Notas del Diario (#923, herramienta `tool.journal_notes`): ¿seguí el plan? (`yes`, `partly`, `no`), ¿qué pasó? y ¿qué cambio?, con la hora UTC en que la guardó el motor. Texto libre de la persona; de solo agregar, idempotente por el `id` (UUID) que elige la UI. El pedido de la UI es `$defs/draft`. |
+| `gateway_journal_notes.v1` | (respuesta del gateway) | `GET /api/v1/journal/notes[?limit=<n>]` (#923): las notas (`journal_note.v1`), de la más nueva a la más vieja, y el `limit` aplicado. |
 
 - Las operaciones de una corrida son las filas de `proposals` con el mismo `run_id`: `proposal.v1` no cambia.
 - `metrics.kill_switch_events` y `metrics.kill_switch_reset_business_days` (opcionales, #277): cada activación (`activated`) y cada reactivación del backtest (`reset`), con su hora y el capital, y cuántos días hábiles espera el backtest para reactivar (solo backtest; en vivo no existe).
