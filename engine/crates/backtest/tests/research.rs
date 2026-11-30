@@ -765,3 +765,21 @@ fn the_deflated_sharpe_penalizes_more_trials() {
     assert!(close(d.sharpe0, by_hand, 1e-12));
     assert!(d.sharpe0 > 0.2 && d.sharpe0 < 0.3);
 }
+
+#[test]
+fn edge_filter_matches_lesson_10_2() {
+    // σ_h = 40 puntos sin cita: 0,05 × 40 = 2 < 2 × 2,12 = 4,24 → no entra (lección 10.2).
+    let b = research().alpha_budget;
+    let (ic, gross, threshold, passes) = b.edge_filter(None, dec!(40), dec!(2.12)).unwrap();
+    assert_eq!(
+        (ic, gross, threshold, passes),
+        (dec!(0.05), dec!(2), dec!(4.24), false)
+    );
+    // con un IC citado de 0,088 y σ_h = 25 en US500 (C = 1,10): 2,2 ≥ 2,2 → pasa justo
+    let (_, gross, threshold, passes) = b
+        .edge_filter(Some(dec!(0.088)), dec!(25), dec!(1.10))
+        .unwrap();
+    assert_eq!((gross, threshold, passes), (dec!(2.200), dec!(2.20), true));
+    assert!(b.edge_filter(None, dec!(0), dec!(1)).is_none());
+    assert!(b.edge_filter(Some(dec!(-0.1)), dec!(10), dec!(1)).is_none());
+}

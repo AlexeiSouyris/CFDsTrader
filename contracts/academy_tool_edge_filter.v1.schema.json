@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/academy_tool_edge_filter.v1.schema.json",
+  "title": "Academy tool edge filter v1",
+  "description": "El filtro de borde bruto de la lección 10.2 de la Academia (#925): respuesta de GET /api/v1/academy/tools/edge_filter?sigma=&cost=[&ic=]. E_bruto = IC × σ_h (con el IC por defecto de config/research.toml si no se manda ic) frente a k × C; pasa si E_bruto ≥ k × C. Lo calcula AlphaBudgetConfig::edge_filter. σ_h, C y E_bruto en puntos.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ic", "ic_is_default", "sigma_h", "cost", "edge_cost_factor", "gross_edge", "threshold", "passes"],
+  "properties": {
+    "ic": { "description": "IC usado.", "$ref": "#/$defs/decimal" },
+    "ic_is_default": { "description": "true si no se mandó ic y se usó el de config/research.toml.", "type": "boolean" },
+    "sigma_h": { "$ref": "#/$defs/decimal" },
+    "cost": { "description": "C pedido, en puntos.", "$ref": "#/$defs/decimal" },
+    "edge_cost_factor": { "description": "k.", "$ref": "#/$defs/decimal" },
+    "gross_edge": { "description": "E_bruto = IC × σ_h.", "$ref": "#/$defs/decimal" },
+    "threshold": { "description": "k × C.", "$ref": "#/$defs/decimal" },
+    "passes": { "type": "boolean" }
+  },
+  "$defs": {
+    "decimal": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" }
+  }
+}

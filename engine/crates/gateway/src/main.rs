@@ -36,6 +36,9 @@ use cfds_gateway::academy_replay::{
     PgBars, ReplayDeps, ReplaySessions, is_replay_route, respond_replay,
 };
 use cfds_gateway::academy_tools::{is_academy_tools_route, respond_academy_tools};
+use cfds_gateway::academy_tools_data::{
+    AcademyDataDeps, is_academy_data_route, respond_academy_data,
+};
 use cfds_gateway::context::{ContextConfig, is_context_route, respond_context};
 use cfds_gateway::emotions::{is_emotions_route, respond_emotions};
 use cfds_gateway::energy::{EnergyConfig, is_energy_route, respond_energy};
@@ -105,6 +108,9 @@ const DATA_SPLIT: &str = include_str!("../../../../config/data_split.toml");
 const EIA: &str = include_str!("../../../../config/eia.toml");
 const LAB: &str = include_str!("../../../../config/lab.toml");
 const PROPSIM: &str = include_str!("../../../../config/propsim.toml");
+const RESEARCH: &str = include_str!("../../../../config/research.toml");
+/// El libro del presupuesto global (#925, lección 10.2).
+const REGISTRO: &str = include_str!("../../../../docs/analysis/registro-de-resultados.md");
 
 /// `config/` del repo (sesiones y feriados del calendario se leen de ahí).
 fn config_dir() -> PathBuf {
@@ -153,6 +159,8 @@ struct State {
     /// El texto de cada lección (#798), leído y validado al arrancar.
     lesson_docs: LessonDocs,
     academy_routes: AcademyRoutes,
+    /// Herramientas de las lecciones con datos o config (#925).
+    academy_data: AcademyDataDeps,
     /// Replay de exámenes (#723): sesiones en memoria y su config.
     replay_sessions: ReplaySessions,
     replay_deps: ReplayDeps,
@@ -438,6 +446,16 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
         paper_reply(&state, req).await
     } else if is_replay_route(req.uri().path()) {
         replay_reply(&state, req).await
+    } else if is_academy_data_route(req.uri().path()) {
+        respond_academy_data(
+            &state.source.store,
+            &state.academy_data,
+            req.method().as_str(),
+            req.uri().path(),
+            req.uri().query(),
+            chrono::Utc::now().date_naive(),
+        )
+        .await
     } else if is_academy_tools_route(req.uri().path()) {
         respond_academy_tools(
             &state.lab.risk,
@@ -626,6 +644,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let academy_cfg = AcademyConfig::from_toml(ACADEMY)?;
     let lesson_docs = LessonDocs::load(&academy_cfg, &repo_root())?;
     let academy_routes = AcademyRoutes::from_toml(GATEWAY)?;
+    let academy_data = AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO)?;
     let ui_cfg = UiConfig::from_toml(GATEWAY)?;
     let replay_deps = ReplayDeps::from_config(
         &academy_cfg,
@@ -897,6 +916,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         academy_cfg,
         lesson_docs,
         academy_routes,
+        academy_data,
         replay_sessions: ReplaySessions::default(),
         replay_deps,
         lab,

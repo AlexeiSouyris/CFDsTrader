@@ -20,6 +20,9 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`academy_lesson_doc.v1`](academy_lesson_doc.v1.schema.json) | Academy lesson doc v1 | El texto de una lección de la Academia (docs/design/2026-11-academia.md §2, #798) |
 | [`academy_position_pnl.v1`](academy_position_pnl.v1.schema.json) | Academy position P/L v1 | Respuesta de POST /api/v1/academy/widgets/position_pnl (#925, interactivo de la lección 1.2) |
 | [`academy_progress.v1`](academy_progress.v1.schema.json) | Academy progress v1 | El estado de la Academia de una persona, calculado por el motor leyendo sus eventos (academy_event.v1) contra el catálogo vigente (docs/design/2026-11-academia… |
+| [`academy_tool_alpha_budget.v1`](academy_tool_alpha_budget.v1.schema.json) | Academy tool alpha budget v1 | El presupuesto global de alfa para la plantilla de pre-registro de la lección 10.2 de la Academia (#925) |
+| [`academy_tool_daily_vol.v1`](academy_tool_daily_vol.v1.schema.json) | Academy tool daily volatility v1 | La tabla de volatilidad diaria de la lección 6.3 de la Academia (#925) |
+| [`academy_tool_edge_filter.v1`](academy_tool_edge_filter.v1.schema.json) | Academy tool edge filter v1 | El filtro de borde bruto de la lección 10.2 de la Academia (#925) |
 | [`academy_tool_r.v1`](academy_tool_r.v1.schema.json) | Academy tool R v1 | El conversor puntos ↔ dinero ↔ R de la lección 7.1 de la Academia (#925) |
 | [`academy_tool_streak.v1`](academy_tool_streak.v1.schema.json) | Academy tool streak v1 | El simulador de una mala racha de la lección 7.4 de la Academia (#925) |
 | [`analog_report.v1`](analog_report.v1.schema.json) | Analog report v1 | Análogos históricos de la última ventana de un índice (spec §13, #148, #294) |
@@ -527,6 +530,9 @@ Diseño en `docs/design/2026-11-academia.md` (§4 y §5.5). Todo lo calcula el m
 | `academy_lesson_doc.v1` | `GET /api/v1/academy/lessons/{lesson_id}/doc` (#798) | El texto de la lección en Markdown, tal como está en el repo (`docs/academia/`, el `doc` del catálogo). El motor lo lee al arrancar **solo dentro de esa carpeta** (la ruta sale del catálogo, nunca del pedido; un enlace simbólico que sale de la carpeta se rechaza) y lo valida con el formato de las lecciones. La UI lo muestra sin inyectar HTML. |
 | `academy_tool_r.v1` | `GET /api/v1/academy/tools/r?size=&stop=&points=` (o `&money=`) (#925) | Conversor de la lección 7.1: 1 R, el resultado en puntos, en dinero y en R. Lo calcula `cfds_risk::drill::r_measures` (sin colchón por gaps, como el examen de replay). |
 | `academy_tool_streak.v1` | `GET /api/v1/academy/tools/streak?equity=` (#925) | Mala racha de la lección 7.4: pérdidas de 1 R seguidas con la reducción gradual por caída de `config/risk.toml`, hasta el kill switch. Lo calcula `cfds_risk::drill::losing_streak`. |
+| `academy_tool_daily_vol.v1` | `GET /api/v1/academy/tools/daily_vol?instrument=&days=` (#925) | Tabla de la lección 6.3: los últimos días guardados de `daily_indicator.v1` y `daily_vol_tercile.v1` de un instrumento, sin recalcular. |
+| `academy_tool_alpha_budget.v1` | `GET /api/v1/academy/tools/alpha_budget` (#925) | Lección 10.2: `[alpha_budget]` de `config/research.toml`, el libro del presupuesto global y la apuesta máxima de hoy con lo que dejaría. |
+| `academy_tool_edge_filter.v1` | `GET /api/v1/academy/tools/edge_filter?sigma=&cost=[&ic=]` (#925) | Lección 10.2: filtro de borde bruto `IC × σ_h ≥ k × C`. |
 
 - **Solo agregar:** `academy_events` nunca se edita; cada intento queda guardado. El estado no se guarda aparte: se reconstruye.
 - **Desbloqueo a mano:** `unlock` abre la herramienta aunque no se haya aprobado su lección; `relock` quita ese desbloqueo (vuelve a lo que digan las lecciones: lo aprobado sigue abierto). El último evento que alcanza a una herramienta (el suyo o uno de `*`) decide. Desbloquear no cambia nada del motor, del riesgo ni del paper.

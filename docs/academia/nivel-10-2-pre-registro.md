@@ -79,8 +79,11 @@ Hoy el libro tiene solo la fila de inicio: **ninguna hipótesis gastó todavía*
 
 ## Interactivo
 
-**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: la plantilla de pre-registro (hipótesis, regla, criterios, prohibidos, filtro de borde bruto, W
-antes y después, α_j y N) y el libro del presupuesto global con su única fila de hoy.
+Arriba de este texto, en **Interactivo**, está el libro del presupuesto global tal como lo tiene
+el registro (hoy, solo la fila de inicio), con la W de hoy, la apuesta máxima α_j, lo que paga al
+congelarse y la W que dejaría; el filtro de borde bruto (escribís σ_h, C y, si tenés cita, el IC,
+y el motor dice si pasa), y la plantilla de pre-registro (hipótesis, regla, datos, criterios,
+prohibidos y N) para llenar y copiar como Markdown. La plantilla no guarda ni congela nada.
 
 ## Ejercicio
 

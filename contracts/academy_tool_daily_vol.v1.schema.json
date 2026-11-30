@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/academy_tool_daily_vol.v1.schema.json",
+  "title": "Academy tool daily volatility v1",
+  "description": "La tabla de volatilidad diaria de la lección 6.3 de la Academia (#925): respuesta de GET /api/v1/academy/tools/daily_vol?instrument=&days=. Son los últimos días (hasta days, por defecto 20, máximo 120) de lo que ya guardó el motor en daily_indicators y daily_vol_terciles para ese instrumento, con los parámetros de config/indicators.toml [daily]; el gateway no recalcula nada. Sin datos guardados, las listas vienen vacías.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["instrument_id", "atr_period", "realized_vol_window", "vol_tercile_years", "indicators", "terciles"],
+  "properties": {
+    "instrument_id": { "description": "El instrumento pedido, tal como está guardado (por ejemplo US500 o US500.FUT).", "type": "string", "pattern": "^[A-Z0-9][A-Z0-9._-]{0,31}$" },
+    "atr_period": { "type": "integer", "minimum": 1 },
+    "realized_vol_window": { "type": "integer", "minimum": 2 },
+    "vol_tercile_years": { "type": "integer", "minimum": 1 },
+    "indicators": { "description": "En orden de día.", "type": "array", "maxItems": 120, "items": { "$ref": "daily_indicator.v1.schema.json" } },
+    "terciles": { "description": "En orden de día.", "type": "array", "maxItems": 120, "items": { "$ref": "daily_vol_tercile.v1.schema.json" } }
+  }
+}

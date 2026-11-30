@@ -120,6 +120,24 @@ impl AlphaBudgetConfig {
         }
         Ok(after)
     }
+
+    /// Filtro de borde bruto (puntos 12 a 15 de la regla): `E_bruto = IC × σ_h` (con
+    /// `default_ic` si no hay cita) frente a `k × C`. Devuelve `(IC usado, E_bruto, k × C, pasa)`.
+    /// `None` si `σ_h`, `C` o el IC no son > 0.
+    pub fn edge_filter(
+        &self,
+        ic: Option<Decimal>,
+        sigma_h: Decimal,
+        cost: Decimal,
+    ) -> Option<(Decimal, Decimal, Decimal, bool)> {
+        let ic = ic.unwrap_or(self.default_ic);
+        if ic <= Decimal::ZERO || sigma_h <= Decimal::ZERO || cost <= Decimal::ZERO {
+            return None;
+        }
+        let gross = ic * sigma_h;
+        let threshold = self.edge_cost_factor * cost;
+        Some((ic, gross, threshold, gross >= threshold))
+    }
 }
 
 /// Familia V (exposición manejada por volatilidad), ronda 3 (#493).

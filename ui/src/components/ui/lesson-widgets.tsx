@@ -17,10 +17,18 @@ export const LESSON_WIDGETS: Readonly<Record<string, Widget>> = {
   '1.2': lazy(() =>
     import('@/components/ui/widget-long-short').then((m) => ({ default: m.LongShortWidget })),
   ),
+  '6.3': lazy(() =>
+    import('@/components/academy-widgets/daily-vol').then((m) => ({ default: m.DailyVolTable })),
+  ),
   '7.1': lazy(() =>
     import('@/components/academy-widgets/r-converter').then((m) => ({ default: m.RConverter })),
   ),
   '7.4': lazy(() =>
     import('@/components/academy-widgets/losing-streak').then((m) => ({ default: m.LosingStreak })),
+  ),
+  '10.2': lazy(() =>
+    import('@/components/academy-widgets/pre-registration').then((m) => ({
+      default: m.PreRegistration,
+    })),
   ),
 }

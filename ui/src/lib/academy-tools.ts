@@ -5,6 +5,9 @@
  * |---|---|---|
  * | `GET /api/v1/academy/tools/r?size=&stop=&points=` (o `&money=`) | `academy_tool_r.v1` | 7.1 |
  * | `GET /api/v1/academy/tools/streak?equity=` | `academy_tool_streak.v1` | 7.4 |
+ * | `GET /api/v1/academy/tools/daily_vol?instrument=&days=` | `academy_tool_daily_vol.v1` | 6.3 |
+ * | `GET /api/v1/academy/tools/alpha_budget` | `academy_tool_alpha_budget.v1` | 10.2 |
+ * | `GET /api/v1/academy/tools/edge_filter?sigma=&cost=[&ic=]` | `academy_tool_edge_filter.v1` | 10.2 |
  *
  * La UI no hace cuentas (CLAUDE.md §1): manda los números como texto decimal y muestra lo que
  * vuelve. Decimales siempre como texto.
@@ -55,3 +58,89 @@ export const fetchRMeasures = (
 
 export const fetchStreak = (equity: string, signal?: AbortSignal) =>
   request<Streak>(`${BASE}/streak?${q({ equity })}`, { signal })
+
+/** `daily_indicator.v1`: lo guardado por el motor (volatilidad en fracción, ATR en puntos). */
+export type DailyIndicator = {
+  instrument_id: string
+  day: string
+  published_at: string
+  atr_period: number
+  atr: string | null
+  realized_vol_window: number
+  realized_vol: string | null
+}
+
+/** `daily_vol_tercile.v1`. */
+export type DailyVolTercile = {
+  instrument_id: string
+  day: string
+  published_at: string
+  realized_vol_window: number
+  history_years: number
+  tercile: 'low' | 'mid' | 'high' | null
+}
+
+/** `academy_tool_daily_vol.v1`. */
+export type DailyVol = {
+  instrument_id: string
+  atr_period: number
+  realized_vol_window: number
+  vol_tercile_years: number
+  indicators: DailyIndicator[]
+  terciles: DailyVolTercile[]
+}
+
+/** `academy_tool_alpha_budget.v1#/properties/ledger/items`. */
+export type LedgerRow = {
+  date: string
+  hypothesis: string
+  reference: string
+  bet: string
+  cost: string
+  payout: string
+  wealth_before: string
+  wealth_after: string
+}
+
+/** `academy_tool_alpha_budget.v1` (fracciones, no %). */
+export type AlphaBudget = {
+  alpha: string
+  initial_wealth: string
+  start: string
+  max_bet: string
+  payout: string
+  edge_cost_factor: string
+  default_ic: string
+  wealth: string
+  next_bet: string
+  next_cost: string
+  wealth_after_next: string
+  ledger: LedgerRow[]
+}
+
+/** `academy_tool_edge_filter.v1`. */
+export type EdgeFilter = {
+  ic: string
+  ic_is_default: boolean
+  sigma_h: string
+  cost: string
+  edge_cost_factor: string
+  gross_edge: string
+  threshold: string
+  passes: boolean
+}
+
+export const fetchDailyVol = (instrument: string, days: number, signal?: AbortSignal) =>
+  request<DailyVol>(`${BASE}/daily_vol?${q({ instrument, days: String(days) })}`, { signal })
+
+export const fetchAlphaBudget = (signal?: AbortSignal) =>
+  request<AlphaBudget>(`${BASE}/alpha_budget`, { signal })
+
+export const fetchEdgeFilter = (
+  p: { sigma: string; cost: string; ic?: string },
+  signal?: AbortSignal,
+) =>
+  request<EdgeFilter>(
+    `${BASE}/edge_filter?${q(p.ic ? { sigma: p.sigma, cost: p.cost, ic: p.ic } : { sigma: p.sigma, cost: p.cost })}`,
+    { signal },
+  )
