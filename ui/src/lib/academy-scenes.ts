@@ -892,7 +892,7 @@ const ABSORCION_SCENES: Scene[] = [
 // ---------------------------------------------------------------------------------------------
 // 11.2 Perfil de volumen (#891): casilleros de 4 puntos con volúmenes de ejemplo (10.000 contratos
 // en total). El área de valor sale a mano con la regla de la lección (empezar en el POC y sumar el
-// vecino con más volumen hasta el 70 %); el cálculo real lo hace el motor en research::program4_c.
+// vecino con más volumen hasta el 70 %); el cálculo real lo hace el motor en cfds_liquidity::profile.
 
 const SESION: SceneCandle[] = [
   { o: 20010, h: 20018, l: 20002, c: 20016 },
@@ -1042,6 +1042,116 @@ const PERFIL_SCENES: Scene[] = [
   },
 ]
 
+// ---------------------------------------------------------------------------------------------
+// 11.6 Delta estimado y divergencia (#967): velas y volúmenes de ejemplo. El delta estimado es el
+// del motor (cfds_liquidity::session_flow: V × (2C − H − L) ÷ (H − L)), puesto a mano en cada
+// paso con los números del texto; la divergencia usa pivotes confirmados con N = 3.
+
+const DELTA_VELA: SceneCandle[] = [
+  { o: 6008, h: 6010, l: 6000, c: 6002.5, v: 1000 },
+  { o: 6008, h: 6010, l: 6000, c: 6002.5, v: 1000 },
+]
+
+const DIVERGENCIA: SceneCandle[] = [
+  { o: 1792, h: 1802, l: 1792, c: 1802, v: 2000 },
+  { o: 1802, h: 1804, l: 1801, c: 1803, v: 1000 },
+  { o: 1803, h: 1806, l: 1802, c: 1805, v: 1000 },
+  { o: 1805, h: 1810, l: 1804, c: 1809, v: 1500 },
+  { o: 1809, h: 1809, l: 1803, c: 1803, v: 1000 },
+  { o: 1803, h: 1804, l: 1800, c: 1800, v: 1500 },
+  { o: 1800, h: 1805, l: 1799, c: 1804, v: 400 },
+  { o: 1804, h: 1812, l: 1803, c: 1803, v: 2000 },
+  { o: 1803, h: 1804, l: 1798, c: 1798, v: 800 },
+  { o: 1798, h: 1800, l: 1795, c: 1796, v: 800 },
+  { o: 1796, h: 1799, l: 1794, c: 1795, v: 800 },
+]
+
+const DELTA_SCENES: Scene[] = [
+  {
+    id: 'estimado',
+    title: 'Estimar el delta de una vela',
+    candles: DELTA_VELA,
+    steps: [
+      {
+        show: 1,
+        caption:
+          'Una vela de futuros: máximo 6.010, mínimo 6.000, cierre 6.002,5 y 1.000 contratos. No sabemos quién agredió en cada operación.',
+        marks: [{ kind: 'tag', bar: 1, at: 'high', text: 'V 1.000', tone: 'info' }],
+      },
+      {
+        show: 1,
+        caption:
+          'El motor reparte el volumen según dónde cerró: 1.000 × (2 × 6.002,5 − 6.010 − 6.000) ÷ 10 = −500. Cerró en el cuarto de abajo: «más vendedor».',
+        marks: [
+          { kind: 'hline', price: 6002.5, from: 1, to: 1, text: 'cierre', tone: 'candidate' },
+          { kind: 'tag', bar: 1, at: 'low', text: 'δ est. −500', tone: 'candidate' },
+        ],
+      },
+      {
+        show: 2,
+        caption:
+          'Otra vela con la misma apertura, máximo, mínimo, cierre y volumen da el mismo −500. Pero en una pudieron dominar los vendedores agresores y en la otra los compradores: con velas no se distingue.',
+        marks: [
+          { kind: 'tag', bar: 1, at: 'low', text: 'δ est. −500', tone: 'candidate' },
+          { kind: 'tag', bar: 2, at: 'low', text: 'δ est. −500', tone: 'candidate' },
+          { kind: 'tag', bar: 2, at: 'high', text: '¿real?', tone: 'cancelled' },
+        ],
+      },
+      {
+        show: 2,
+        caption:
+          'El estimado va de −1.000 a +1.000 y el real también: en el peor caso se equivoca en 2.000 contratos. Por eso se rotula «estimado» y no es delta.',
+        marks: [{ kind: 'brace', from: 1, to: 2, text: 'mismo OHLCV', tone: 'info' }],
+      },
+    ],
+  },
+  {
+    id: 'divergencia',
+    title: 'Divergencia bajista, con pivotes confirmados',
+    candles: DIVERGENCIA,
+    steps: [
+      {
+        show: 7,
+        caption:
+          'El precio sube. La vela 4 hace un máximo de 1.810 y tiene 3 velas más bajas a cada lado: es un pivote alto, confirmado al cierre de la vela 7. Acumulado del delta estimado en la vela 4 (desde la primera vela): +3.833.',
+        marks: [
+          { kind: 'ring', bar: 4, tone: 'confirmed' },
+          { kind: 'tag', bar: 4, at: 'high', text: 'acum. +3.833', tone: 'confirmed' },
+          { kind: 'cursor', bar: 7, text: 'confirma' },
+        ],
+      },
+      {
+        show: 8,
+        caption:
+          'La vela 8 llega a 1.812, más arriba que 1.810. Pero todavía no es un pivote: faltan 3 velas para saberlo. Marcar la divergencia acá sería mirar el futuro.',
+        marks: [
+          { kind: 'ring', bar: 4, tone: 'confirmed' },
+          { kind: 'ring', bar: 8, tone: 'candidate' },
+          { kind: 'tag', bar: 8, at: 'high', text: '¿pivote?', tone: 'candidate' },
+          { kind: 'cursor', bar: 8 },
+        ],
+      },
+      {
+        show: 11,
+        caption:
+          'Cierran 3 velas más bajas: el pivote de la vela 8 se confirma en la 11. Máximo más alto (1.812 > 1.810) con el acumulado más bajo (−400 < +3.833): divergencia bajista, marcada en la vela 11.',
+        marks: [
+          { kind: 'segment', a: [4, 1810], b: [8, 1812], text: 'precio ↑', tone: 'info' },
+          { kind: 'tag', bar: 4, at: 'high', text: 'acum. +3.833', tone: 'confirmed' },
+          { kind: 'tag', bar: 8, at: 'high', text: 'acum. −400', tone: 'confirmed' },
+          { kind: 'cursor', bar: 11, text: 'divergencia' },
+        ],
+      },
+      {
+        show: 11,
+        caption:
+          'Acá el precio después bajó, pero eso es este ejemplo. La divergencia describe lo que pasó; no está probada como señal en esta app.',
+        marks: [{ kind: 'cursor', bar: 11, text: 'divergencia' }],
+      },
+    ],
+  },
+]
+
 /** Las animaciones de cada lección, por id de lección. Una lección sin entrada no muestra nada. */
 export const LESSON_SCENES: Readonly<Record<string, readonly Scene[]>> = {
   '3.1': VELAS_SCENES,
@@ -1052,4 +1162,5 @@ export const LESSON_SCENES: Readonly<Record<string, readonly Scene[]>> = {
   '5.2': SWEEP_SCENES,
   '11.2': PERFIL_SCENES,
   '11.4': ABSORCION_SCENES,
+  '11.6': DELTA_SCENES,
 }
