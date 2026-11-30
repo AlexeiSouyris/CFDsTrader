@@ -1,15 +1,19 @@
 /**
- * Buques de energía y pasos estrechos en el globo (#903). Hoy no hay datos en vivo: las fuentes
- * (IMF PortWatch, eventos de GDELT y AIS) son la propuesta del ADR 0022 y esperan la aprobación del
- * dueño. Hasta entonces:
- * - las rutas son de EJEMPLO, marcadas como tales (no son viajes reales);
- * - los pasos estrechos están en su lugar (es geografía), pero sin cifras: la tabla dice "sin datos".
- * Cuando el motor sirva esos datos, este panel los mostrará tal cual; la UI no calcula nada.
+ * Buques de energía y pasos estrechos en el globo (#903, #999).
+ * - Los pasos estrechos muestran datos reales del motor (`GET /api/v1/chokepoints`,
+ *   `gateway_chokepoints.v1`, ADR 0022): buques tanque por día de IMF PortWatch y eventos de
+ *   conflicto de GDELT en los países ribereños. Sin datos, la tabla dice "sin datos".
+ * - Las rutas siguen siendo de EJEMPLO, marcadas como tales: no hay viajes reales (el AIS en vivo
+ *   es la fase 2 y está apagado).
+ * La UI no calcula nada: muestra el último día que manda el motor, tal cual.
  */
 import { useState } from 'react'
 
 import { ExampleNotice } from '@/components/ui/data-honesty'
 import { RouteGlobe, type Place } from '@/components/ui/route-globe'
+import { useChokepoints } from '@/lib/chokepoints-api'
+import type { ChokepointData, GatewayChokepoints } from '@/lib/chokepoints-contracts'
+import { dateTimeUtc, dateUtc, decimal } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 type Hub = { id: string; label: string; cargo: string; hub: Place; places: readonly Place[] }
@@ -48,11 +52,11 @@ const HUBS: readonly Hub[] = [
 
 const NO_DATA = 'paso estrecho de energía, sin datos todavía'
 
-/** Pasos estrechos de energía (ADR 0022 §2). Ubicación aproximada, solo para marcarlos. */
-const CHOKEPOINTS: readonly Place[] = [
+/** Dónde están los pasos (geografía, no datos), para el globo cuando el gateway no responde. */
+const FALLBACK: readonly Place[] = [
   { name: 'Estrecho de Ormuz', lon: 56.4, lat: 26.6, note: NO_DATA },
   { name: 'Bab el-Mandeb', lon: 43.4, lat: 12.6, note: NO_DATA },
-  { name: 'Canal de Suez y oleoducto SUMED', lon: 32.4, lat: 30.4, note: NO_DATA },
+  { name: 'Canal de Suez', lon: 32.4, lat: 30.4, note: NO_DATA },
   { name: 'Estrecho de Malaca', lon: 101.4, lat: 2.6, note: NO_DATA },
   { name: 'Canal de Panamá', lon: -79.7, lat: 9.1, note: NO_DATA },
   { name: 'Bósforo', lon: 29.05, lat: 41.1, note: NO_DATA },
@@ -60,9 +64,88 @@ const CHOKEPOINTS: readonly Place[] = [
   { name: 'Estrecho de Dover', lon: 1.45, lat: 51.0, note: NO_DATA },
 ]
 
+const int = (n: number) => decimal(String(n))
+const day = (d: string) => dateUtc(`${d}T00:00:00Z`)
+
+/** El último día que mandó el motor (vienen del más viejo al más nuevo). */
+const lastDay = (c: ChokepointData) => (c.days.length > 0 ? c.days[c.days.length - 1] : null)
+
+function hotspot(c: ChokepointData): Place {
+  const d = lastDay(c)
+  return {
+    name: c.name,
+    lon: c.lon,
+    lat: c.lat,
+    note: d ? `${int(d.n_tanker)} buques tanque el ${day(d.date)} (IMF PortWatch)` : NO_DATA,
+  }
+}
+
+function Status({ remote }: { remote: ReturnType<typeof useChokepoints> }) {
+  const text =
+    remote.status === 'loading'
+      ? 'Pidiendo los pasos estrechos al gateway…'
+      : remote.status !== 'ok'
+        ? 'Sin conexión con el gateway: los pasos estrechos están en su lugar, sin cifras.'
+        : remote.data.chokepoints.some((c) => c.days.length > 0 || c.conflict)
+          ? null
+          : 'El gateway todavía no tiene datos de los pasos estrechos guardados.'
+  return text ? (
+    <p role="status" className="text-[12.5px] text-muted-foreground">
+      {text}
+    </p>
+  ) : null
+}
+
+function Rows({ data }: { data: GatewayChokepoints | null }) {
+  if (data === null) {
+    return FALLBACK.map((c) => (
+      <tr key={c.name} data-chokepoint={c.name}>
+        <th scope="row" className="py-1.5 pr-2 text-left font-semibold">
+          {c.name}
+        </th>
+        <td className="py-1.5 pr-2 text-right text-muted-foreground">sin datos</td>
+        <td className="py-1.5 text-right text-muted-foreground">sin datos</td>
+      </tr>
+    ))
+  }
+  return data.chokepoints.map((c) => {
+    const d = lastDay(c)
+    return (
+      <tr key={c.chokepoint_id} data-chokepoint={c.name}>
+        <th scope="row" className="py-1.5 pr-2 text-left font-semibold">
+          {c.name}
+        </th>
+        {d ? (
+          <td className="py-1.5 pr-2 text-right" data-has-data>
+            {int(d.n_tanker)}
+            <span className="block text-[11px] text-muted-foreground">
+              el {day(d.date)} · leído el {dateTimeUtc(d.available_at)}
+            </span>
+          </td>
+        ) : (
+          <td className="py-1.5 pr-2 text-right text-muted-foreground">sin datos</td>
+        )}
+        {c.conflict ? (
+          <td className="py-1.5 text-right" data-has-data>
+            {int(c.conflict.n_events)}
+            <span className="block text-[11px] text-muted-foreground">
+              {c.conflict.window_days} días al {dateTimeUtc(c.conflict.computed_at)}
+            </span>
+          </td>
+        ) : (
+          <td className="py-1.5 text-right text-muted-foreground">sin datos</td>
+        )}
+      </tr>
+    )
+  })
+}
+
 export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
   const [id, setId] = useState(HUBS[0].id)
   const hub = HUBS.find((h) => h.id === id) ?? HUBS[0]
+  const remote = useChokepoints()
+  const data = remote.status === 'ok' ? remote.data : null
+  const hotspots = data ? data.chokepoints.map(hotspot) : FALLBACK
   return (
     <section aria-labelledby="energy-routes-title" className="grid gap-3" data-energy-routes>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -96,18 +179,19 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
         </div>
       </div>
       <ExampleNotice>
-        Ejemplo, no son datos reales: las rutas son inventadas para mostrar el globo. Los pasos
-        estrechos están en su lugar, pero sin cifras. Las fuentes (IMF PortWatch, GDELT y AIS, ADR
-        0022) esperan la aprobación del dueño.
+        Las rutas son de ejemplo, inventadas para mostrar el globo: no son viajes reales. Los buques
+        en vivo (AIS) todavía no están conectados. Las cifras de los pasos estrechos, en cambio, son
+        datos reales del motor.
       </ExampleNotice>
+      <Status remote={remote} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         <div className="mx-auto w-full max-w-[26rem]">
           <RouteGlobe
             hub={hub.hub}
             places={hub.places}
-            hotspots={CHOKEPOINTS}
+            hotspots={hotspots}
             motion={motion}
-            label={`Globo de ejemplo con rutas desde ${hub.hub.name} y los pasos estrechos de energía, no son datos reales`}
+            label={`Globo con rutas de ejemplo desde ${hub.hub.name}, que no son viajes reales, y los pasos estrechos de energía`}
           />
           <p className="mt-1 flex flex-wrap justify-center gap-x-3 text-[11px] text-muted-foreground">
             <span>
@@ -143,30 +227,23 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
                   <span className="block font-normal">IMF PortWatch, semanal</span>
                 </th>
                 <th scope="col" className="py-1 text-right font-semibold">
-                  Eventos de conflicto cerca
-                  <span className="block font-normal">GDELT, 7 días</span>
+                  Eventos de conflicto en países ribereños
+                  <span className="block font-normal">GDELT</span>
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {CHOKEPOINTS.map((c) => (
-                <tr key={c.name} data-chokepoint={c.name}>
-                  <th scope="row" className="py-1.5 pr-2 text-left font-semibold">
-                    {c.name}
-                  </th>
-                  <td className="py-1.5 pr-2 text-right text-muted-foreground">sin datos</td>
-                  <td className="py-1.5 text-right text-muted-foreground">sin datos</td>
-                </tr>
-              ))}
+              <Rows data={data} />
             </tbody>
           </table>
         </div>
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Cuando lleguen datos reales: PortWatch se publica los martes con una semana de atraso y se
-        revisa; el AIS no distingue crudo, GNL ni GLP (solo «buque tanque»), tiene huecos en mar
-        abierto y no ve buques con el AIS apagado. Son contexto con incertidumbre, no una señal de
-        compra o venta.
+        PortWatch se publica los martes con una semana de atraso y se revisa; cuenta buques tanque
+        sin distinguir crudo, GNL ni GLP. GDELT no guarda coordenadas: un evento cuenta si pasó en
+        un país ribereño del paso, aunque sea lejos del agua. Son contexto con incertidumbre, no una
+        señal de compra o venta.
+        {data ? ` Fuentes: ${data.sources.transits}; ${data.sources.conflict}.` : null}
       </p>
     </section>
   )
