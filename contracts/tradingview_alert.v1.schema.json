@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/tradingview_alert.v1.schema.json",
+  "title": "TradingView alert v1",
+  "description": "Una alerta de TradingView recibida por el webhook del gateway y guardada en tradingview_alerts (#944). SOLO INFORMATIVA: nada del motor la lee para decidir ni para enviar órdenes. GET /api/v1/tradingview/alerts devuelve un array de estas, la más nueva primero.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["seq", "received_at", "ticker", "exchange", "interval", "price", "alert_time", "message"],
+  "properties": {
+    "seq": { "type": "integer", "minimum": 1 },
+    "received_at": {
+      "description": "Cuándo la recibió el gateway, en UTC.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "ticker": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9._:!/-]{1,64}$" },
+    "exchange": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9._-]{1,32}$" },
+    "interval": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9]{1,8}$" },
+    "price": {
+      "description": "Precio que mandó TradingView, como decimal en texto. Solo se muestra.",
+      "type": ["string", "null"],
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+    },
+    "alert_time": {
+      "description": "La hora que mandó TradingView ({{timenow}}), en UTC; null si no la mandó.",
+      "type": ["string", "null"],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "message": { "type": "string", "minLength": 1, "maxLength": 1000 }
+  }
+}

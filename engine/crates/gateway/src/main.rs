@@ -66,6 +66,9 @@ use cfds_gateway::paper_runner::RunnerDeps;
 use cfds_gateway::status::{
     Feed, FeedWriter, StatusConfig, StatusDeps, is_status_route, respond_status,
 };
+use cfds_gateway::tradingview::{
+    RateLimiter, Secret, TradingViewConfig, TvIn, is_tradingview_route, respond_tradingview,
+};
 use cfds_gateway::ui::{
     HOST_REJECTED, RequestMeta, UiConfig, UiFiles, UiSession, host_rejected, is_ui_path,
     request_token, respond_ui,
@@ -182,6 +185,35 @@ struct State {
     /// `[ui]` de la config, para la lista de hosts permitidos (#883). Se usa siempre, se sirva o
     /// no la UI.
     hosts: UiConfig,
+    /// Webhook de alertas de TradingView (#944): solo informativas, nunca tocan órdenes.
+    tv_cfg: TradingViewConfig,
+    /// El secreto de `[tradingview] secret_env`, o por qué el webhook está apagado.
+    tv_secret: Result<Secret, &'static str>,
+    tv_limiter: RateLimiter,
+}
+
+async fn tradingview_reply(state: &State, req: Request<Incoming>) -> Reply {
+    let query = req.uri().query().map(str::to_owned);
+    let (method, path, _token, content_type, body) =
+        match read_request(state, req, state.tv_cfg.max_body_bytes).await {
+            Ok(r) => r,
+            Err(reply) => return reply,
+        };
+    respond_tradingview(
+        &state.source.store,
+        &state.tv_cfg,
+        state.tv_secret.as_ref().map_err(|e| *e),
+        &state.tv_limiter,
+        TvIn {
+            method: &method,
+            path: &path,
+            query: query.as_deref(),
+            content_type: content_type.as_deref(),
+            body: &body,
+        },
+        chrono::Utc::now(),
+    )
+    .await
 }
 
 /// La UI servida por el gateway y su sesión (#878).
@@ -536,6 +568,8 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             chrono::Utc::now(),
         )
         .await
+    } else if is_tradingview_route(req.uri().path()) {
+        tradingview_reply(&state, req).await
     } else if is_paper_route(req.uri().path()) {
         paper_reply(&state, req).await
     } else if is_replay_route(req.uri().path()) {
@@ -768,6 +802,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(t) = &token {
         log.register_secret(t);
     }
+    // Webhook de TradingView (#944): el secreto nunca va al log; sin él, apagado.
+    let tv_cfg = TradingViewConfig::from_toml(GATEWAY)?;
+    let tv_secret = tv_cfg.secret(std::env::var(&tv_cfg.secret_env).ok());
+    if let Ok(v) = std::env::var(&tv_cfg.secret_env) {
+        log.register_secret(&v);
+    }
+    if let Err(why) = &tv_secret {
+        eprintln!("gateway: {why} ({})", tv_cfg.secret_env);
+    }
+    let tv_limiter = RateLimiter::new(tv_cfg.rate_per_minute);
     let telegram = TelegramSink::from_env(
         &alert_cfg,
         ReqwestPost::new(alert_cfg.telegram_timeout)?,
@@ -975,6 +1019,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         None
     };
     let state = Arc::new(State {
+        tv_cfg,
+        tv_secret,
+        tv_limiter,
         feed,
         ops_events_limit: status_cfg.events_limit,
         ops_group_scan: status_cfg.group_scan,

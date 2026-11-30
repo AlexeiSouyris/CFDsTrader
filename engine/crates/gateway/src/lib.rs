@@ -52,6 +52,7 @@ pub mod paper_runner;
 pub mod pine;
 pub mod series_cache;
 pub mod status;
+pub mod tradingview;
 pub mod ui;
 pub mod walk_forward;
 
@@ -218,6 +219,9 @@ struct RawConfig {
     #[allow(dead_code)]
     ui: toml::Table,
     pine: pine::RawPine,
+    /// `[tradingview]`: lo lee [`tradingview::TradingViewConfig`] (#944).
+    #[allow(dead_code)]
+    tradingview: toml::Table,
 }
 
 #[derive(Deserialize)]

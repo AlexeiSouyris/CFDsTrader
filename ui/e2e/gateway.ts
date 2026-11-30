@@ -375,6 +375,24 @@ export const ROUTES: MockRoute[] = [
     schema: 'gateway_journal_notes.v1.schema.json',
     body: () => journalNotes,
   },
+  // alertas de TradingView (#944): una de ejemplo, solo informativa
+  {
+    path: '/api/v1/tradingview/alerts',
+    schema: 'tradingview_alert.v1.schema.json',
+    array: true,
+    body: () => [
+      {
+        seq: 1,
+        received_at: NOW,
+        ticker: 'US100',
+        exchange: 'CAPITALCOM',
+        interval: '15',
+        price: '21000.25',
+        alert_time: NOW,
+        message: 'Alerta de ejemplo de TradingView',
+      },
+    ],
+  },
   // el laboratorio (#778): el catálogo que arma el motor con config/lab.toml y un informe real
   // (US500, EMA 20/50 en 1 h, 2020–2022, exploratorio)
   {

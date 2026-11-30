@@ -48,6 +48,7 @@ import { useToolLock } from '@/lib/academy-locks'
 import { SessionOrders, type SentOrder } from '@/components/ui/session-orders'
 import { TerminalEnergy } from '@/components/ui/terminal-energy'
 import { TerminalNews } from '@/components/ui/terminal-news'
+import { TradingViewAlerts } from '@/components/ui/tradingview-alerts'
 import {
   AccountStrip,
   KillSwitchBanner,
@@ -352,6 +353,7 @@ const TABS = [
   'Historial',
   'Actividad',
   'Noticias',
+  'Alertas TV',
   'Energía',
   'Propuestas',
 ] as const
@@ -627,6 +629,7 @@ export function TerminalView({ member }: { member: Member }) {
     Historial: 'Historial',
     Actividad: 'Actividad',
     Noticias: 'Noticias',
+    'Alertas TV': 'Alertas TV',
     Energía: 'Energía',
     Propuestas: 'Propuestas',
   }
@@ -636,6 +639,7 @@ export function TerminalView({ member }: { member: Member }) {
     Historial: 'sin ruta en el gateway',
     Actividad: 'eventos del broker y alertas',
     Noticias: 'del gateway, con su hora de publicación real',
+    'Alertas TV': 'webhook de TradingView: solo informativas, nunca órdenes',
     Energía: 'EIA, semanal: contexto, no señal',
     Propuestas: 'de ejemplo: el motor todavía no las publica acá',
   }
@@ -875,6 +879,7 @@ export function TerminalView({ member }: { member: Member }) {
               <TerminalNews />
             </ToolLock>
           )}
+          {tab === 'Alertas TV' && <TradingViewAlerts />}
           {tab === 'Energía' && (
             <ToolLock tool="tool.terminal_news">
               <TerminalEnergy />

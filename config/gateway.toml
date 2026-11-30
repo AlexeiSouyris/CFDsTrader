@@ -81,6 +81,24 @@ max_lines = 80
 # Señales + pivotes confirmados (1 a 499; una etiqueta más queda para la fecha de la foto).
 max_labels = 200
 
+# Alertas de TradingView por webhook (#944): POST /api/v1/tradingview/webhook guarda la alerta
+# (solo agregar, tradingview_alert.v1) y la Terminal y el Diario la muestran. SOLO INFORMATIVAS:
+# nunca disparan ni influyen órdenes. El gateway sigue escuchando solo en [server] bind: cómo
+# exponer esta ruta a internet lo decide el dueño (docs/guides/tradingview-alertas.md).
+[tradingview]
+# Variable de entorno (.env) con el secreto compartido que TradingView manda en el campo `secret`
+# del JSON. Sin la variable, o más corta que min_secret_chars, el webhook queda apagado (503).
+secret_env = "CFDS_TV_WEBHOOK_SECRET"
+min_secret_chars = 32
+# Tope del cuerpo (un mensaje de alerta normal ocupa menos de 1 KB).
+max_body_bytes = 4096
+# Pedidos al webhook en el último minuto, para todos (también los que no saben el secreto).
+rate_per_minute = 30
+# Alertas que devuelve GET /api/v1/tradingview/alerts como mucho.
+list_limit = 100
+# Caracteres del mensaje (1 a 1000).
+max_message_chars = 500
+
 # Broker simulado (fase 7, #278): rutas /api/v1/paper/* y /api/v1/backtest_runs. Solo paper.
 [paper]
 # Variable de entorno con el token local que exigen los POST (cabecera x-cfds-token). Sin la
