@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/absorption.v1.schema.json",
+  "title": "Absorption v1",
+  "description": "Absorción aproximada desde velas (#916, lección 11.4 de la Academia): velas cerradas de 15 m con volumen relativo alto (V ÷ mediana de las N anteriores ≥ X), poco rango (H − L ≤ Y × ATR) y un toque a un nivel que ya existía al empezar la vela (mapa de liquidez, niveles de sesión o soportes y resistencias de pivotes confirmados), más el giro de las K velas siguientes como contexto. La calcula el motor (cfds_liquidity::absorption) con [absorption] de config/liquidity.toml; la UI solo la dibuja. EDUCATIVA Y PROVISORIA: los umbrales no están aprobados por el dueño ni probados como ventaja; no es una señal de operar. Solo con volumen real (futuros de Databento o IBKR): con el CFD de IG, volume = false y sin eventos («sin datos»). Lo de una vela se decide con lo conocido a su cierre y no cambia con velas nuevas; el giro se conoce recién al cierre de la vela que lo resuelve (resolved_at). Precios y cocientes como texto decimal; instantes en UTC con Z.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["instrument_id", "source", "timeframe", "as_of", "volume", "provisional", "params", "events"],
+  "properties": {
+    "instrument_id": { "type": "string", "pattern": "^[A-Z0-9][A-Z0-9._-]{0,31}$" },
+    "source": { "description": "De dónde salen las velas: futures (Databento), ibkr (futuros micro de IBKR) o ig (CFD, sin volumen).", "enum": ["futures", "ibkr", "ig"] },
+    "timeframe": { "const": "15m" },
+    "as_of": { "description": "Cierre de la última vela (UTC); null si no hay velas.", "oneOf": [{ "$ref": "#/$defs/utc" }, { "type": "null" }] },
+    "volume": { "description": "La fuente trae volumen real. false = «sin datos» (CFD de IG o sin velas con volumen): no hay eventos.", "type": "boolean" },
+    "provisional": { "description": "Siempre true: valores educativos a aprobar por el dueño, sin probar como ventaja.", "const": true },
+    "params": {
+      "description": "Los valores de [absorption] de config/liquidity.toml con los que se calculó.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["median_bars", "min_relative_volume", "max_range_atr", "atr_period", "touch_tolerance_atr", "confirm_bars"],
+      "properties": {
+        "median_bars": { "type": "integer", "minimum": 1 },
+        "min_relative_volume": { "$ref": "#/$defs/decimal" },
+        "max_range_atr": { "$ref": "#/$defs/decimal" },
+        "atr_period": { "type": "integer", "minimum": 1 },
+        "touch_tolerance_atr": { "$ref": "#/$defs/decimal" },
+        "confirm_bars": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "events": {
+      "description": "Las absorciones de las velas que se muestran, en orden de vela y lado.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/event" }
+    }
+  },
+  "$defs": {
+    "decimal": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+    "utc": { "type": "string", "format": "date-time", "pattern": "Z$" },
+    "level": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "kind", "price"],
+      "properties": {
+        "origin": { "description": "liquidity (mapa de liquidez, liquidity_level.v1), session (niveles de sesión de la lección 11.5) o pivot (soporte o resistencia de pivotes confirmados).", "enum": ["liquidity", "session", "pivot"] },
+        "kind": { "description": "El tipo dentro de su origen: pdh, session_high_ny, or_low, pd_poc, support, …", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "price": { "$ref": "#/$defs/decimal" }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "side", "relative_volume", "range_atr", "high", "low", "close", "levels", "confirmation", "resolved_at"],
+      "properties": {
+        "start": { "description": "Inicio de la vela (UTC).", "$ref": "#/$defs/utc" },
+        "side": { "description": "support: el nivel quedó en la mecha de abajo (se absorbieron ventas); resistance: en la de arriba.", "enum": ["support", "resistance"] },
+        "relative_volume": { "description": "V ÷ mediana de las N velas anteriores, a 2 decimales.", "$ref": "#/$defs/decimal" },
+        "range_atr": { "description": "(H − L) ÷ ATR de la vela, a 2 decimales.", "$ref": "#/$defs/decimal" },
+        "high": { "$ref": "#/$defs/decimal" },
+        "low": { "$ref": "#/$defs/decimal" },
+        "close": { "$ref": "#/$defs/decimal" },
+        "levels": { "description": "Niveles tocados del lado, de menor a mayor precio.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/level" } },
+        "confirmation": { "description": "Giro en las K velas siguientes: confirmed (cerró más allá del extremo opuesto), failed (cerró más allá del propio), expired (ninguna) o pending (todavía no pasaron K velas).", "enum": ["confirmed", "failed", "expired", "pending"] },
+        "resolved_at": { "description": "Cierre de la vela que resolvió el giro; null si está pendiente.", "oneOf": [{ "$ref": "#/$defs/utc" }, { "type": "null" }] }
+      }
+    }
+  }
+}

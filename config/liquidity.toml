@@ -76,3 +76,28 @@ displacement_body_atr = "1.5"
 min_body_ratio = "0.7"
 # Velas cerradas de la ventana del índice (la última es la actual).
 window_bars = 20
+
+# --- Absorción aproximada desde velas (#916; lección 11.4 de la Academia). ---
+# VALORES PROVISORIOS Y EDUCATIVOS, propuestos en el Issue #916 y en la lección 11.4: el dueño
+# todavía no los aprobó y nadie los probó como ventaja (no hay fila del registro de resultados).
+# NO es una señal ni una estrategia: no suma al puntaje, no toca el riesgo, el paper ni las órdenes.
+# Si alguien la quiere probar, va como hipótesis pre-registrada (presupuesto global, CLAUDE.md §5b).
+# Solo con volumen real (futuros de Databento o IBKR); el CFD de IG no trae volumen: «sin datos».
+# Lo lee y lo valida `cfds_liquidity::absorption::AbsorptionConfig`.
+[absorption]
+# Mucho volumen: V[t] ÷ mediana del volumen de las `median_bars` velas cerradas anteriores (sin la
+# propia) ≥ `min_relative_volume`. 20 velas, la misma ventana que [sweep_volume].
+median_bars = 20
+min_relative_volume = "2"
+# Poco avance: rango H − L ≤ `max_range_atr` × ATR(`atr_period`) de la misma vela.
+max_range_atr = "0.5"
+atr_period = 14
+# En un nivel que ya existía al empezar la vela (mapa de liquidez, niveles de sesión o soportes y
+# resistencias de pivotes confirmados): soporte si mínimo − tol ≤ nivel ≤ mín(apertura, cierre) + tol;
+# resistencia si máx(apertura, cierre) − tol ≤ nivel ≤ máximo + tol. tol = touch_tolerance_atr × ATR.
+# 0,1: la misma tolerancia del toque de la lección 11.7 (config/session_flow.toml [flow]).
+touch_tolerance_atr = "0.1"
+# Giro opcional (contexto, no condición): en soporte, confirmada si alguna de las `confirm_bars` velas
+# siguientes cierra arriba del máximo de la vela antes de cerrar abajo de su mínimo (el espejo en
+# resistencia). Se conoce recién al cierre de esa vela.
+confirm_bars = 3

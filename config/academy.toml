@@ -273,6 +273,13 @@ name = "Simulador de cuentas fondeadas (Laboratorio)"
 id = "tool.bruni_lens"
 name = "Lente Bruni (Liquidez)"
 
+# Nivel 11 (#916). La capa «Absorción aproximada» de Liquidez (15 m, solo con el volumen de los
+# futuros): la definición de la lección 11.4 calculada por el motor, con umbrales provisorios.
+# La abre la 11.4.
+[[tools]]
+id = "tool.absorption"
+name = "Absorción aproximada (Liquidez)"
+
 [[levels]]
 level = 0
 title = "Orientación: qué es esto y por qué la mayoría pierde"
@@ -3426,17 +3433,18 @@ options = [
 ]
 answer = "b"
 
-# Absorción (#890, pedido del dueño del 30-11-2026). El motor todavía no la detecta: la definición
-# de la lección (volumen relativo ≥ 2 y rango ≤ 0,5 ATR en un nivel) es una propuesta provisoria y
-# su cálculo va en Rust en un Issue aparte (#916). El criterio de los trades grandes (#967) necesita
-# trades uno por uno, que no tenemos: es solo texto y animación sintética. No abre nada.
+# Absorción (#890, pedido del dueño del 30-11-2026). La definición de la lección (volumen relativo
+# ≥ 2 y rango ≤ 0,5 ATR en un nivel) la calcula el motor desde #916 (cfds_liquidity::absorption,
+# [absorption] de config/liquidity.toml), con valores provisorios que el dueño todavía no aprobó.
+# El criterio de los trades grandes (#967) necesita trades uno por uno, que no tenemos: es solo
+# texto y animación sintética. Abre la capa de absorción de Liquidez.
 [[lessons]]
 id = "11.4"
 title = "Absorción"
 objective = "Saber qué quiere decir absorción, cómo definirla de forma medible con el volumen de los futuros y con trades grandes uno por uno (que no tenemos), y por qué es una lectura con varias explicaciones posibles."
 doc = "docs/academia/nivel-11-4-absorcion.md"
 exam = "quiz"
-unlocks = []
+unlocks = ["tool.absorption"]
 
 [[lessons.questions]]
 id = "11.4.1"

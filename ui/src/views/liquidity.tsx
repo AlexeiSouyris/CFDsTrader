@@ -15,6 +15,7 @@ import { ToolLock } from '@/components/ui/tool-lock'
 import { StaleNote } from '@/components/ui/data-honesty'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 
+import { AbsorptionNote, AbsorptionPanel } from '@/components/ui/absorption-panel'
 import { BruniLensPanel, LensNote } from '@/components/ui/bruni-lens-panel'
 import { LiquidityChart } from '@/components/ui/liquidity-chart'
 import { PineExportButton } from '@/components/ui/pine-export-button'
@@ -33,6 +34,7 @@ import {
 import { chartBars } from '@/lib/liquidity-bars'
 import type { LiquidityViewData, SourceChoice, ViewTimeframe } from '@/lib/liquidity-contracts'
 import { LENS_INSTRUMENTS, lensMarks, useBruniLens } from '@/lib/bruni-lens'
+import { absorptionMarks, useAbsorption } from '@/lib/absorption'
 import { dateTimeUtc } from '@/lib/format'
 
 /**
@@ -255,6 +257,15 @@ export function LiquidityContent({
     lensSource,
     data.as_of,
   )
+  // Absorción aproximada (#916): solo en 15 m y solo con volumen real (con IG, «sin datos»);
+  // la pide el usuario.
+  const absorptionAvailable = tf === '15m'
+  const [absorptionOn, setAbsorptionOn] = useState(false)
+  const absorption = useAbsorption(
+    absorptionAvailable && absorptionOn ? data.instrument_id : null,
+    lensSource,
+    data.as_of,
+  )
   if (data.as_of === null || data.candles.length === 0)
     return (
       <Note title="Sin datos todavía">
@@ -311,6 +322,7 @@ export function LiquidityContent({
             analysis={data.analysis}
             signals={lens.status === 'ok' ? lensMarks(lens.data) : undefined}
             signalsLabel="setup de la lente Bruni (educativo)"
+            absorptions={absorption.status === 'ok' ? absorptionMarks(absorption.data) : undefined}
             loadOlder={(before) =>
               fetchOlderBars(data.instrument_id, tf, before, data.source?.id ?? 'ig')
             }
@@ -391,6 +403,34 @@ export function LiquidityContent({
                 <p className="text-[12.5px]">No se pudo leer la lente: {lens.message}</p>
               )}
               {lens.status === 'ok' && <BruniLensPanel lens={lens.data} />}
+            </div>
+          </ToolLock>
+        </Card>
+      )}
+
+      {absorptionAvailable && (
+        <Card
+          n={lensAvailable ? '07' : '06'}
+          title="Absorción aproximada: mucho volumen, poco avance"
+        >
+          <ToolLock tool="tool.absorption">
+            <div className="grid gap-3">
+              <label className="flex items-center gap-2 text-[12.5px]">
+                <input
+                  type="checkbox"
+                  checked={absorptionOn}
+                  onChange={(e) => setAbsorptionOn(e.target.checked)}
+                />
+                Mostrar la absorción en el gráfico (marca las velas que marcó el motor)
+              </label>
+              {!absorptionOn && <AbsorptionNote volume={lensSource !== 'ig'} />}
+              {absorption.status === 'loading' && (
+                <p className="text-[12.5px]">Pidiendo la absorción…</p>
+              )}
+              {absorption.status === 'error' && (
+                <p className="text-[12.5px]">No se pudo leer la absorción: {absorption.message}</p>
+              )}
+              {absorption.status === 'ok' && <AbsorptionPanel view={absorption.data} />}
             </div>
           </ToolLock>
         </Card>

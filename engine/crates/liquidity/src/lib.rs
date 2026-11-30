@@ -3,6 +3,7 @@
 //!
 //! La spec describe los largos; los cortos son el espejo exacto.
 
+pub mod absorption;
 pub mod config;
 pub mod fvg;
 pub mod imbalance;
@@ -15,6 +16,10 @@ pub mod stats;
 pub mod structure;
 pub mod sweep;
 
+pub use absorption::{
+    Absorption, AbsorptionConfig, AbsorptionLevel, AbsorptionSide, Confirmation, LevelOrigin,
+    LevelRole, PivotLevels, TouchedLevel, absorptions,
+};
 pub use config::LiquidityConfig;
 pub use fvg::{Fvg, fvg_touches_at, fvgs_up_to};
 pub use imbalance::{ImbalanceConfig, OhlcBar, displacement, imbalance_series};
