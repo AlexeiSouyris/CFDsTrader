@@ -12,7 +12,7 @@ use cfds_core::{Candle, InstrumentId, Timeframe};
 use cfds_gateway::Reply;
 use cfds_gateway::academy::AcademyRoutes;
 use cfds_gateway::academy_replay::ReplayDeps;
-use cfds_gateway::academy_widgets::{is_widget_route, respond_widgets};
+use cfds_gateway::academy_widgets::{WidgetRoute, is_widget_route, respond_widgets, route};
 use cfds_gateway::paper::HttpIn;
 use cfds_market_data::Catalog;
 use cfds_risk::RiskConfig;
@@ -200,6 +200,38 @@ async fn news_fill_answers_with_its_contract() {
     )
     .await;
     assert_eq!(empty.status, 503, "{}", empty.body);
+}
+
+/// #956: un solo despacho para todas las rutas de los interactivos, cada una a su submódulo.
+#[test]
+fn every_widget_route_has_one_dispatcher() {
+    let cases = [
+        (
+            "/api/v1/academy/widgets/position_pnl",
+            Some(WidgetRoute::Market),
+        ),
+        (
+            "/api/v1/academy/widgets/news_fill",
+            Some(WidgetRoute::Market),
+        ),
+        ("/api/v1/academy/tools/daily_vol", Some(WidgetRoute::Data)),
+        (
+            "/api/v1/academy/tools/alpha_budget",
+            Some(WidgetRoute::Data),
+        ),
+        ("/api/v1/academy/tools/edge_filter", Some(WidgetRoute::Data)),
+        ("/api/v1/academy/tools/atr", Some(WidgetRoute::Data)),
+        ("/api/v1/academy/tools/trend_r016", Some(WidgetRoute::Data)),
+        ("/api/v1/academy/tools/fvg_placebo", Some(WidgetRoute::Data)),
+        ("/api/v1/academy/tools/r", Some(WidgetRoute::Tools)),
+        ("/api/v1/academy/tools/streak", Some(WidgetRoute::Tools)),
+        ("/api/v1/academy/tools/nada", Some(WidgetRoute::Tools)),
+        ("/api/v1/academy/catalog", None),
+        ("/api/v1/academy/replay", None),
+    ];
+    for (path, want) in cases {
+        assert_eq!(route(path), want, "{path}");
+    }
 }
 
 #[test]

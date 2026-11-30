@@ -179,7 +179,7 @@ pub fn trend_report(csv: &str) -> Result<TrendReport, String> {
 mod tests {
     use super::*;
 
-    const CSV: &str = include_str!("../../../../docs/analysis/2026-11-ronda2-retornos-eur.csv");
+    const CSV: &str = include_str!("../../../../../docs/analysis/2026-11-ronda2-retornos-eur.csv");
 
     #[test]
     fn portfolio_mean_matches_r016() {

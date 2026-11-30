@@ -5,7 +5,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { NewsFillWidget } from '@/components/ui/widget-news-fill'
+import { NewsFillWidget } from '@/components/academy-widgets/news-fill'
 import type { NewsFill } from '@/lib/widget-news-api'
 
 const bar = (k: number) => ({

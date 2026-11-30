@@ -5,7 +5,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { SpreadWidget } from '@/components/ui/widget-spread'
+import { SpreadWidget } from '@/components/academy-widgets/spread'
 
 const posts: Record<string, unknown>[] = []
 let n = 0

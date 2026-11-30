@@ -54,7 +54,7 @@ const MAX_DAYS: usize = 120;
 const LEDGER_START: &str = "<!-- libro-alfa:inicio -->";
 const LEDGER_END: &str = "<!-- libro-alfa:fin -->";
 
-/// `true` si la ruta es de este módulo (va antes que [`crate::academy_tools`]).
+/// `true` si la ruta es de este módulo (va antes que [`super::tools`]).
 pub fn is_academy_data_route(path: &str) -> bool {
     path.strip_prefix(PREFIX)
         .is_some_and(|r| ROUTES.contains(&r))
@@ -81,10 +81,10 @@ pub struct AcademyDataDeps {
     /// solo `alpha_budget` responde 500 con el motivo en el log.
     pub ledger: Result<(Vec<LedgerRow>, Decimal), String>,
     pub daily: DailyConfig,
-    /// R016 mes a mes ([`crate::academy_trend`]). Como el libro: si no se lee, solo esa ruta falla.
-    pub trend: Result<crate::academy_trend::TrendReport, String>,
-    /// H5.1 mes a mes ([`crate::academy_fvg`]). Igual: si no se lee, solo esa ruta falla.
-    pub fvg: Result<crate::academy_fvg::FvgReport, String>,
+    /// R016 mes a mes ([`super::trend`]). Como el libro: si no se lee, solo esa ruta falla.
+    pub trend: Result<super::trend::TrendReport, String>,
+    /// H5.1 mes a mes ([`super::fvg`]). Igual: si no se lee, solo esa ruta falla.
+    pub fvg: Result<super::fvg::FvgReport, String>,
 }
 
 /// `"4,7500 %"` → `0.047500`.
@@ -153,8 +153,8 @@ impl AcademyDataDeps {
             let w = percent_text(last).ok_or_else(|| format!("W del libro ilegible: {last:?}"))?;
             Ok((rows, w))
         });
-        let trend = crate::academy_trend::trend_report(trend_csv);
-        let fvg = crate::academy_fvg::fvg_report(fvg_csv);
+        let trend = super::trend::trend_report(trend_csv);
+        let fvg = super::fvg::fvg_report(fvg_csv);
         for e in [
             ledger.as_ref().err(),
             trend.as_ref().err(),

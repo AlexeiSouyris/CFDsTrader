@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use cfds_core::{Candle, DailyIndicator, DailyVolTercile, InstrumentId, Timeframe, VolTercile};
-use cfds_gateway::academy_tools_data::{
+use cfds_gateway::academy_widgets::{
     ATR_SHOW, AcademyDataDeps, DailyStore, M15Store, parse_ledger, respond_academy_data,
 };
 use cfds_indicators::DailyConfig;

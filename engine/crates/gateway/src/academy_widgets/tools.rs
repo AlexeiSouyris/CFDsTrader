@@ -169,7 +169,7 @@ pub fn respond_academy_tools(
 mod tests {
     use super::*;
 
-    const RISK: &str = include_str!("../../../../config/risk.toml");
+    const RISK: &str = include_str!("../../../../../config/risk.toml");
 
     fn get(path: &str, q: &str) -> Reply {
         respond_academy_tools(&RiskConfig::from_toml(RISK).unwrap(), "GET", path, Some(q))

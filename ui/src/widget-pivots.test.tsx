@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import instruments from '../e2e/fixtures/instruments.json'
 import view from '@/mocks/liquidity-us100-15m.json'
-import { PivotsWidget } from '@/components/ui/widget-pivots'
+import { PivotsWidget } from '@/components/academy-widgets/pivots'
 
 const layers = view.analysis.layers
 const from = view.candles.length - 120

@@ -15,7 +15,7 @@ import { Suspense, useEffect, useRef, useState, type ReactNode, type RefObject }
 import { AcademyQuiz } from '@/components/ui/academy-quiz'
 import { LessonText } from '@/components/ui/lesson-text'
 import { LessonWalkthrough } from '@/components/ui/lesson-walkthrough'
-import { LESSON_WIDGETS } from '@/components/ui/lesson-widgets'
+import { LESSON_WIDGETS } from '@/components/academy-widgets/registry'
 import { ReplayExamStart } from '@/components/ui/replay-lesson'
 import { ToolLock } from '@/components/ui/tool-lock'
 import type {

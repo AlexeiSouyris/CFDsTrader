@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import instruments from '../e2e/fixtures/instruments.json'
 import view from '@/mocks/liquidity-us100-15m.json'
-import { TrendWidget } from '@/components/ui/widget-trend'
+import { TrendWidget } from '@/components/academy-widgets/trend'
 
 const layers = view.analysis.layers
 
