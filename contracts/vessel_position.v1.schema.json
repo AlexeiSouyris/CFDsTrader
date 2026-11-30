@@ -2,22 +2,130 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/vessel_position.v1.schema.json",
   "title": "Vessel position v1",
-  "description": "Una posición de un buque tanque (tipo AIS 80 a 89) dentro de la zona de un paso estrecho, leída de AISStream.io (ADR 0022 §1, §3 y §5, fase 2, #1000). Hoy no se guarda en ningún lado: AISStream no publica términos de uso y falta su permiso por escrito para guardar una muestra. Se define para que el cliente de prueba y lo que venga después hablen el mismo idioma. Como mucho una posición por buque cada sample_minutes. Datos públicos de navegación; nada de personas. Es contexto, no una señal.",
+  "description": "Una posición de un buque tanque (tipo AIS 80 a 89) dentro del radio de un paso estrecho, leída de AISStream.io (ADR 0022 §1, §3 y §5, fase 2, #1000, #1016). Se guarda en la tabla vessel_positions (solo agregar; la retención de config/chokepoints.toml borra lo viejo) desde que el dueño registró el permiso de AISStream (ADR 0022, «Permiso de AISStream»). Como mucho una posición por buque cada sample_minutes. Datos públicos de navegación; nada de personas. Es contexto, no una señal.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["mmsi", "imo", "name", "ship_type", "chokepoint_id", "lat", "lon", "sog", "cog", "draught", "destination", "available_at"],
+  "required": [
+    "mmsi",
+    "imo",
+    "name",
+    "ship_type",
+    "chokepoint_id",
+    "lat",
+    "lon",
+    "sog",
+    "cog",
+    "draught",
+    "destination",
+    "available_at"
+  ],
   "properties": {
-    "mmsi": { "description": "MMSI de 9 dígitos.", "type": "string", "pattern": "^[0-9]{9}$" },
-    "imo": { "description": "Número IMO declarado (ImoNumber); null si no vino o es 0.", "oneOf": [{ "type": "integer", "minimum": 1 }, { "type": "null" }] },
-    "name": { "description": "Nombre declarado (ShipStaticData.Name), sin espacios de relleno; null si no vino.", "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 40 }, { "type": "null" }] },
-    "ship_type": { "description": "Tipo AIS (ShipStaticData.Type), solo 80 a 89.", "type": "integer", "minimum": 80, "maximum": 89 },
-    "chokepoint_id": { "description": "Paso de config/chokepoints.toml en cuya caja está la posición.", "type": "string", "pattern": "^chokepoint[0-9]{1,3}$" },
-    "lat": { "type": "number", "minimum": -90, "maximum": 90 },
-    "lon": { "type": "number", "minimum": -180, "maximum": 180 },
-    "sog": { "description": "Velocidad sobre el fondo en nudos (PositionReport.Sog); null si no disponible (102.3).", "oneOf": [{ "type": "number", "minimum": 0, "maximum": 102.2 }, { "type": "null" }] },
-    "cog": { "description": "Rumbo sobre el fondo en grados (PositionReport.Cog); null si no disponible (360).", "oneOf": [{ "type": "number", "minimum": 0, "exclusiveMaximum": 360 }, { "type": "null" }] },
-    "draught": { "description": "Calado máximo declarado en metros (MaximumStaticDraught); null si 0 o no vino.", "oneOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "type": "null" }] },
-    "destination": { "description": "Destino declarado, sin relleno; null si no vino.", "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 40 }, { "type": "null" }] },
-    "available_at": { "description": "Hora UTC en que nuestro cliente recibió el mensaje. La documentación de AISStream no da otra hora completa del mensaje, así que no se guarda una 'observed_at' inventada.", "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" }
+    "mmsi": {
+      "description": "MMSI de 9 dígitos.",
+      "type": "string",
+      "pattern": "^[0-9]{9}$"
+    },
+    "imo": {
+      "description": "Número IMO declarado (ImoNumber); null si no vino o es 0.",
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "name": {
+      "description": "Nombre declarado (ShipStaticData.Name), sin espacios de relleno; null si no vino.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ship_type": {
+      "description": "Tipo AIS (ShipStaticData.Type), solo 80 a 89.",
+      "type": "integer",
+      "minimum": 80,
+      "maximum": 89
+    },
+    "chokepoint_id": {
+      "description": "Paso de config/chokepoints.toml dentro de cuyo radio está la posición.",
+      "type": "string",
+      "pattern": "^chokepoint[0-9]{1,3}$"
+    },
+    "lat": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90
+    },
+    "lon": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180
+    },
+    "sog": {
+      "description": "Velocidad sobre el fondo en nudos (PositionReport.Sog); null si no disponible (102.3).",
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 102.2
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cog": {
+      "description": "Rumbo sobre el fondo en grados (PositionReport.Cog); null si no disponible (360).",
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 360
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "draught": {
+      "description": "Calado máximo declarado en metros (MaximumStaticDraught); null si 0 o no vino.",
+      "oneOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "destination": {
+      "description": "Destino declarado, sin relleno; null si no vino.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "available_at": {
+      "description": "Hora UTC en que nuestro cliente recibió el mensaje. La documentación de AISStream no da otra hora completa del mensaje, así que no se guarda una 'observed_at' inventada.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
   }
 }

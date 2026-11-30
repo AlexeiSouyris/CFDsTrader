@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/gateway_vessels.v1.schema.json",
+  "title": "Gateway vessels v1",
+  "description": "Respuesta de GET /api/v1/vessels del gateway (ADR 0022 fase 2, #1016): la última posición de cada buque tanque visto cerca de los pasos estrechos en los últimos [vessels] minutes de config/gateway.toml, para el globo de la terminal. Solo lectura; solo filas con available_at ≤ as_of. Datos de AISStream tal cual: el gateway no calcula rumbos ni destinos. Es contexto, no una señal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["as_of", "window_minutes", "source", "vessels"],
+  "$defs": {
+    "utc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" }
+  },
+  "properties": {
+    "as_of": { "description": "Hora del pedido, en UTC.", "$ref": "#/$defs/utc" },
+    "window_minutes": { "description": "Ventana hacia atrás desde as_of.", "type": "integer", "minimum": 1, "maximum": 1440 },
+    "source": { "const": "AISStream.io" },
+    "vessels": {
+      "description": "Un buque por elemento (su última posición en la ventana), ordenados por paso y MMSI.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mmsi", "name", "ship_type", "chokepoint_id", "lat", "lon", "sog", "cog", "destination", "available_at"],
+        "properties": {
+          "mmsi": { "type": "string", "pattern": "^[0-9]{9}$" },
+          "name": { "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 40 }, { "type": "null" }] },
+          "ship_type": { "type": "integer", "minimum": 80, "maximum": 89 },
+          "chokepoint_id": { "type": "string", "pattern": "^chokepoint[0-9]{1,3}$" },
+          "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+          "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+          "sog": { "oneOf": [{ "type": "number", "minimum": 0, "maximum": 102.2 }, { "type": "null" }] },
+          "cog": { "oneOf": [{ "type": "number", "minimum": 0, "exclusiveMaximum": 360 }, { "type": "null" }] },
+          "destination": { "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 40 }, { "type": "null" }] },
+          "available_at": { "$ref": "#/$defs/utc" }
+        }
+      }
+    }
+  }
+}

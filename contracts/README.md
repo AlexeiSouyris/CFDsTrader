@@ -72,6 +72,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`gateway_journal.v1`](gateway_journal.v1.schema.json) | Gateway journal v1 | El diario de paper que devuelve el gateway en GET /api/v1/journal (#615) para la vista Diario de la UI |
 | [`gateway_journal_notes.v1`](gateway_journal_notes.v1.schema.json) | Gateway journal notes v1 | Respuesta de GET /api/v1/journal/notes[?limit=<n>] del gateway (#923) |
 | [`gateway_news.v1`](gateway_news.v1.schema.json) | Gateway news v1 | Respuesta de GET /api/v1/news[?limit=<n>][&before=<UTC>][&feed=<feed>] del gateway (#600) |
+| [`gateway_vessels.v1`](gateway_vessels.v1.schema.json) | Gateway vessels v1 | Respuesta de GET /api/v1/vessels del gateway (ADR 0022 fase 2, #1016) |
 | [`gdelt_article.v1`](gdelt_article.v1.schema.json) | GDELT article v1 | Una nota del GKG 2.1 de GDELT filtrada por los temas de config/gdelt.toml (ADR 0020 §2.1, #876) |
 | [`gdelt_batch.v1`](gdelt_batch.v1.schema.json) | GDELT batch v1 | Un intento de leer un archivo de un lote de 15 minutos de GDELT 2.0 (ADR 0020 §3 y §6, #876), haya salido bien o no |
 | [`gdelt_event.v1`](gdelt_event.v1.schema.json) | GDELT event v1 | Un evento de GDELT 2.0 (tabla Events) de geopolítica (ADR 0020 §2.2, #876) |
@@ -134,7 +135,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`treasury_yield.v1`](treasury_yield.v1.schema.json) | Treasury yield v1 | Un rendimiento diario de la curva par del Tesoro de EE |
 | [`variance_sim_report.v1`](variance_sim_report.v1.schema.json) | Variance simulation report v1 | Informe del simulador de varianza (docs/design/2026-11-laboratorio.md §4.2, #801) |
 | [`variance_sim_request.v1`](variance_sim_request.v1.schema.json) | Variance simulation request v1 | Pedido del simulador de varianza (docs/design/2026-11-laboratorio.md §4.2, #801) |
-| [`vessel_position.v1`](vessel_position.v1.schema.json) | Vessel position v1 | Una posición de un buque tanque (tipo AIS 80 a 89) dentro de la zona de un paso estrecho, leída de AISStream.io (ADR 0022 §1, §3 y §5, fase 2, #1000) |
+| [`vessel_position.v1`](vessel_position.v1.schema.json) | Vessel position v1 | Una posición de un buque tanque (tipo AIS 80 a 89) dentro del radio de un paso estrecho, leída de AISStream.io (ADR 0022 §1, §3 y §5, fase 2, #1000, #1016) |
 | [`vix_daily.v1`](vix_daily.v1.schema.json) | VIX daily v1 | Un día del Cboe Volatility Index (VIX) |
 | [`walk_forward_report.v1`](walk_forward_report.v1.schema.json) | Walk-forward report v1 | Evaluación de la Fase 5 (ROADMAP, #298) de un instrumento |
 <!-- indice-de-contratos:fin -->
@@ -367,7 +368,8 @@ Los escribe el motor (`cfds-journal`, tablas `proposals` y `outcomes` de `infra/
 | `chokepoint_transit_day.v1` | `chokepoint_transit_days` | Un día de IMF PortWatch por paso: `chokepoint_id` (`portid`), `portname`, `date`, `n_tanker`, `n_total`, `capacity_tanker` (toneladas métricas), `available_at` (primera vez que nuestra descarga vio esa versión) y `source_url`. |
 | `chokepoint_conflict_count.v1` | `chokepoint_conflict_counts` | Eventos de conflicto de GDELT en los países ribereños de un paso en los últimos `window_days`: `computed_at`, `countries` (FIPS), `quad_classes` y `n_events`. |
 | `gateway_chokepoints.v1` | `GET /api/v1/chokepoints` | Los pasos de `config/chokepoints.toml` con sus últimos días de PortWatch y su último conteo de GDELT, para el globo de la pestaña Energía. |
-| `vessel_position.v1` | ninguna todavía | Una posición de un buque tanque (tipo AIS 80 a 89) en la caja de un paso, de AISStream (fase 2): `mmsi`, `imo`, `name`, `ship_type`, `chokepoint_id`, `lat`, `lon`, `sog`, `cog`, `draught`, `destination` y `available_at` (hora de recepción). **No se guarda** hasta tener el permiso escrito de AISStream. |
+| `vessel_position.v1` | `vessel_positions` | Una posición de un buque tanque (tipo AIS 80 a 89) dentro del radio de un paso, de AISStream (fase 2): `mmsi`, `imo`, `name`, `ship_type`, `chokepoint_id`, `lat`, `lon`, `sog`, `cog`, `draught`, `destination` y `available_at` (hora de recepción). Se guarda desde el permiso de AISStream (ADR 0022), con retención y tope de disco de `config/chokepoints.toml`. |
+| `gateway_vessels.v1` | `GET /api/v1/vessels` | La última posición de cada buque tanque en los últimos minutos, para el globo. |
 
 - Los escribe Python (`cfds_intel.chokepoints`); el gateway solo lee. La UI no calcula nada.
 - **Anti look-ahead:** un día de PortWatch vale desde `available_at`, nunca desde `date` (se publica los martes con atraso). Una revisión es una fila nueva; la vieja no se toca.
