@@ -61,3 +61,21 @@ for (const mobile of [false, true]) {
     expect(unmocked).toEqual([])
   })
 }
+
+for (const mobile of [false, true]) {
+  test(`4.1: pivotes que aparecen al confirmarse${mobile ? ' (375 px)' : ''}`, async ({ page }) => {
+    if (mobile) await page.setViewportSize(MOBILE)
+    const { unmocked, errors } = await openView(page, 'academia', 'dark', async (p) => {
+      await p.route('**/api/v1/academy/lessons/*/doc', (r) => r.fulfill({ json: academyLessonDoc }))
+    })
+    const map = page.getByRole('navigation', { name: 'Mapa de niveles' })
+    await map.getByRole('button', { name: /Pivote confirmado/ }).click()
+    const widget = page.locator('[data-widget="pivots"]')
+    await expect(widget).toContainText('velas de confirmación')
+    await widget.getByRole('button', { name: 'Avanzar 10' }).click()
+    await expect(widget.locator('[data-pivot-news]')).toContainText('Vela')
+    await checks(page, '[data-widget="pivots"]', mobile)
+    expect(errors).toEqual([])
+    expect(unmocked).toEqual([])
+  })
+}
