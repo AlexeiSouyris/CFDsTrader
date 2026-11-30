@@ -8,13 +8,34 @@ import { preloadLoginIntro, utcStamp } from '@/lib/login-intro'
 
 const overlay = () => screen.queryByTestId('login-intro')
 
-function signIn() {
+/** El gateway simulado (#960): hay cuenta, se pide sesión y el ingreso sale bien. */
+function mockAuth() {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = String(input)
+    // las vistas piden sus datos: sin gateway, 404
+    if (!url.startsWith('/api/v1/auth/')) return new Response('', { status: 404 })
+    const body = url.endsWith('/auth/login')
+      ? { signed_in: true, session_expires_at: '2026-12-07T12:00:00Z' }
+      : {
+          enrolled: true,
+          required: true,
+          signed_in: false,
+          session_expires_at: null,
+          login_available: true,
+        }
+    return new Response(JSON.stringify(body), { status: 200 })
+  })
+}
+
+async function signIn() {
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.co' } })
   fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'x' } })
   fireEvent.change(screen.getByLabelText('Código del segundo factor'), {
     target: { value: '123456' },
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+  })
 }
 
 function reduceMotion() {
@@ -39,11 +60,12 @@ afterEach(() => {
 })
 
 describe('intro de ingreso (#989)', () => {
-  it('aparece al aceptarse el ingreso, sobre la app ya montada, y se va sola', () => {
+  it('aparece al aceptarse el ingreso, sobre la app ya montada, y se va sola', async () => {
     vi.useFakeTimers()
+    mockAuth()
     render(<App initialStage="signin" />)
     expect(overlay()).not.toBeInTheDocument()
-    signIn()
+    await signIn()
     expect(overlay()).toBeInTheDocument()
     expect(screen.getByText('Tocá o presioná una tecla para saltar')).toBeInTheDocument()
     // la app ya está montada debajo: no espera a que termine
@@ -52,9 +74,10 @@ describe('intro de ingreso (#989)', () => {
     expect(overlay()).not.toBeInTheDocument()
   })
 
-  it('se saltea con un clic, un toque o cualquier tecla', () => {
+  it('se saltea con un clic, un toque o cualquier tecla', async () => {
+    mockAuth()
     render(<App initialStage="signin" />)
-    signIn()
+    await signIn()
     fireEvent.pointerDown(overlay()!)
     expect(overlay()).not.toBeInTheDocument()
 
@@ -64,10 +87,11 @@ describe('intro de ingreso (#989)', () => {
     expect(onDone).toHaveBeenCalledOnce()
   })
 
-  it('con prefers-reduced-motion no aparece ni dibuja', () => {
+  it('con prefers-reduced-motion no aparece ni dibuja', async () => {
     reduceMotion()
+    mockAuth()
     render(<App initialStage="signin" />)
-    signIn()
+    await signIn()
     expect(overlay()).not.toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Vistas' })).toBeInTheDocument()
 

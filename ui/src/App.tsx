@@ -7,14 +7,16 @@
  * deslizamiento horizontal del trackpad y los atajos de teclado pasan a la pestaña anterior o
  * siguiente.
  */
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 
 import { LoadingScreen } from '@/components/ui/dot-loader'
 import { AppShell } from '@/components/ui/app-shell'
 import { NotFound } from '@/components/ui/not-found'
 import { LoginIntroGate } from '@/components/ui/login-intro-gate'
+import { SessionSettings } from '@/components/ui/session-settings'
 import { SignIn } from '@/components/ui/sign-in'
 import { ViewErrorBoundary } from '@/components/ui/view-error'
+import { AUTH_REQUIRED_EVENT, fetchAuthStatus, type AuthStatus } from '@/lib/auth-api'
 import { CURRENT_MEMBER, NOTICES } from '@/mocks'
 import { introOnStart, introPreview, markIntroSeen } from '@/lib/intro-pref'
 import { loginIntroWanted, preloadLoginIntro } from '@/lib/login-intro'
@@ -90,8 +92,9 @@ const navTo = (id: string) => (prev: { view: string; dir: number }) => ({
 })
 
 /**
- * El ingreso es una maqueta (no se conecta a nada). `infra/scripts/ui_liquidez.sh` lo saltea con
- * `VITE_SKIP_SIGNIN=1` para abrir directo en la vista pedida (#231). Solo en desarrollo.
+ * El ingreso es real desde #960: lo decide el gateway (`GET /api/v1/auth/status`).
+ * `infra/scripts/ui_liquidez.sh` saltea la pantalla con `VITE_SKIP_SIGNIN=1` para abrir directo en
+ * la vista pedida (#231), solo en desarrollo; si el gateway pide sesión, la pantalla aparece igual.
  */
 const FIRST_STAGE: Stage =
   import.meta.env.DEV && import.meta.env.VITE_SKIP_SIGNIN === '1' ? 'app' : 'loading'
@@ -103,11 +106,49 @@ const FIRST_STAGE: Stage =
  */
 const LOGIN_INTRO_ON_START = import.meta.env.DEV && import.meta.env.VITE_LOGIN_INTRO_PREVIEW === '1'
 
+/** Sin sesión que haga falta (antes del alta, #960) o con sesión válida: directo a la app. */
+const open = (s: AuthStatus | null | undefined) => !!s && (!s.required || s.signed_in)
+
 export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Stage }) {
   const [stage, setStage] = useState<Stage>(initialStage)
   const [loginIntro, setLoginIntro] = useState(
     () => LOGIN_INTRO_ON_START && initialStage === 'app' && loginIntroWanted(),
   )
+  // El estado del ingreso (#960): `undefined` mientras se pide, `null` si el gateway no contestó.
+  const [auth, setAuth] = useState<AuthStatus | null | undefined>(undefined)
+  const [enrollOpen, setEnrollOpen] = useState(false)
+  const refreshAuth = useCallback(async () => {
+    try {
+      const s = await fetchAuthStatus()
+      setAuth(s)
+      return s
+    } catch {
+      setAuth(null)
+      return null
+    }
+  }, [])
+  useEffect(() => {
+    let alive = true
+    fetchAuthStatus()
+      .then((s) => {
+        if (!alive) return
+        setAuth(s)
+        if (open(s)) setStage((st) => (st === 'signin' ? 'app' : st))
+        else setStage((st) => (st === 'app' ? 'signin' : st))
+      })
+      .catch(() => {
+        if (alive) setAuth(null)
+      })
+    const onRequired = () => {
+      setStage('signin')
+      void refreshAuth()
+    }
+    window.addEventListener(AUTH_REQUIRED_EVENT, onRequired)
+    return () => {
+      alive = false
+      window.removeEventListener(AUTH_REQUIRED_EVENT, onRequired)
+    }
+  }, [refreshAuth])
   // la intro va antes del ingreso, solo la primera vez (y se puede volver a ver desde la paleta)
   const [intro, setIntro] = useState(
     () => (initialStage === 'loading' || introPreview()) && introOnStart(),
@@ -115,7 +156,7 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
   const endIntro = () => {
     markIntroSeen()
     setIntro(false)
-    setStage((s) => (s === 'loading' ? 'signin' : s))
+    setStage((s) => (s === 'loading' ? (open(auth) ? 'app' : 'signin') : s))
   }
   const [{ view, dir }, setNav] = useState(() => ({ view: viewFromHash(), dir: 0 }))
   const [theme, setThemeState] = useState<Theme>(() => savedTheme() ?? systemTheme())
@@ -155,9 +196,9 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
 
   useEffect(() => {
     if (stage !== 'loading' || intro) return
-    const t = window.setTimeout(() => setStage('signin'), 900)
+    const t = window.setTimeout(() => setStage(open(auth) ? 'app' : 'signin'), 900)
     return () => window.clearTimeout(t)
-  }, [stage, intro])
+  }, [stage, intro, auth])
 
   // La intro de ingreso (#989) se baja mientras la persona completa el ingreso.
   useEffect(() => {
@@ -209,9 +250,14 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
         {stage === 'loading' && !intro && <LoadingScreen />}
         {stage === 'signin' && (
           <SignIn
+            key={enrollOpen ? 'enroll' : 'login'}
+            enrolled={!enrollOpen && (auth?.enrolled ?? true)}
+            loginAvailable={auth?.login_available ?? true}
             onSignIn={() => {
+              setEnrollOpen(false)
               setStage('app')
               setLoginIntro(loginIntroWanted())
+              void refreshAuth()
             }}
           />
         )}
@@ -239,6 +285,19 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
             fkeys={FKEYS}
             notices={NOTICES}
             user={CURRENT_MEMBER}
+            session={
+              <SessionSettings
+                status={auth ?? null}
+                onSignedOut={() => {
+                  setStage('signin')
+                  void refreshAuth()
+                }}
+                onEnroll={() => {
+                  setEnrollOpen(true)
+                  setStage('signin')
+                }}
+              />
+            }
           >
             <ViewErrorBoundary key={view}>
               <Suspense fallback={<div aria-busy="true" className="min-h-[50vh]" />}>

@@ -77,6 +77,7 @@ export function AppShell({
   notices,
   user,
   heading,
+  session,
   children,
 }: {
   brand?: string
@@ -106,6 +107,8 @@ export function AppShell({
   user: { name: string; initials: string }
   /** encabezado propio para una página que no es una vista (por ejemplo, el 404) */
   heading?: { label: string; description: string }
+  /** Ajustes → Sesión (#960): cerrar la sesión o todas */
+  session?: ReactNode
   children: ReactNode
 }) {
   const [popover, setPopover] = useState<Popover>(null)
@@ -299,6 +302,14 @@ export function AppShell({
                * 21st.dev, reescrito): cada grupo con su título y para qué sirve, y los controles en
                * filas separadas por líneas finas. Sin cajas dentro del popover.
                */}
+              {session && (
+                <SettingsGroup
+                  title="Sesión"
+                  hint="Ingreso con contraseña y verificación en dos pasos. La sesión dura 7 días en cada navegador."
+                >
+                  {session}
+                </SettingsGroup>
+              )}
               <SettingsGroup
                 title="Tema"
                 hint="Claro u oscuro para toda la app. La Terminal es siempre oscura."

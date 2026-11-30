@@ -47,8 +47,13 @@ describe('la app', () => {
 })
 
 describe('ingreso', () => {
-  it('pide el segundo factor de 6 dígitos y no entra con datos incompletos', () => {
+  it('pide el segundo factor de 6 dígitos y no entra con datos incompletos', async () => {
     const onSignIn = vi.fn()
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        new Response('{"signed_in":true,"session_expires_at":"2026-12-07T12:00:00Z"}'),
+      )
     render(<SignIn onSignIn={onSignIn} />)
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@b.co' } })
     fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'x' } })
@@ -57,12 +62,22 @@ describe('ingreso', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(screen.getByRole('alert')).toHaveTextContent('6 dígitos')
-    expect(onSignIn).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
     fireEvent.change(screen.getByLabelText('Código del segundo factor'), {
       target: { value: '123456' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    })
     expect(onSignIn).toHaveBeenCalledOnce()
+    const [url, init] = fetch.mock.calls[0]
+    expect(url).toBe('/api/v1/auth/login')
+    expect(JSON.parse(String(init?.body))).toEqual({
+      email: 'a@b.co',
+      password: 'x',
+      code: '123456',
+    })
+    fetch.mockRestore()
   })
 
   it('el fondo de puntos no anima ni falla sin WebGL ni canvas', () => {
