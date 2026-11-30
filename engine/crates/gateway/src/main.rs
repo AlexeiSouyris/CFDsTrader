@@ -77,6 +77,7 @@ use cfds_gateway::ui::{
     HOST_REJECTED, RequestMeta, UiConfig, UiFiles, UiSession, host_rejected, is_ui_path,
     request_token, respond_ui,
 };
+use cfds_gateway::vessels::{VesselsConfig, is_vessels_route, respond_vessels};
 use cfds_gateway::walk_forward::{is_walk_forward_route, respond_walk_forward};
 use cfds_gateway::{GatewayConfig, PgSource, Reply, ViewAnalysis, read_only_url, respond};
 use cfds_ibkr::IbkrConfig;
@@ -154,6 +155,7 @@ struct State {
     context_cfg: ContextConfig,
     energy_cfg: EnergyConfig,
     chokepoints_cfg: ChokepointsConfig,
+    vessels_cfg: VesselsConfig,
     /// Noticias y calendario de la vista Noticias (#600), solo lectura.
     news_cfg: NewsConfig,
     /// Fondo del grupo (#312): solo lectura.
@@ -775,6 +777,15 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             chrono::Utc::now(),
         )
         .await
+    } else if is_vessels_route(req.uri().path()) {
+        respond_vessels(
+            &state.source.store,
+            &state.vessels_cfg,
+            req.method().as_str(),
+            req.uri().path(),
+            chrono::Utc::now(),
+        )
+        .await
     } else {
         liquidity_reply(&state, &req).await
     };
@@ -1162,6 +1173,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         context_cfg: ContextConfig::from_toml(GATEWAY)?,
         energy_cfg: EnergyConfig::from_toml(GATEWAY, EIA)?,
         chokepoints_cfg: ChokepointsConfig::from_toml(GATEWAY, CHOKEPOINTS)?,
+        vessels_cfg: VesselsConfig::from_toml(GATEWAY)?,
         news_cfg: NewsConfig::from_toml(GATEWAY)?,
         ibkr_cfg,
         live_hub,

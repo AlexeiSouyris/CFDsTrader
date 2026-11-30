@@ -256,6 +256,11 @@ weeks = 12
 # Días de IMF PortWatch que devuelve cada paso (los últimos).
 days = 28
 
+# Buques tanque cerca de los pasos estrechos (ADR 0022 fase 2, #1016): /api/v1/vessels.
+[vessels]
+# Minutos hacia atrás: sale la última posición de cada buque visto en esa ventana.
+minutes = 60
+
 # Contexto de mercado del Panel (#294): /api/v1/sentiment y /api/v1/analogs, solo lectura.
 [context]
 # Valores del índice de sentimiento que devuelve la historia de un instrumento (los últimos).
