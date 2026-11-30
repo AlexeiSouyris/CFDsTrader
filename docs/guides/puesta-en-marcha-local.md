@@ -121,6 +121,7 @@ Solo graban mientras la computadora está **prendida y despierta**. En macOS: Co
 | Curva del Tesoro de EE. UU. (ADR 0012, #260). **La agrega el dueño cuando decida** | 1 vez por día hábil, después de las 18:00 ET (el Tesoro publica "usually … by 6:00 PM ET") | `uv run python -m cfds_intel.treasury 2026` (en `intelligence/`). La primera vez, sin año: carga desde 2019 |
 | Velas de 15m y 1h en vivo (#124) | 15 min, un minuto después de cada cierre (`:01`, `:16`, `:31`, `:46`) | `cargo run -q -p cfds-ig --example ig_live -- --once` (en `engine/`). Gasta unos 690 puntos por semana con 4 índices, de los 3.400 de `budget.live` |
 | Buques tanque por paso estrecho de IMF PortWatch (ADR 0022, #996). Sin clave ni cupo de IG | 1 vez por día, 17:41 de Madrid. PortWatch publica los martes a las 9 AM ET (15:00 de Madrid) con atraso, y a veces se demora: leer todos los días toma las demoras y las revisiones. La primera vez, a mano, con `--backfill` (desde 2019) | `uv run python -m cfds_intel.chokepoints portwatch` (en `intelligence/`) |
+| Eventos de conflicto de GDELT por paso estrecho (ADR 0022, #997): cuenta los de los últimos 7 días en los países ribereños de cada paso, desde `gdelt_events`. No pide nada a la red | cada hora, a los `:56` | `uv run python -m cfds_intel.chokepoints conflict` (en `intelligence/`) |
 | Interpretación de las noticias nuevas con Ollama (#186, #191). **La agrega el dueño cuando decida** | 15 min, 3 minutos después de la ingesta de noticias (`:03`, `:18`, `:33`, `:48`) | `infra/scripts/interpret_news.sh --limit 20` (desde la raíz del repo) |
 
 **Con `cron`** (`crontab -e`). Reemplazar `RUTA` por la ruta absoluta de la carpeta:
@@ -141,6 +142,8 @@ PYTHONPATH=RUTA/intelligence/src
 1,16,31,46 * * * * cd "RUTA/engine" && set -a && . ../.env && set +a && /usr/bin/lockf -t 0 ../logs/ig_live.lock $HOME/.cargo/bin/cargo run -q -p cfds-ig --example ig_live -- --once >> ../logs/ig_live.log 2>&1
 # Pasos estrechos (ADR 0022): IMF PortWatch, todos los días a las 17:41 de Madrid.
 41 17 * * * cd "RUTA/intelligence" && set -a && . ../.env && set +a && /usr/bin/lockf -t 0 ../logs/portwatch.lock $HOME/.local/bin/uv run python -m cfds_intel.chokepoints portwatch >> ../logs/portwatch.log 2>&1
+# Pasos estrechos (ADR 0022): conflicto de GDELT por paso, cada hora a los :56 (después del ciclo de GDELT de los :51).
+56 * * * * cd "RUTA/intelligence" && set -a && . ../.env && set +a && /usr/bin/lockf -t 0 ../logs/chokepoints_conflict.lock $HOME/.local/bin/uv run python -m cfds_intel.chokepoints conflict >> ../logs/chokepoints_conflict.log 2>&1
 3,18,33,48 * * * * "RUTA/infra/scripts/interpret_news.sh" --limit 20 >> "RUTA/logs/interpret_news.log" 2>&1
 ```
 
