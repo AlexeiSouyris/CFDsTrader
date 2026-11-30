@@ -97,7 +97,7 @@ describe('Diario con el diario de paper del motor (#616)', () => {
     render(<JournalView />)
     expect(
       await screen.findByText(
-        /Todavía no hay operaciones en simulación: el runner arranca el 27-11/,
+        /Todavía no hay operaciones en simulación\. Cuando el runner proponga/,
       ),
     ).toHaveAttribute('role', 'status')
     expect(screen.queryAllByRole('listitem')).toHaveLength(0)

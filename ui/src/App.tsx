@@ -15,20 +15,9 @@ import { NotFound } from '@/components/ui/not-found'
 import { PortalTransition } from '@/components/ui/portal-transition'
 import { SignIn } from '@/components/ui/sign-in'
 import { CURRENT_MEMBER, NOTICES } from '@/mocks'
-import { ChartsView, CompetitionView, JournalView, NewsView } from '@/views'
-import { AcademyView } from '@/views/academy'
-import { ReplayView } from '@/views/replay'
 import { introOnStart, introPreview, markIntroSeen } from '@/lib/intro-pref'
+import { whenIdle } from '@/lib/lazy-view'
 import { useTabSwipe } from '@/lib/use-tab-swipe'
-import { BacktestView } from '@/views/backtest'
-import { LabView } from '@/views/lab'
-import { LiquidityView } from '@/views/liquidity'
-import { MultichartView } from '@/views/multichart'
-import { PanelView } from '@/views/panel'
-import { PerformanceView } from '@/views/performance'
-import { ResearchView } from '@/views/research'
-import { TerminalView } from '@/views/terminal'
-import { HomeView } from '@/views/home'
 import {
   BAR_VIEWS,
   FKEYS,
@@ -39,7 +28,27 @@ import {
   sectionOf,
   VIEWS,
 } from '@/views/nav'
-import { FundView, GlossaryView, ProposalsView } from '@/views/phase10'
+import {
+  AcademyView,
+  BacktestView,
+  ChartsView,
+  CompetitionView,
+  FundView,
+  GlossaryView,
+  HomeView,
+  JournalView,
+  LabView,
+  LiquidityView,
+  MultichartView,
+  NewsView,
+  PanelView,
+  PerformanceView,
+  preloadAllViews,
+  ProposalsView,
+  ReplayView,
+  ResearchView,
+  TerminalView,
+} from '@/views/lazy'
 
 /** La intro (#581, etapa 9) se carga aparte: no pesa en las visitas siguientes. */
 const Intro = lazy(() => import('@/components/ui/intro'))
@@ -151,6 +160,17 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
     return () => window.clearTimeout(t)
   }, [stage, intro])
 
+  // Vistas en chunks aparte (#886): ya en la app, con el navegador libre, se bajan las demás para
+  // que cambiar de pestaña sea inmediato.
+  useEffect(() => {
+    if (stage !== 'app') return
+    return whenIdle(() => {
+      preloadAllViews().catch(() => {
+        // sin red: cada vista se vuelve a pedir al abrirla
+      })
+    })
+  }, [stage])
+
   useEffect(() => {
     const onHash = () => setNav(navTo(viewFromHash()))
     window.addEventListener('hashchange', onHash)
@@ -212,27 +232,29 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
             notices={NOTICES}
             user={CURRENT_MEMBER}
           >
-            <div key={view} data-dir={dir} className="view-enter">
-              {view === 'backtest' && <BacktestView />}
-              {view === 'performance' && <PerformanceView onOpen={select} />}
-              {view === 'investigacion' && <ResearchView onOpen={select} />}
-              {view === 'laboratorio' && <LabView />}
-              {view === 'inicio' && <HomeView onOpen={select} />}
-              {view === 'panel' && <PanelView onOpen={select} />}
-              {view === 'propuestas' && <ProposalsView member={CURRENT_MEMBER} />}
-              {view === 'terminal' && <TerminalView member={CURRENT_MEMBER} />}
-              {view === 'graficos' && <ChartsView />}
-              {view === 'multigrafico' && <MultichartView />}
-              {view === 'liquidez' && <LiquidityView />}
-              {view === 'noticias' && <NewsView />}
-              {view === 'operaciones' && <JournalView />}
-              {view === 'fondo' && <FundView />}
-              {view === 'competencia' && <CompetitionView />}
-              {view === 'academia' && <AcademyView />}
-              {view === 'replay' && <ReplayView />}
-              {view === 'glosario' && <GlossaryView />}
-              {view === NOT_FOUND && <NotFound onHome={() => select(HOME_VIEW)} />}
-            </div>
+            <Suspense fallback={<div aria-busy="true" className="min-h-[50vh]" />}>
+              <div key={view} data-dir={dir} className="view-enter">
+                {view === 'backtest' && <BacktestView />}
+                {view === 'performance' && <PerformanceView onOpen={select} />}
+                {view === 'investigacion' && <ResearchView onOpen={select} />}
+                {view === 'laboratorio' && <LabView />}
+                {view === 'inicio' && <HomeView onOpen={select} />}
+                {view === 'panel' && <PanelView onOpen={select} />}
+                {view === 'propuestas' && <ProposalsView member={CURRENT_MEMBER} />}
+                {view === 'terminal' && <TerminalView member={CURRENT_MEMBER} />}
+                {view === 'graficos' && <ChartsView />}
+                {view === 'multigrafico' && <MultichartView />}
+                {view === 'liquidez' && <LiquidityView />}
+                {view === 'noticias' && <NewsView />}
+                {view === 'operaciones' && <JournalView />}
+                {view === 'fondo' && <FundView />}
+                {view === 'competencia' && <CompetitionView />}
+                {view === 'academia' && <AcademyView />}
+                {view === 'replay' && <ReplayView />}
+                {view === 'glosario' && <GlossaryView />}
+                {view === NOT_FOUND && <NotFound onHome={() => select(HOME_VIEW)} />}
+              </div>
+            </Suspense>
           </AppShell>
         )}
       </div>

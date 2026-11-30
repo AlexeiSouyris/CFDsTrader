@@ -42,6 +42,8 @@ después.
 
 ## Interactivo
 
+Arriba de este texto, en **Paso a paso**, hay animaciones con velas de ejemplo: cómo se arma un **soporte** con 3 pivotes confirmados, su zona de ±0,15 %, un **rechazo** y cómo se marca en el examen.
+
 Dibujás tu línea en un día real; después se prende la capa de soportes y resistencias del motor y
 ves la diferencia: cuáles de tus líneas coinciden con un nivel del motor y qué niveles no viste.
 
@@ -74,7 +76,10 @@ marcaste, buscá sus 3 pivotes.
 
 **Examen de replay de niveles.** El motor elige un gráfico real con la fecha oculta (300 velas de
 calentamiento y 400 de examen) y vos marcás tus niveles. Al terminar, el motor calcula **sus**
-soportes y resistencias con las velas que viste (hasta el cursor final) y compara:
+soportes y resistencias **al cursor final**, con las velas que viste, y compara. Como un nivel usa
+solo pivotes de las **últimas 200 velas**, un nivel que marcaste al principio puede ya no estar en
+la lista del final aunque fuera correcto en su momento: **marcá tus niveles cerca del final del
+examen**, mirando las últimas 200 velas.
 
 - una marca **acierta** si queda a **0,25 ATR** o menos de un nivel del motor (con el
   [ATR](../GLOSARIO.md#atr) del cursor; por ejemplo, con un ATR de 12 puntos, a 3 puntos);

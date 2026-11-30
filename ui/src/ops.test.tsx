@@ -5,6 +5,7 @@ import type { OpsEvent, OpsStatus } from '@/lib/ops-api'
 import { CURRENT_MEMBER } from '@/mocks'
 import { OperationView } from '@/views/operation'
 import { TerminalView } from '@/views/terminal'
+import { clearRemoteCache } from '@/lib/liquidity-api'
 
 /** Estado de prueba con la forma de `ops_status.v1` (números del motor, no de la UI). */
 const READY: OpsStatus = {
@@ -253,6 +254,8 @@ describe('estado de la operación (#314)', () => {
     const { unmount } = render(<OperationView />)
     expect(await screen.findByText(/Todavía no hay eventos/)).toBeInTheDocument()
     unmount()
+    // otra sesión: sin lo compartido de la anterior (#886)
+    clearRemoteCache()
     vi.unstubAllGlobals()
     gateway(null)
     render(<OperationView />)

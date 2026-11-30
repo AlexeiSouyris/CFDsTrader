@@ -56,9 +56,12 @@ const memberName = (id: string) => MEMBERS.find((m) => m.id === id)?.name ?? id
  * movimiento (`fund_movement.v1.nav`). Una liquidación por punto, en el orden en que llegan;
  * `Number()` solo ubica cada punto en el dibujo.
  */
-function NavCurve({ movements }: { movements: FundMovement[] }) {
+function NavCurve({ movements: all }: { movements: FundMovement[] }) {
   const w = 480
   const h = 160
+  // varios movimientos de una misma liquidación son un solo punto (el NAV es el mismo): con uno
+  // solo, la línea plana de "02 nov" a "02 nov" no muestra nada
+  const movements = all.filter((m, i) => all[i + 1]?.settled_at !== m.settled_at)
   if (movements.length < 2)
     return (
       <p className="self-center rounded-xl border border-dashed border-border px-3 py-2.5 text-[12.5px] text-muted-foreground">
@@ -170,7 +173,9 @@ export function FundView() {
 
       <section className="panel relative min-w-0 rounded-section p-4 sm:p-5">
         <h2 className="mb-3 flex flex-wrap items-center gap-x-2 text-[14px] font-bold">
-          Cada miembro: <Term id="unidades">unidades</Term> y <Term id="pl">P&amp;L</Term>{' '}
+          <span>
+            Cada miembro: <Term id="unidades">unidades</Term> y <Term id="pl">P&amp;L</Term>
+          </span>
           {originMark}
         </h2>
         {f.members.length === 0 ? (

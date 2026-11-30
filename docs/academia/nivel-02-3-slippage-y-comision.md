@@ -49,7 +49,7 @@ El mínimo pesa mucho en operaciones chicas: 100 acciones de EE. UU. pagan 15 US
 
 ## Interactivo
 
-El replay de un día con una noticia fuerte: la orden se marca en una vela y se ejecuta en la
+**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: el replay de un día con una noticia fuerte: la orden se marca en una vela y se ejecuta en la
 siguiente, y se ve cuánto se movió el precio en el medio.
 
 ## Ejemplo resuelto

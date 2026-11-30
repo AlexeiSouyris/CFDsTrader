@@ -10,13 +10,8 @@ import { postQuiz, reloadAcademy } from '@/lib/academy-api'
 import type { Lesson, QuizAnswer, QuizResult } from '@/lib/academy-contracts'
 import { dateTimeUtc, decimal } from '@/lib/format'
 import { GatewayError } from '@/lib/paper-api'
+import { numberAnswer, readAs } from '@/lib/quiz-number'
 import { cn } from '@/lib/utils'
-
-/** Un número escrito a mano como decimal del contrato ("-1,5" → "-1.5"), o null. Solo lee texto. */
-function numberAnswer(text: string): string | null {
-  const t = text.trim().replace(',', '.')
-  return /^-?\d{1,12}(\.\d{1,8})?$/.test(t) ? t : null
-}
 
 const errorText = (e: unknown) =>
   e instanceof GatewayError && e.status === 409
@@ -109,6 +104,11 @@ export function AcademyQuiz({ lesson, version }: { lesson: Lesson; version: stri
                       className="min-h-8 w-40 rounded-sm border border-border bg-surface px-2 font-mono text-[13px] aria-invalid:border-down"
                     />
                     {q.unit && <span className="text-muted-foreground">{q.unit}</span>}
+                    {readAs(answers[q.id]) && (
+                      <span className="text-[12px] text-muted-foreground">
+                        se lee {readAs(answers[q.id])}
+                      </span>
+                    )}
                   </label>
                 )}
                 {ok !== undefined && (
@@ -124,7 +124,7 @@ export function AcademyQuiz({ lesson, version }: { lesson: Lesson; version: stri
       </ol>
       {bad.length > 0 && (
         <p role="alert" className="text-[12px] text-down">
-          Escribí un número (por ejemplo 1,17 o -0,5) en{' '}
+          Escribí un número como en las preguntas (por ejemplo 1,17, -0,5 o 11.640) en{' '}
           {bad.length === 1 ? 'la pregunta' : 'las preguntas'} marcada{bad.length === 1 ? '' : 's'}.
         </p>
       )}

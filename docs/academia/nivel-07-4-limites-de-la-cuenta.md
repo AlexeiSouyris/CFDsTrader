@@ -56,7 +56,7 @@ que pierda menos y más despacio. Lo vas a ver con números en el caso real (lec
 
 ## Interactivo
 
-Un simulador de una mala racha: una serie de pérdidas seguidas, y el motor muestra en cada paso la
+**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: un simulador de una mala racha: una serie de pérdidas seguidas, y el motor muestra en cada paso la
 caída, el factor, el riesgo en € y cuándo saltaría el kill switch.
 
 ## Ejemplo resuelto

@@ -45,10 +45,12 @@ provisional = true
 # muestra de config/data_split.toml). La fecha real no viaja hasta el final.
 # PROVISORIOS (propuesta del diseño, §10.3 y §10.4): parámetros EDUCATIVOS, no de trading; el dueño
 # los puede cambiar cuando quiera.
-# Instrumentos del catálogo con velas de futuros guardadas: ES, NQ e YM desde 2011; FDAX solo desde
-# 03-2025 (su período de investigación es corto). Los costos son los del CFD de
-# config/instruments.toml.
-instruments = ["US500", "US100", "US30", "DE40"]
+# Instrumentos del catálogo con velas de futuros guardadas: ES, NQ e YM desde 2011. FDAX (DE40)
+# queda afuera (#900): sus velas empiezan en 03-2025 y, con los 12 meses fuera de muestra y el plan
+# de walk-forward de config/data_split.toml, todavía no tiene período de investigación, así que
+# cada sorteo de DE40 fallaba. Vuelve cuando tenga historia suficiente. Los costos son los del CFD
+# de config/instruments.toml.
+instruments = ["US500", "US100", "US30"]
 timeframes = ["15m", "1h"]
 # Velas: hoy solo las de los futuros (futures_candles de `futures_source`); las del CFD de IG casi
 # no tienen historia antes del fuera de muestra.
@@ -94,11 +96,11 @@ name = "Selector de fuente (CFD / futuros)"
 
 [[tools]]
 id = "tool.ticket_costs"
-name = "Columna de costos del ticket"
+name = "Columna de costos del ticket (todavía no está en la app)"
 
 [[tools]]
 id = "tool.cost_calculator"
-name = "Calculadora de costos"
+name = "Calculadora de costos (todavía no está en la app)"
 
 # Nivel 3 (#819).
 [[tools]]
@@ -123,12 +125,12 @@ name = "Regla de medición"
 
 [[tools]]
 id = "tool.journal_notes"
-name = "Notas del Diario"
+name = "Notas del Diario (todavía no está en la app)"
 
 # Nivel 4 (#819).
 [[tools]]
 id = "tool.pivots_layer"
-name = "Capa de pivotes del motor"
+name = "Capa de pivotes del motor (todavía no está en la app)"
 
 [[tools]]
 id = "tool.drawing"
@@ -136,11 +138,11 @@ name = "Dibujo: líneas horizontales, de tendencia y rectángulos"
 
 [[tools]]
 id = "tool.levels_layer"
-name = "Capa de soportes y resistencias"
+name = "Capa de soportes y resistencias (todavía no está en la app)"
 
 [[tools]]
 id = "tool.chart_patterns"
-name = "Patrones chartistas"
+name = "Patrones chartistas (todavía no está en la app)"
 
 # Nivel 5 (#819).
 [[tools]]
@@ -149,7 +151,7 @@ name = "Mapa de liquidez"
 
 [[tools]]
 id = "tool.sweep_structure"
-name = "Capas de sweep y estructura (BOS y CHoCH)"
+name = "Capas de sweep y estructura (BOS y CHoCH) (todavía no está en la app)"
 
 [[tools]]
 id = "tool.fvg_order_blocks"
@@ -162,7 +164,7 @@ name = "Estadísticas de FVG"
 # Nivel 6 (#828). RSI y VWAP no tienen herramienta: el motor no los calcula (lección 6.3).
 [[tools]]
 id = "tool.atr"
-name = "ATR"
+name = "ATR (todavía no está en la app)"
 
 [[tools]]
 id = "tool.moving_averages"
@@ -985,6 +987,28 @@ options = [
 ]
 answer = "b"
 
+[[lessons.questions]]
+id = "3.1.8"
+kind = "choice"
+prompt = "Una vela bajista abre en 6.004 y cierra en 5.997. La siguiente abre en 5.996 y cierra en 6.008. ¿Qué es la segunda para el motor?"
+options = [
+  { id = "a", text = "Una envolvente alcista: abre en el cierre anterior o abajo, cierra en la apertura anterior o arriba y su cuerpo es más grande." },
+  { id = "b", text = "Un martillo." },
+  { id = "c", text = "Nada: le falta una caída previa." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "3.1.9"
+kind = "choice"
+prompt = "Una vela con la forma exacta de un martillo aparece después de una subida (el cierre anterior es mayor que el de 5 velas antes). ¿Es un martillo para el motor?"
+options = [
+  { id = "a", text = "Sí: la forma alcanza." },
+  { id = "b", text = "No: el martillo pide que venga cayendo." },
+  { id = "c", text = "Sí, pero solo en 1 h." },
+]
+answer = "b"
+
 [[lessons]]
 id = "3.2"
 title = "Timeframes"
@@ -1065,6 +1089,87 @@ objective = "Escribir el plan antes de cada ejercicio de replay y una nota despu
 doc = "docs/academia/nivel-03-4-habito-plan-y-nota.md"
 exam = "none"
 unlocks = ["tool.journal_notes"]
+
+# Taller práctico de las herramientas del gráfico (#888, pedido del dueño del 30-11-2026). No abre
+# nada: cada herramienta la sigue abriendo su lección (3.3 la regla, 4.2 el dibujo).
+[[lessons]]
+id = "3.5"
+title = "Taller: las herramientas del gráfico"
+objective = "Usar cada herramienta del gráfico: navegar, medir, línea horizontal, línea de tendencia, zona, borrar y cambiar de timeframe."
+doc = "docs/academia/nivel-03-5-taller-herramientas.md"
+exam = "quiz"
+unlocks = []
+
+[[lessons.questions]]
+id = "3.5.1"
+kind = "choice"
+prompt = "Querés marcar en el gráfico un soporte en 5.995, de punta a punta. ¿Qué herramienta usás?"
+options = [
+  { id = "a", text = "La línea horizontal: con un clic queda en ese precio" },
+  { id = "b", text = "La línea de tendencia" },
+  { id = "c", text = "La regla de medición" },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "3.5.2"
+kind = "choice"
+prompt = "Estás en modo Navegar y querés medir sin apretar el botón de la regla. ¿Qué hacés?"
+options = [
+  { id = "a", text = "Doble clic sobre una vela" },
+  { id = "b", text = "Shift + arrastrar de un punto a otro" },
+  { id = "c", text = "Girar la rueda del mouse" },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "3.5.3"
+kind = "choice"
+prompt = "Dibujaste una línea horizontal en el US500 en 15 m y cambiás el gráfico a 1 h. ¿Qué pasa con la línea?"
+options = [
+  { id = "a", text = "Se borra: los dibujos son de cada timeframe" },
+  { id = "b", text = "Se mueve a la última vela" },
+  { id = "c", text = "Sigue en el mismo precio: se guarda con hora UTC y precio, por instrumento" },
+]
+answer = "c"
+
+[[lessons.questions]]
+id = "3.5.4"
+kind = "choice"
+prompt = "Tenés cinco dibujos y querés borrar solo uno. ¿Cómo?"
+options = [
+  { id = "a", text = "Con Navegar, clic sobre el dibujo y Supr (o «Borrar dibujo»)" },
+  { id = "b", text = "Con la papelera de la barra de dibujo" },
+  { id = "c", text = "Cambiando de timeframe" },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "3.5.5"
+kind = "number"
+prompt = "Cuatro velas de 15 m tienen máximos 6.010, 6.012, 6.008 y 6.009. ¿Cuál es el máximo de la vela de 1 h que forman?"
+answer = "6012"
+tolerance = "0"
+unit = "pts"
+
+[[lessons.questions]]
+id = "3.5.6"
+kind = "number"
+prompt = "Medís del cierre de una vela (6.001) al cierre de otra (6.028). ¿Cuántos puntos marca la medición?"
+answer = "27"
+tolerance = "0"
+unit = "pts"
+
+[[lessons.questions]]
+id = "3.5.7"
+kind = "choice"
+prompt = "¿Qué hace el motor con las líneas y zonas que dibujás?"
+options = [
+  { id = "a", text = "Las usa para generar señales" },
+  { id = "b", text = "Nada: son solo visuales, no generan señales ni órdenes" },
+  { id = "c", text = "Abre una orden en paper cuando el precio las toca" },
+]
+answer = "b"
 
 # --- Nivel 4: estructura (#819). Pivotes, soportes y resistencias, tendencia y dobles techos y
 # suelos con las definiciones del motor (spec §4, §5.2 y §5.3; config/patterns.toml y
@@ -1154,6 +1259,17 @@ options = [
   { id = "a", text = "Cuando el máximo de una vela pasa el neckline." },
   { id = "b", text = "Cuando una vela cierra arriba del neckline y la anterior había cerrado en el neckline o abajo." },
   { id = "c", text = "Cuando el precio vuelve a tocar el neckline desde arriba." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "4.3.7"
+kind = "choice"
+prompt = "Doble suelo con neckline en 6.040, ya confirmado S2. Tres velas seguidas cierran en 6.035, 6.038 y 6.049. ¿En cuál está el gatillo?"
+options = [
+  { id = "a", text = "En la primera (6.035): ya está cerca del neckline." },
+  { id = "b", text = "En la tercera (6.049): cierra arriba de 6.040 y la anterior cerró debajo." },
+  { id = "c", text = "En ninguna: el gatillo pide tocar el neckline desde arriba." },
 ]
 answer = "b"
 
@@ -1310,6 +1426,17 @@ prompt = "Hay un CHoCH en la vela 100. Cuenta como reciente durante 12 velas, la
 answer = "111"
 tolerance = "0"
 unit = "vela"
+
+[[lessons.questions]]
+id = "5.2.7"
+kind = "choice"
+prompt = "Último pivote alto de 15 m confirmado: 6.030. Dos velas seguidas cierran en 6.026 y 6.034, y la tendencia de 1 h es ALCISTA. ¿Qué marca el motor en la segunda?"
+options = [
+  { id = "a", text = "Un BOS: ruptura alcista a favor de la tendencia de 1 h." },
+  { id = "b", text = "Un sweep." },
+  { id = "c", text = "Un CHoCH." },
+]
+answer = "a"
 
 [[lessons]]
 id = "5.3"
@@ -1884,7 +2011,7 @@ prompt = "Al S&P 500 le queda lugar para arriesgar 30 € en el grupo y la dista
 options = [
   { id = "a", text = "Lo sube a 1, el mínimo." },
   { id = "b", text = "La rechaza: queda por debajo del mínimo del broker." },
-  { id = "c", text = "Abre 0,57 igual." },
+  { id = "c", text = "Abre 0,71 igual." },
   { id = "d", text = "Mueve el stop más cerca para que el tamaño llegue a 1." },
 ]
 answer = "b"
@@ -3273,6 +3400,79 @@ options = [
 ]
 answer = "b"
 
+# Absorción (#890, pedido del dueño del 30-11-2026). El motor todavía no la detecta: la definición
+# de la lección (volumen relativo ≥ 2 y rango ≤ 0,5 ATR en un nivel) es una propuesta provisoria y
+# su cálculo va en Rust en un Issue aparte. No abre nada.
+[[lessons]]
+id = "11.4"
+title = "Absorción"
+objective = "Saber qué quiere decir absorción, cómo definirla de forma medible con el volumen de los futuros y por qué es una lectura con varias explicaciones posibles."
+doc = "docs/academia/nivel-11-4-absorcion.md"
+exam = "quiz"
+unlocks = []
+
+[[lessons.questions]]
+id = "11.4.1"
+kind = "choice"
+prompt = "¿Qué se quiere decir con «absorción»?"
+options = [
+  { id = "a", text = "Que se operó mucho pero el precio casi no se movió: órdenes límite aguantaron a las de mercado." },
+  { id = "b", text = "Que el precio se movió mucho con poco volumen." },
+  { id = "c", text = "Que el precio va a girar seguro." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "11.4.2"
+kind = "number"
+prompt = "Una vela de futuros tiene 3.000 contratos y la mediana del volumen de las 20 velas anteriores es 1.000. ¿Cuál es su volumen relativo?"
+answer = "3"
+tolerance = "0"
+
+[[lessons.questions]]
+id = "11.4.3"
+kind = "choice"
+prompt = "Volumen relativo 3, rango 0,3 ATR y el mínimo toca un soporte del motor. Con la definición de la lección (volumen relativo ≥ 2, rango ≤ 0,5 ATR, en un nivel), ¿es absorción?"
+options = [
+  { id = "a", text = "Sí: cumple las tres condiciones." },
+  { id = "b", text = "No: el rango es demasiado chico." },
+  { id = "c", text = "No: falta saber el delta." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "11.4.4"
+kind = "choice"
+prompt = "Volumen relativo 3 y un rango de 2 ATR, con cuerpo grande, en un soporte. ¿Es absorción?"
+options = [
+  { id = "a", text = "Sí, porque hubo mucho volumen." },
+  { id = "b", text = "No: hubo mucho avance; se parece más a una vela de desplazamiento." },
+  { id = "c", text = "Sí, porque está en un soporte." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.4.5"
+kind = "choice"
+prompt = "¿De dónde sale el volumen para buscar absorciones en esta app?"
+options = [
+  { id = "a", text = "Del CFD de IG." },
+  { id = "b", text = "De las velas de los futuros (Databento): cuánto se operó, no quién agredió." },
+  { id = "c", text = "Del libro de órdenes en vivo." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.4.6"
+kind = "choice"
+prompt = "Viste una absorción en un soporte. ¿Qué podés decir del precio que sigue?"
+options = [
+  { id = "a", text = "Que va a subir: alguien defendió el soporte." },
+  { id = "b", text = "Nada seguro: tiene varias explicaciones posibles y no está probada como señal." },
+  { id = "c", text = "Que va a romper el soporte." },
+]
+answer = "b"
+
 [[lessons]]
 id = "12.1"
 title = "Cómo funcionan las cuentas fondeadas"
@@ -3297,7 +3497,7 @@ answer = "b"
 id = "12.1.2"
 kind = "number"
 prompt = "Cuenta de 50.000 con caída máxima de 2.000 que sigue al máximo intradía, sin traba. Llegás a estar +1.500 sin realizar y cerrás en 50.000. ¿Cuánto margen te queda antes de fallar?"
-answer = "1500"
+answer = "500"
 tolerance = "0"
 
 [[lessons.questions]]

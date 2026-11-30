@@ -5,6 +5,7 @@ import type { FundMovement, FundSummary } from '@/lib/fund-api'
 import { FUND, FUND_EXAMPLE } from '@/mocks'
 import { PerformanceView } from '@/views/performance'
 import { FundView } from '@/views/phase10'
+import { clearRemoteCache } from '@/lib/liquidity-api'
 
 /**
  * El ejemplo del glosario (Ana, Beto y Caro) tal como lo manda el gateway (#312). Los números los
@@ -125,11 +126,27 @@ describe('fondo del motor (fase 6b, #312)', () => {
   it('es un resumen sin vidrio y dibuja la curva con el NAV de cada liquidación (#581)', async () => {
     gateway()
     const { container } = render(<FundView />)
-    const curve = await screen.findByRole('img', { name: /Valor de la unidad en 3 liquidaciones/ })
+    const curve = await screen.findByRole('img', { name: /Valor de la unidad en 2 liquidaciones/ })
     expect(curve).toHaveAccessibleName(/de 1,0000 el .* a 1,1000 el/)
     const section = container.querySelector('[data-section="fund"]')
     expect(section).not.toHaveAttribute('data-glass')
     expect(screen.getByText(/Resultados del pasado, no promesas/)).toBeInTheDocument()
+  })
+
+  it('varios movimientos de una sola liquidación no dibujan una línea plana', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request) =>
+        String(input) === '/api/v1/fund'
+          ? Response.json(SUMMARY)
+          : Response.json(MOVEMENTS.slice(0, 2)),
+      ),
+    )
+    render(<FundView />)
+    expect(
+      await screen.findByText('La curva aparece con dos liquidaciones o más.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /Valor de la unidad en/ })).toBeNull()
   })
 
   it('sin gateway muestra el ejemplo, con el sello EJEMPLO', async () => {
@@ -151,6 +168,8 @@ describe('fondo del motor (fase 6b, #312)', () => {
     expect(await screen.findByText('simulación, del motor')).toBeInTheDocument()
     expect(screen.getByText(/250,000000 unidades/)).toBeInTheDocument()
     unmount()
+    // otra sesión: sin lo compartido de la anterior (#886)
+    clearRemoteCache()
     vi.unstubAllGlobals()
 
     gateway(false)

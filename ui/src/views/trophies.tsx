@@ -85,8 +85,8 @@ export function CompetitionView() {
         role="status"
         className="max-w-[68ch] border-l-2 border-accent py-1 pl-4 text-[13.5px] leading-relaxed text-muted-foreground"
       >
-        Todavía no hay trofeos: se ganan con las operaciones en simulación, y el runner arranca el
-        27-11. Abajo están los previstos con su regla; ninguno está logrado todavía.
+        Todavía no hay trofeos: se ganan con las operaciones en simulación del runner. Abajo están
+        los previstos con su regla; ninguno está logrado todavía.
       </p>
 
       {/* grilla de líneas finas: cada celda pone su borde derecho e inferior; la lista, el de arriba y el izquierdo */}

@@ -14,6 +14,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 
 import { AcademyQuiz } from '@/components/ui/academy-quiz'
 import { LessonText } from '@/components/ui/lesson-text'
+import { LessonWalkthrough } from '@/components/ui/lesson-walkthrough'
 import { ReplayExamStart } from '@/components/ui/replay-lesson'
 import { ToolLock } from '@/components/ui/tool-lock'
 import type {
@@ -24,7 +25,8 @@ import type {
   Level,
 } from '@/lib/academy-contracts'
 import { fetchLessonDoc, postEvent, useAcademy } from '@/lib/academy-api'
-import { takeFocusedLesson } from '@/lib/academy-locks'
+import { onFocusLesson, takeFocusedLesson } from '@/lib/academy-locks'
+import { LESSON_SCENES } from '@/lib/academy-scenes'
 import { dateTimeUtc, decimal } from '@/lib/format'
 import { requestLabTool } from '@/lib/lab-focus'
 import { cn } from '@/lib/utils'
@@ -69,6 +71,18 @@ function Academy({ catalog, progress }: { catalog: AcademyCatalog; progress: Aca
       null,
   )
   const [moved, setMoved] = useState(false)
+  // un candado de esta misma página (el de Replay libre) también abre su lección (#914)
+  useEffect(
+    () =>
+      onFocusLesson(() => {
+        const id = takeFocusedLesson()
+        if (id) {
+          setSelected(id)
+          setMoved(true)
+        }
+      }),
+    [],
+  )
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     if (!moved) return
@@ -312,6 +326,12 @@ function LessonPage({
       <Part title="Objetivo">
         <p className="max-w-[68ch] text-[14px] leading-relaxed">{lesson.objective}</p>
       </Part>
+
+      {LESSON_SCENES[lesson.id] && (
+        <Part title="Paso a paso">
+          <LessonWalkthrough key={lesson.id} scenes={LESSON_SCENES[lesson.id]!} />
+        </Part>
+      )}
 
       <Part title="Lección">
         {lesson.doc === null ? (

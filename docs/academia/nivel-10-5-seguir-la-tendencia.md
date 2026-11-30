@@ -66,7 +66,7 @@ diarios y a **16 mercados** (bolsas, bonos, monedas y materias primas), donde el
 
 ## Interactivo
 
-La tendencia de 12 meses de los tres índices sobre el gráfico diario, con R016 al lado (antes y
+**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: la tendencia de 12 meses de los tres índices sobre el gráfico diario, con R016 al lado (antes y
 después de costos, y contra comprar y mantener).
 
 ## Ejercicio
