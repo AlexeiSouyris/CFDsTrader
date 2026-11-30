@@ -2,26 +2,23 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { ViewErrorBoundary } from '@/components/ui/view-error'
+import { reloadOnce } from '@/lib/chunk-reload'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ViewErrorBoundary>
+      <App />
+    </ViewErrorBoundary>
   </StrictMode>,
 )
 
-// Vistas en chunks aparte (#886): si después de un build nuevo falta el chunk viejo que pide esta
-// pestaña, se recarga para tomar el `index.html` nuevo. Una sola vez por pestaña: la marca evita
-// un bucle.
-const RELOADED_KEY = 'cfds.chunk-reload'
+// Vistas en chunks aparte (#886, #988): si después de un build nuevo (o con el gateway
+// reiniciándose) falta el chunk que pide esta pestaña, se limpia la caché del service worker y se
+// recarga para tomar el `index.html` nuevo. Una sola vez por minuto y pestaña (marca en
+// `sessionStorage`): si vuelve a fallar, el error sigue y la vista muestra el aviso «Recargar».
 window.addEventListener('vite:preloadError', (event) => {
-  try {
-    if (sessionStorage.getItem(RELOADED_KEY)) return
-    sessionStorage.setItem(RELOADED_KEY, '1')
-  } catch {
-    return
-  }
-  event.preventDefault()
-  location.reload()
+  if (reloadOnce()) event.preventDefault()
 })
 
 // PWA (#307): el service worker guarda solo el armazón, nunca /api (ver `public/sw.js`). Solo en

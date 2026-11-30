@@ -14,6 +14,7 @@ import { AppShell } from '@/components/ui/app-shell'
 import { NotFound } from '@/components/ui/not-found'
 import { PortalTransition } from '@/components/ui/portal-transition'
 import { SignIn } from '@/components/ui/sign-in'
+import { ViewErrorBoundary } from '@/components/ui/view-error'
 import { CURRENT_MEMBER, NOTICES } from '@/mocks'
 import { introOnStart, introPreview, markIntroSeen } from '@/lib/intro-pref'
 import { whenIdle } from '@/lib/lazy-view'
@@ -232,29 +233,31 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
             notices={NOTICES}
             user={CURRENT_MEMBER}
           >
-            <Suspense fallback={<div aria-busy="true" className="min-h-[50vh]" />}>
-              <div key={view} data-dir={dir} className="view-enter">
-                {view === 'backtest' && <BacktestView />}
-                {view === 'performance' && <PerformanceView onOpen={select} />}
-                {view === 'investigacion' && <ResearchView onOpen={select} />}
-                {view === 'laboratorio' && <LabView />}
-                {view === 'inicio' && <HomeView onOpen={select} />}
-                {view === 'panel' && <PanelView onOpen={select} />}
-                {view === 'propuestas' && <ProposalsView member={CURRENT_MEMBER} />}
-                {view === 'terminal' && <TerminalView member={CURRENT_MEMBER} />}
-                {view === 'graficos' && <ChartsView />}
-                {view === 'multigrafico' && <MultichartView />}
-                {view === 'liquidez' && <LiquidityView />}
-                {view === 'noticias' && <NewsView />}
-                {view === 'operaciones' && <JournalView />}
-                {view === 'fondo' && <FundView />}
-                {view === 'competencia' && <CompetitionView />}
-                {view === 'academia' && <AcademyView />}
-                {view === 'replay' && <ReplayView />}
-                {view === 'glosario' && <GlossaryView />}
-                {view === NOT_FOUND && <NotFound onHome={() => select(HOME_VIEW)} />}
-              </div>
-            </Suspense>
+            <ViewErrorBoundary key={view}>
+              <Suspense fallback={<div aria-busy="true" className="min-h-[50vh]" />}>
+                <div key={view} data-dir={dir} className="view-enter">
+                  {view === 'backtest' && <BacktestView />}
+                  {view === 'performance' && <PerformanceView onOpen={select} />}
+                  {view === 'investigacion' && <ResearchView onOpen={select} />}
+                  {view === 'laboratorio' && <LabView />}
+                  {view === 'inicio' && <HomeView onOpen={select} />}
+                  {view === 'panel' && <PanelView onOpen={select} />}
+                  {view === 'propuestas' && <ProposalsView member={CURRENT_MEMBER} />}
+                  {view === 'terminal' && <TerminalView member={CURRENT_MEMBER} />}
+                  {view === 'graficos' && <ChartsView />}
+                  {view === 'multigrafico' && <MultichartView />}
+                  {view === 'liquidez' && <LiquidityView />}
+                  {view === 'noticias' && <NewsView />}
+                  {view === 'operaciones' && <JournalView />}
+                  {view === 'fondo' && <FundView />}
+                  {view === 'competencia' && <CompetitionView />}
+                  {view === 'academia' && <AcademyView />}
+                  {view === 'replay' && <ReplayView />}
+                  {view === 'glosario' && <GlossaryView />}
+                  {view === NOT_FOUND && <NotFound onHome={() => select(HOME_VIEW)} />}
+                </div>
+              </Suspense>
+            </ViewErrorBoundary>
           </AppShell>
         )}
       </div>
