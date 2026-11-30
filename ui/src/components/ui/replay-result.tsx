@@ -22,6 +22,8 @@ const RULE: Record<ExamRule['rule'], string> = {
   level_precision: 'Precisión de niveles suficiente',
   enough_pivots: 'Pivotes suficientes para el examen',
   pivot_precision: 'Precisión de pivotes suficiente',
+  enough_judgements: 'Velas juzgadas suficientes',
+  judgement_accuracy: 'Juicios de las reglas de Bruni correctos (precisión suficiente)',
 }
 
 const PIVOT: Record<PivotGrade['marks'][number]['status'], string> = {

@@ -13,8 +13,11 @@
 //! - [`lesson_doc`]: el texto de cada lección (`docs/academia/*.md`): formato, aviso, sin
 //!   promesas y cada cifra comparada con su fuente del repo (#760); [`LessonDocs`] lo lee al
 //!   arrancar, solo dentro de `docs/academia/`, para servirlo (`academy_lesson_doc.v1`, #798).
+//! - [`bruni`]: la práctica de las reglas de Bruni en el replay (#968): juicios del alumno contra
+//!   la «Lente Bruni» del motor.
 //! - [`widgets`]: los cálculos de ejemplo de los interactivos de las lecciones (#925).
 
+pub mod bruni;
 pub mod catalog;
 pub mod grade;
 pub mod lesson_doc;

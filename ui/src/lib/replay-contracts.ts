@@ -7,7 +7,7 @@
 type Decimal = string
 type Utc = string
 
-export type ReplayKind = 'practice' | 'levels' | 'trades' | 'pivots'
+export type ReplayKind = 'practice' | 'levels' | 'trades' | 'pivots' | 'bruni'
 
 /** Una vela cerrada sin su fecha real. */
 export type ReplayBar = {
@@ -26,6 +26,8 @@ export type ReplayRules = {
   trades_per_exam: number
   /** pivotes marcados como mínimo en un examen de pivotes (#800); omitido en sesiones viejas */
   pivots_per_exam?: number
+  /** velas juzgadas como mínimo en un examen de Bruni (#968); omitido en sesiones viejas */
+  judgements_per_exam?: number
   level_tolerance_atr: Decimal
   stop_min_atr: Decimal
   stop_max_atr: Decimal
@@ -103,6 +105,8 @@ export type ExamRule = {
     | 'level_precision'
     | 'enough_pivots'
     | 'pivot_precision'
+    | 'enough_judgements'
+    | 'judgement_accuracy'
   passed: boolean
 }
 
@@ -126,6 +130,44 @@ export type PivotGrade = {
   coverage_pct: Decimal | null
   marks: PivotMarkGrade[]
   engine_pivots: { bar_index: number; kind: 'pivot_high' | 'pivot_low'; confirmed_at: number }[]
+}
+
+/** Qué se juzga en la práctica de Bruni (`replay_judgement.v1#/$defs/key`, #968). */
+export type JudgementKey =
+  | 'structure'
+  | 'displacement'
+  | 'value_area_return'
+  | 'close_beyond_previous'
+  | 'close_beyond_value_area'
+  | 'volume'
+  | 'setup'
+
+/** `replay_judgement.v1#/$defs/request`. */
+export type JudgementRequest = {
+  side: 'long' | 'short'
+  answers: Partial<Record<JudgementKey, boolean>>
+}
+
+/** `replay_judgement.v1`. */
+export type ReplayJudgement = JudgementRequest & { judgement_id: number; cursor: number }
+
+/** El bloque `bruni` de `exam_result.v1`. */
+export type BruniGrade = {
+  judged: number
+  counted: number
+  correct: number
+  accuracy_pct: Decimal | null
+  judgements: {
+    judgement_id: number
+    cursor: number
+    side: 'long' | 'short'
+    answers: {
+      key: JudgementKey
+      answer: boolean
+      engine: 'met' | 'not_met' | 'no_data' | 'not_applicable'
+      correct: boolean | null
+    }[]
+  }[]
 }
 
 /** Lo que pasó con una entrada; los R son null sin stop (sin stop no hay R). */
@@ -162,6 +204,8 @@ export type ExamResult = {
   } | null
   /** null u omitido si no hubo marcas de pivotes y la sesión no es de pivotes (#800) */
   pivots?: PivotGrade | null
+  /** los juicios de las reglas de Bruni contra la lente del motor (#968) */
+  bruni?: BruniGrade
   revealed: {
     instrument_id: string
     timeframe: '15m' | '1h'

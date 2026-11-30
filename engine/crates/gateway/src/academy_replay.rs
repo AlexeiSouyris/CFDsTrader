@@ -8,6 +8,8 @@
 //! | `POST /api/v1/academy/replay/{id}/step` | `replay_step.v1#/$defs/request` → `replay_step.v1` |
 //! | `POST /api/v1/academy/replay/{id}/marks` | `replay_mark.v1#/$defs/request` → `replay_mark.v1` |
 //! | `POST /api/v1/academy/replay/{id}/orders` | `replay_order.v1#/$defs/request` → `replay_order.v1` |
+//! | `POST /api/v1/academy/replay/{id}/judgements` | `replay_judgement.v1#/$defs/request` → `replay_judgement.v1` (#968) |
+//! | `POST /api/v1/academy/replay/{id}/lens` | → `bruni_lens.v1` con las velas hasta el cursor, sin fechas (#968) |
 //! | `POST /api/v1/academy/replay/{id}/finish` | → `exam_result.v1` (y la sesión se cierra) |
 //!
 //! Todas son `POST` con los chequeos de escritura del gateway ([`crate::paper::write_guard`]):
@@ -20,18 +22,19 @@
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-use cfds_academy::grade::{GradeConfig, ReplayCosts, grade};
+use cfds_academy::bruni::{JudgementRequest, LensDeps, session_lens};
+use cfds_academy::grade::{GradeConfig, ReplayCosts, grade, with_bruni};
 use cfds_academy::replay::{
-    BarRange, BarStore, MarkRequest, OrderRequest, ProcessRules, ReplayError, ReplaySession,
-    SessionRequest, StepRequest, open_session,
+    BarRange, BarStore, MarkRequest, OrderRequest, ProcessRules, ReplayError, ReplayKind,
+    ReplaySession, SessionRequest, StepRequest, open_session,
 };
 use cfds_academy::session_flow::SessionFlowDeps;
 use cfds_academy::{AcademyConfig, EventBody, ExamKind};
 use cfds_backtest::research::program4::SplitMix64;
 use cfds_backtest::{BacktestConfig, Commission, market_terms_from_catalog};
-use cfds_core::{Candle, InstrumentId, Timeframe};
+use cfds_core::{Candle, FuturesBar, InstrumentId, Timeframe};
 use cfds_liquidity::SessionFlowConfig;
-use cfds_market_data::{Catalog, ExchangeCalendar, SplitConfig};
+use cfds_market_data::{CandleSources, Catalog, ExchangeCalendar, FuturesFeeds, SplitConfig};
 use cfds_patterns::PatternsConfig;
 use cfds_risk::RiskConfig;
 use cfds_storage::PgStore;
@@ -44,10 +47,13 @@ use crate::paper::{HttpIn, write_guard};
 
 const PREFIX: &str = "/api/v1/academy/replay";
 
-/// Las velas de los futuros guardadas (`futures_candles` de `source`).
+/// Las velas de los futuros guardadas (`futures_candles` de `source`), y para la «Lente Bruni»
+/// (#968) sus barras de 1 minuto (`futures_bars_1m` del futuro de `feeds`) y los datos fuertes de
+/// `official_releases`.
 pub struct PgBars<'a> {
     pub store: &'a PgStore,
     pub source: &'a str,
+    pub feeds: &'a FuturesFeeds,
 }
 
 impl BarStore for PgBars<'_> {
@@ -70,6 +76,45 @@ impl BarStore for PgBars<'_> {
             .await
             .map_err(|e| e.to_string())
     }
+
+    async fn minute_bars(
+        &self,
+        id: &InstrumentId,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<FuturesBar>, String> {
+        let Some(f) = self.feeds.get(id) else {
+            return Ok(Vec::new());
+        };
+        self.store
+            .futures_bars(self.source, &f.dataset, &f.symbol, id, from, to)
+            .await
+            .map_err(|e| e.to_string())
+    }
+
+    async fn scheduled_releases(
+        &self,
+        series: &[(String, String)],
+        rescheduled: bool,
+        until: DateTime<Utc>,
+    ) -> Result<Vec<DateTime<Utc>>, String> {
+        let mut out = Vec::new();
+        for (source, name) in series {
+            let rows = self
+                .store
+                .official_releases(source, name, until)
+                .await
+                .map_err(|e| e.to_string())?;
+            out.extend(
+                rows.iter()
+                    .filter(|r| {
+                        r.status == "scheduled" || (rescheduled && r.status == "rescheduled")
+                    })
+                    .filter_map(|r| r.scheduled_at),
+            );
+        }
+        Ok(out)
+    }
 }
 
 /// Lo que el replay lee de config, validado al arrancar.
@@ -82,6 +127,8 @@ pub struct ReplayDeps {
     /// Niveles de sesión y flujo estimado del interactivo de las lecciones 11.5 a 11.7 (#967);
     /// sin esto, ese interactivo responde 503.
     pub session_flow: Option<SessionFlowDeps>,
+    /// La «Lente Bruni» de la práctica de sus reglas (#968); sin esto, sus rutas responden 503.
+    pub bruni: Option<LensDeps>,
 }
 
 impl ReplayDeps {
@@ -123,7 +170,40 @@ impl ReplayDeps {
             },
             costs,
             session_flow: None,
+            bruni: None,
         })
+    }
+
+    /// Suma lo de la práctica de Bruni (#968): las reglas congeladas de `config/research.toml`,
+    /// los vencimientos de `config/candle_sources.toml` y la sesión de cada instrumento de
+    /// `[replay] bruni_instruments`.
+    pub fn with_bruni(
+        mut self,
+        academy: &AcademyConfig,
+        research: &str,
+        sources: &CandleSources,
+        calendar: &ExchangeCalendar,
+    ) -> Result<Self, String> {
+        let r = cfds_backtest::research::ResearchConfig::from_toml(research)?;
+        let mut sessions = BTreeMap::new();
+        for id in &academy.replay.bruni_instruments {
+            let s = calendar
+                .session_for(id)
+                .ok_or_else(|| format!("bruni: {id} no tiene sesión en el calendario"))?;
+            if !self.costs.contains_key(id) {
+                return Err(format!(
+                    "bruni: {id} tiene que estar en [replay] instruments"
+                ));
+            }
+            sessions.insert(id.clone(), s.clone());
+        }
+        self.bruni = Some(LensDeps {
+            cfg4: r.program4,
+            cfg: r.program4_c,
+            sources: sources.clone(),
+            sessions,
+        });
+        Ok(self)
     }
 
     /// Suma lo del interactivo de niveles de sesión (#967): `config/session_flow.toml` y la sesión
@@ -287,9 +367,14 @@ pub async fn respond_replay<B: BarStore, S: AcademyStore>(
             Ok(r) => sessions.with(id, |s| s.order(r).map(|v| json(&v))),
             Err(reply) => return reply,
         },
+        "judgements" => match parse::<JudgementRequest>(req.body, "replay_judgement") {
+            Ok(r) => sessions.with(id, |s| s.judge(r).map(|v| json(&v))),
+            Err(reply) => return reply,
+        },
+        "lens" => return lens(bars, sessions, deps, id).await,
         "finish" => {
             let member = routes.member_id.as_str();
-            return finish(store, member, sessions, deps, academy, id, now).await;
+            return finish(bars, store, member, sessions, deps, academy, id, now).await;
         }
         _ => return text(404, "ruta desconocida"),
     };
@@ -300,10 +385,39 @@ pub async fn respond_replay<B: BarStore, S: AcademyStore>(
     }
 }
 
+/// La lente de la sesión `id` con las velas hasta el cursor (#968). Copia la sesión para no tener
+/// el candado mientras lee la base.
+async fn lens<B: BarStore>(
+    bars: &B,
+    sessions: &ReplaySessions,
+    deps: &ReplayDeps,
+    id: &str,
+) -> Reply {
+    let Some(lens_deps) = &deps.bruni else {
+        return text(503, "la lente Bruni no está configurada");
+    };
+    let Some(s) = sessions.with(id, |s| s.clone()) else {
+        return text(404, "no hay una sesión abierta con ese id");
+    };
+    if !lens_deps.sessions.contains_key(&s.draw.instrument_id) || s.draw.timeframe != Timeframe::M15
+    {
+        return text(
+            409,
+            "la lente solo existe en 15 m y en los instrumentos de la práctica",
+        );
+    }
+    match session_lens(bars, &s, s.cursor(), lens_deps).await {
+        Ok(v) => json(&v),
+        Err(e) => error(e),
+    }
+}
+
 /// Termina y califica la sesión `id`. Si es el examen de una lección, guarda el intento **antes**
 /// de responder (#759): si no se puede, no hay nota y la sesión vuelve tal como estaba (sin
 /// terminar), para pedir `finish` otra vez.
-async fn finish<S: AcademyStore>(
+#[allow(clippy::too_many_arguments)]
+async fn finish<B: BarStore, S: AcademyStore>(
+    bars: &B,
     store: &S,
     member: &str,
     sessions: &ReplaySessions,
@@ -333,10 +447,33 @@ async fn finish<S: AcademyStore>(
         };
         grade(&done, g, costs, now)
     });
-    let result = match graded {
+    let mut result = match graded {
         Ok(r) => r,
         Err(e) => return error(e),
     };
+    // Los juicios de Bruni (#968) contra la lente de todas las velas (no repinta: lo de cada vela
+    // juzgada es lo mismo que se veía con el cursor ahí).
+    if done.kind == ReplayKind::Bruni || !done.judgements.is_empty() {
+        let Some(lens_deps) = &deps.bruni else {
+            sessions.restore(n, open);
+            return text(503, "la lente Bruni no está configurada");
+        };
+        match session_lens(bars, &done, done.last_index(), lens_deps).await {
+            Ok(view) => {
+                result = with_bruni(
+                    result,
+                    &done,
+                    &view.candles,
+                    academy.catalog.thresholds.quiz_pass_pct,
+                    academy.replay.judgements_per_exam,
+                );
+            }
+            Err(e) => {
+                sessions.restore(n, open);
+                return error(e);
+            }
+        }
+    }
     if let Some(lesson_id) = result.lesson_id.clone() {
         let attempt = EventBody::ReplayAttempt {
             lesson_id,

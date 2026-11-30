@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/replay_judgement.v1.schema.json",
+  "title": "Replay judgement v1",
+  "description": "Un juicio del alumno en la práctica de las reglas de Bruni (#968): en la vela del cursor y para un lado, si cree que se cumple cada condición (estructura actual a favor, área de valor y POC desplazados, vuelta al área de valor de ayer, cierre más allá de la vela anterior + m, cierre más allá del VAH/VAL + m, volumen eficiente) y si se armó el setup completo. Respuesta de POST /api/v1/academy/replay/{session_id}/judgements (el pedido es $defs/request). Lleva el cursor del momento: lo corrige el motor al terminar contra la «Lente Bruni» (exam_result.v1, bloque bruni). Una vez por vela y lado.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "judgement_id",
+    "cursor",
+    "side",
+    "answers"
+  ],
+  "properties": {
+    "judgement_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cursor": {
+      "description": "La vela que se juzgó (la del cursor al juzgar).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "side": {
+      "$ref": "#/$defs/side"
+    },
+    "answers": {
+      "$ref": "#/$defs/answers"
+    }
+  },
+  "$defs": {
+    "side": {
+      "enum": [
+        "long",
+        "short"
+      ]
+    },
+    "key": {
+      "enum": [
+        "structure",
+        "displacement",
+        "value_area_return",
+        "close_beyond_previous",
+        "close_beyond_value_area",
+        "volume",
+        "setup"
+      ]
+    },
+    "answers": {
+      "description": "Condición → sí (true) o no (false). Al menos una.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/key"
+      },
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "side",
+        "answers"
+      ],
+      "properties": {
+        "side": {
+          "$ref": "#/$defs/side"
+        },
+        "answers": {
+          "$ref": "#/$defs/answers"
+        }
+      }
+    }
+  }
+}

@@ -11,6 +11,7 @@
  */
 import { useState, type KeyboardEvent } from 'react'
 
+import { BruniPractice, BruniResult } from '@/components/ui/replay-bruni'
 import { ReplayChart } from '@/components/ui/replay-chart'
 import { LessonExamBanner, LessonVerdict } from '@/components/ui/replay-lesson'
 import { MarkForm, SessionLog, StudyTicket, type Picked } from '@/components/ui/replay-tools'
@@ -18,6 +19,7 @@ import { ReplayResult } from '@/components/ui/replay-result'
 import { Segmented } from '@/components/ui/segmented'
 import { ToolLock } from '@/components/ui/tool-lock'
 import { reloadAcademy } from '@/lib/academy-api'
+import { LENS_INSTRUMENTS } from '@/lib/bruni-lens'
 import { decimal, priceDigits } from '@/lib/format'
 import { instrumentLabel, useInstrumentNames } from '@/lib/liquidity-api'
 import { GatewayError } from '@/lib/paper-api'
@@ -54,6 +56,8 @@ const KINDS: [ReplayKind, string][] = [
   ['levels', 'Niveles'],
   ['pivots', 'Pivotes'],
   ['trades', 'Operaciones'],
+  // juzgar las reglas de Bruni contra la lente del motor (#968)
+  ['bruni', 'Bruni'],
 ]
 
 const button =
@@ -145,7 +149,9 @@ export function ReplayView() {
           <p className="text-[12px] text-muted-foreground">
             {kind === 'practice'
               ? 'Práctica: sin nota.'
-              : 'Examen libre (sin lección): el motor lo califica, primero el proceso; la nota todavía no se guarda en el progreso.'}
+              : kind === 'bruni'
+                ? 'Bruni: el motor elige una sesión del US100 en 15 m; juzgás sus condiciones vela a vela y el motor las corrige contra su lente. Educativo: sus reglas no pasaron (lección 10.7).'
+                : 'Examen libre (sin lección): el motor lo califica, primero el proceso; la nota todavía no se guarda en el progreso.'}
           </p>
           <label className="grid max-w-72 gap-1 text-[12px]">
             <span className="font-semibold">Semilla (opcional, para repetir una sesión)</span>
@@ -177,6 +183,10 @@ export function ReplayView() {
   const total = s.warmup_bars + s.exam_bars
   const digits = priceDigits(bars.slice(0, 50).flatMap((b) => [b.open, b.high, b.low, b.close]))
   const r = s.rules
+  // la práctica de Bruni (#968): en su examen, o en una práctica del US100 en 15 m
+  const bruni =
+    s.kind === 'bruni' ||
+    (s.kind === 'practice' && s.timeframe === '15m' && LENS_INSTRUMENTS.includes(s.instrument_id))
   const onKey = (e: KeyboardEvent) => {
     const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement
     if (e.key === 'ArrowRight' && !busy && !done && !closed && !typing) {
@@ -285,6 +295,14 @@ export function ReplayView() {
         </div>
         {!closed && (
           <div className="panel grid content-start gap-4 p-3">
+            {bruni && (
+              <BruniPractice
+                sessionId={s.session_id}
+                cursor={cursor}
+                exam={s.kind === 'bruni'}
+                busy={busy}
+              />
+            )}
             <MarkForm picked={picked} busy={busy} onMark={(r) => void mark(r)} />
             <StudyTicket at={bars.at(-1)} busy={busy || done} onOrder={(r) => void order(r)} />
           </div>
@@ -304,6 +322,7 @@ export function ReplayView() {
           }}
         />
       )}
+      {result?.bruni && <BruniResult grade={result.bruni} />}
       {alert}
       {done && !closed && (
         <p role="status" className="text-[13px] font-semibold">

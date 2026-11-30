@@ -79,6 +79,12 @@ shift_prices = false
 max_step_bars = 100
 max_sessions = 8
 max_draws = 20
+# Práctica de las reglas de Bruni (#968): siempre en el US100 (el NQ, con volumen real) y en 15 m,
+# donde se congelaron sus reglas. Se juzgan las condiciones en la vela del cursor y el motor las
+# corrige contra la «Lente Bruni». Un examen pide al menos estas velas juzgadas y la precisión >=
+# quiz_pass_pct.
+bruni_instruments = ["US100"]
+judgements_per_exam = 8
 
 # Herramientas con candado (id estable que usa la UI). La lección que la abre es la que la lista
 # en `unlocks`; cada herramienta la abre exactamente una lección.

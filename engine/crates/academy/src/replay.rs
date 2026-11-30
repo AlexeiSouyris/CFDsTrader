@@ -26,6 +26,9 @@ pub enum ReplayKind {
     Trades,
     /// Marcar pivotes confirmados (#800).
     Pivots,
+    /// Juzgar paso a paso las condiciones de las reglas de Bruni y compararlas con la lente del
+    /// motor (#968). Siempre en `bruni_instruments` y en 15 m.
+    Bruni,
 }
 
 /// `[replay]` de `config/academy.toml`. Umbrales educativos y PROVISORIOS.
@@ -48,6 +51,10 @@ pub struct ReplayConfig {
     pub max_step_bars: usize,
     pub max_sessions: usize,
     pub max_draws: u32,
+    /// Instrumentos de la práctica de Bruni (#968): donde se congelaron sus reglas.
+    pub bruni_instruments: Vec<InstrumentId>,
+    /// Velas juzgadas como mínimo en un examen de Bruni (#968).
+    pub judgements_per_exam: usize,
 }
 
 impl ReplayConfig {
@@ -58,12 +65,14 @@ impl ReplayConfig {
             self.practice_bars,
             self.trades_per_exam,
             self.pivots_per_exam,
+            self.judgements_per_exam,
         ]
         .iter()
         .chain(&[self.max_step_bars, self.max_sessions])
         .all(|n| *n > 0);
         if self.instruments.is_empty()
             || self.timeframes.is_empty()
+            || self.bruni_instruments.is_empty()
             || !positive
             || self.max_draws == 0
         {
@@ -85,7 +94,9 @@ impl ReplayConfig {
     pub fn bars_for(&self, kind: ReplayKind) -> usize {
         match kind {
             ReplayKind::Practice => self.practice_bars,
-            ReplayKind::Levels | ReplayKind::Trades | ReplayKind::Pivots => self.exam_bars,
+            ReplayKind::Levels | ReplayKind::Trades | ReplayKind::Pivots | ReplayKind::Bruni => {
+                self.exam_bars
+            }
         }
     }
 }
@@ -125,6 +136,26 @@ pub trait BarStore: Sync {
         from: DateTime<Utc>,
         to: DateTime<Utc>,
     ) -> impl Future<Output = Result<Vec<Candle>, String>> + Send;
+    /// Barras de 1 minuto del futuro con inicio en `[from, to)`, en orden, para el perfil de
+    /// volumen de la «Lente Bruni» (#968). Por omisión, ninguna (sin perfil: «sin datos»).
+    fn minute_bars(
+        &self,
+        _instrument: &InstrumentId,
+        _from: DateTime<Utc>,
+        _to: DateTime<Utc>,
+    ) -> impl Future<Output = Result<Vec<cfds_core::FuturesBar>, String>> + Send {
+        async { Ok(Vec::new()) }
+    }
+    /// Horas programadas de los datos fuertes `fuente/serie`, publicados hasta `until` (#968): los
+    /// `scheduled` y, con `rescheduled`, también los reprogramados. Por omisión, ninguno.
+    fn scheduled_releases(
+        &self,
+        _series: &[(String, String)],
+        _rescheduled: bool,
+        _until: DateTime<Utc>,
+    ) -> impl Future<Output = Result<Vec<DateTime<Utc>>, String>> + Send {
+        async { Ok(Vec::new()) }
+    }
 }
 
 /// Lo que se sorteó con la semilla.
@@ -150,8 +181,14 @@ pub async fn open_session<S: BarStore>(
     id_salt: u64,
 ) -> Result<ReplaySession, ReplayError> {
     let mut rng = SplitMix64::new(seed);
-    let instrument = cfg.instruments[rng.below(cfg.instruments.len())].clone();
-    let tf = cfg.timeframes[rng.below(cfg.timeframes.len())];
+    // La práctica de Bruni va siempre en sus instrumentos y en 15 m, como sus reglas (#968).
+    let (instrument, tf) = if kind == ReplayKind::Bruni {
+        let i = cfg.bruni_instruments[rng.below(cfg.bruni_instruments.len())].clone();
+        (i, Timeframe::M15)
+    } else {
+        let i = cfg.instruments[rng.below(cfg.instruments.len())].clone();
+        (i, cfg.timeframes[rng.below(cfg.timeframes.len())])
+    };
     let no_data = || ReplayError::NoData(instrument.to_string());
     let (first, last) = store
         .range(&instrument, tf)
@@ -298,6 +335,8 @@ pub struct ReplaySession {
     cursor: usize,
     pub marks: Vec<Mark>,
     pub orders: Vec<ReplayOrder>,
+    /// Juicios de las condiciones de Bruni (#968).
+    pub judgements: Vec<crate::bruni::Judgement>,
     finished: bool,
 }
 
@@ -330,6 +369,7 @@ impl ReplaySession {
             cursor: warmup_bars - 1,
             marks: Vec::new(),
             orders: Vec::new(),
+            judgements: Vec::new(),
             finished: false,
         })
     }
@@ -459,6 +499,39 @@ impl ReplaySession {
         Ok(order)
     }
 
+    /// Juzga las condiciones de Bruni en la vela del cursor (#968), con lo que se ve hasta ahí.
+    /// Una vez por vela y lado.
+    pub fn judge(
+        &mut self,
+        req: crate::bruni::JudgementRequest,
+    ) -> Result<crate::bruni::Judgement, ReplayError> {
+        if self.finished {
+            return Err(ReplayError::Finished);
+        }
+        if self.kind != ReplayKind::Bruni && self.kind != ReplayKind::Practice {
+            return Err(ReplayError::Bad(
+                "solo en una práctica o un examen de Bruni".into(),
+            ));
+        }
+        let repeated = self
+            .judgements
+            .iter()
+            .any(|j| j.cursor == self.cursor && j.side == req.side);
+        if req.answers.is_empty() || repeated {
+            return Err(ReplayError::Bad(
+                "al menos una respuesta, y una vez por vela y lado".into(),
+            ));
+        }
+        let j = crate::bruni::Judgement {
+            judgement_id: u32::try_from(self.judgements.len() + 1).unwrap_or(u32::MAX),
+            cursor: self.cursor,
+            side: req.side,
+            answers: req.answers,
+        };
+        self.judgements.push(j.clone());
+        Ok(j)
+    }
+
     /// Termina la sesión: desde acá no entran marcas ni entradas, y se puede calificar con todas
     /// las velas y revelar la fecha.
     pub fn finish(&mut self) -> Result<(), ReplayError> {
@@ -497,6 +570,7 @@ impl ReplaySession {
             rules: SessionRules {
                 trades_per_exam: cfg.trades_per_exam,
                 pivots_per_exam: cfg.pivots_per_exam,
+                judgements_per_exam: cfg.judgements_per_exam,
                 level_tolerance_atr: cfg.level_tolerance_atr,
                 stop_min_atr: rules.stop_min_atr,
                 stop_max_atr: rules.stop_max_atr,
@@ -524,6 +598,9 @@ pub struct SessionRules {
     /// Opcional en el contrato (llegó con #800).
     #[serde(default)]
     pub pivots_per_exam: usize,
+    /// Opcional en el contrato (llegó con #968).
+    #[serde(default)]
+    pub judgements_per_exam: usize,
     pub level_tolerance_atr: Decimal,
     pub stop_min_atr: Decimal,
     pub stop_max_atr: Decimal,

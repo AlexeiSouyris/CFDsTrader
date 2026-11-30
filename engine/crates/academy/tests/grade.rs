@@ -4,9 +4,15 @@
 mod common;
 
 use cfds_academy::AcademyConfig;
-use cfds_academy::grade::{ExitKind, GradeConfig, PivotStatus, ReplayCosts, Rule, grade};
+use cfds_academy::bruni::{EngineStatus, JudgementKey, JudgementRequest};
+use cfds_academy::grade::{
+    ExitKind, GradeConfig, PivotStatus, ReplayCosts, Rule, grade, with_bruni,
+};
 use cfds_academy::replay::{
     Draw, MarkKind, MarkRequest, OrderRequest, OrderSide, ProcessRules, ReplayKind, ReplaySession,
+};
+use cfds_backtest::research::bruni_lens::{
+    ConditionsA, ConditionsC, LensCandle, RowA, RowC, SideC, Status, StructureView,
 };
 use cfds_backtest::{BacktestConfig, Commission, InstrumentCosts};
 use cfds_core::{Candle, Timeframe};
@@ -438,4 +444,155 @@ fn pivot_marks_outside_a_pivot_exam_are_shown_but_do_not_decide() {
     let mut s = session(ReplayKind::Trades, candles, 30);
     s.finish().unwrap();
     assert!(run(&s, 1).pivots.is_none());
+}
+
+// ── práctica de las reglas de Bruni (#968) ──────────────────────────────────────────────────
+
+fn lens_row(index: usize, structure: Status, volume: Status, setup: bool) -> LensCandle {
+    let side = |structure: Status| SideC {
+        conditions: ConditionsC {
+            window: Status::Met,
+            structure,
+            displacement: Status::NoData,
+            value_area_return: Status::NoData,
+            structure_intact: Status::Met,
+            close_beyond_previous: Status::NotMet,
+            close_beyond_value_area: Status::NoData,
+            volume,
+            first_or_reentry: Status::NoData,
+            strong_data: Status::Met,
+            room: Status::NoData,
+            warmup: Status::Met,
+        },
+        setup,
+        extreme: None,
+        stop: None,
+    };
+    LensCandle {
+        index,
+        start: None,
+        structure: StructureView {
+            current: None,
+            peripheral: None,
+        },
+        profile: None,
+        a: RowA {
+            side: None,
+            conditions: ConditionsA {
+                two_candles: Status::NotApplicable,
+                both_valid: Status::NotApplicable,
+                body: Status::NotApplicable,
+                structure: Status::NotApplicable,
+                window: Status::NotApplicable,
+                warmup: Status::Met,
+            },
+            setup: false,
+            stop: None,
+        },
+        c: RowC {
+            long: side(structure),
+            short: side(Status::NotMet),
+        },
+    }
+}
+
+fn judge(s: &mut ReplaySession, side: OrderSide, answers: &[(JudgementKey, bool)]) {
+    s.judge(JudgementRequest {
+        side,
+        answers: answers.iter().copied().collect(),
+    })
+    .unwrap();
+}
+
+#[test]
+fn a_bruni_exam_grades_each_judgement_against_the_lens() {
+    let mids = flat_then(&[dec!(101), dec!(102), dec!(103)]);
+    let mut s = session(ReplayKind::Bruni, bars(&mids), 30);
+    let cfg = AcademyConfig::from_toml(REAL).unwrap();
+    let pass = cfg.catalog.thresholds.quiz_pass_pct;
+    // Vela 29: estructura a favor, volumen sin datos (no cuenta).
+    judge(
+        &mut s,
+        OrderSide::Long,
+        &[
+            (JudgementKey::Structure, true),
+            (JudgementKey::Volume, true),
+            (JudgementKey::CloseBeyondPrevious, false),
+            (JudgementKey::Setup, false),
+        ],
+    );
+    // Una vez por vela y lado.
+    assert!(
+        s.judge(JudgementRequest {
+            side: OrderSide::Long,
+            answers: [(JudgementKey::Setup, true)].into_iter().collect(),
+        })
+        .is_err()
+    );
+    s.step(1, 10).unwrap();
+    // Vela 30: se equivoca en la estructura.
+    judge(&mut s, OrderSide::Long, &[(JudgementKey::Structure, true)]);
+    s.finish().unwrap();
+    let lens = vec![
+        lens_row(29, Status::Met, Status::NoData, false),
+        lens_row(30, Status::NotMet, Status::Met, false),
+    ];
+    let base = run_with(&s, |_| {});
+    // Sin los juicios corregidos, el resultado todavía no tiene el bloque.
+    assert!(base.bruni.is_none());
+    let r = with_bruni(base, &s, &lens, pass, 2);
+    assert_valid(
+        "exam_result.v1.schema.json",
+        &serde_json::to_value(&r).unwrap(),
+    );
+    let g = r.bruni.as_ref().unwrap();
+    assert_eq!((g.judged, g.counted, g.correct), (2, 4, 3));
+    assert_eq!(g.accuracy_pct, Some(dec!(75)));
+    let volume = g.judgements[0]
+        .answers
+        .iter()
+        .find(|a| a.key == JudgementKey::Volume)
+        .unwrap();
+    assert_eq!(
+        (volume.engine, volume.correct),
+        (EngineStatus::NoData, None)
+    );
+    // 75 % < 90 %: reprueba por precisión, con las velas juzgadas suficientes.
+    assert_eq!(failed(&r.rules), vec![Rule::JudgementAccuracy]);
+    assert_eq!(r.passed, Some(false));
+    // Con todo bien y el mínimo de velas, aprueba.
+    let lens_ok = vec![
+        lens_row(29, Status::Met, Status::NoData, false),
+        lens_row(30, Status::Met, Status::Met, false),
+    ];
+    let r = with_bruni(run_with(&s, |_| {}), &s, &lens_ok, pass, 2);
+    assert_eq!(r.passed, Some(true));
+    // Con menos velas juzgadas que el mínimo, no.
+    let r = with_bruni(run_with(&s, |_| {}), &s, &lens_ok, pass, 3);
+    assert_eq!(failed(&r.rules), vec![Rule::EnoughJudgements]);
+}
+
+#[test]
+fn judgements_only_go_in_a_bruni_session_or_a_practice() {
+    let mids = flat_then(&[dec!(101), dec!(102)]);
+    let mut s = session(ReplayKind::Trades, bars(&mids), 30);
+    assert!(
+        s.judge(JudgementRequest {
+            side: OrderSide::Long,
+            answers: [(JudgementKey::Setup, false)].into_iter().collect(),
+        })
+        .is_err()
+    );
+    // En una práctica se muestran, sin nota.
+    let mut p = session(ReplayKind::Practice, bars(&mids), 30);
+    judge(
+        &mut p,
+        OrderSide::Short,
+        &[(JudgementKey::Structure, false)],
+    );
+    p.finish().unwrap();
+    let lens = vec![lens_row(29, Status::Met, Status::Met, false)];
+    let r = with_bruni(run_with(&p, |_| {}), &p, &lens, dec!(90), 8);
+    assert_eq!(r.passed, None);
+    assert_eq!(r.bruni.unwrap().correct, 1);
 }
