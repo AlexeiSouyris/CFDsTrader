@@ -5,6 +5,7 @@
  * EIA (ADR 0021 §6.2). Cita la fuente con la fecha de publicación, sin logo. Es contexto, no una
  * señal. Sin gateway no hay ejemplo: se dice.
  */
+import { EnergyRoutes } from '@/components/ui/energy-routes'
 import type { EnergyPoint, EnergyUnit } from '@/lib/energy-contracts'
 import { useEnergy } from '@/lib/energy-api'
 import { dateTimeUtc, dateUtc, decimal, signed } from '@/lib/format'
@@ -42,7 +43,7 @@ function citation(points: EnergyPoint[]): string {
     : `Fuente: U.S. Energy Information Administration (${dateUtc(last)}).`
 }
 
-export function TerminalEnergy() {
+function EiaWeekly() {
   const energy = useEnergy()
   if (energy.status !== 'ok') {
     return (
@@ -135,5 +136,15 @@ export function TerminalEnergy() {
         UU. Es contexto, no una señal de compra o venta.
       </p>
     </section>
+  )
+}
+
+/** Pestaña Energía: los datos semanales de la EIA y, abajo, el globo de rutas de buques (#903). */
+export function TerminalEnergy() {
+  return (
+    <div className="grid gap-6">
+      <EiaWeekly />
+      <EnergyRoutes />
+    </div>
   )
 }
