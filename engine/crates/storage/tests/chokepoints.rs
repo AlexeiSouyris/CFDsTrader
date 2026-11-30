@@ -1,0 +1,98 @@
+//! Lectura de los pasos estrechos desde PostgreSQL **real** (ADR 0022, #998). Necesita
+//! `DATABASE_URL`; está marcado `#[ignore]` y el CI lo corre con `-- --ignored`. Las tablas son de
+//! solo agregar y las escribe Python: el test inserta con SQL directo, con un paso que ninguna
+//! config usa (`chokepoint997`) y fechas al azar antes de 1900, y no borra nada.
+
+use cfds_storage::PgStore;
+use chrono::{DateTime, NaiveDate, TimeDelta, Utc};
+
+async fn store() -> PgStore {
+    let url = cfds_storage::test_db::test_database_url();
+    let s = PgStore::connect(&url).await.unwrap();
+    s.migrate().await.unwrap();
+    s
+}
+
+const ID: &str = "chokepoint997";
+
+fn base() -> NaiveDate {
+    let n = Utc::now()
+        .timestamp_nanos_opt()
+        .unwrap()
+        .rem_euclid(300_000);
+    NaiveDate::from_ymd_opt(1000, 1, 1).unwrap() + TimeDelta::days(n)
+}
+
+fn at(d: NaiveDate, hours: i64) -> DateTime<Utc> {
+    d.and_hms_opt(0, 0, 0).unwrap().and_utc() + TimeDelta::hours(hours)
+}
+
+async fn day(s: &PgStore, d: NaiveDate, n: i32, read: DateTime<Utc>) {
+    sqlx::query(
+        "INSERT INTO chokepoint_transit_days
+            (chokepoint_id, portname, date, n_tanker, n_total, capacity_tanker, available_at,
+             source_url)
+         VALUES ($1, 'Test Strait', $2, $3, 100, 2000000, $4, 'https://example.test')",
+    )
+    .bind(ID)
+    .bind(d)
+    .bind(n)
+    .bind(read)
+    .execute(s.pool())
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+#[ignore = "necesita PostgreSQL: DATABASE_URL"]
+async fn latest_version_of_each_day_until_now() {
+    let s = store().await;
+    let d1 = base();
+    let d2 = d1 + TimeDelta::days(1);
+    let d3 = d2 + TimeDelta::days(1);
+    day(&s, d1, 10, at(d3, 30)).await;
+    day(&s, d2, 20, at(d3, 30)).await;
+    day(&s, d2, 21, at(d3, 200)).await; // revisión
+    day(&s, d3, 30, at(d3, 200)).await;
+    let ids = vec![ID.to_string()];
+
+    let before = s
+        .chokepoint_latest_days(&ids, at(d3, 100), 10)
+        .await
+        .unwrap();
+    let v: Vec<(NaiveDate, i32)> = before.iter().map(|r| (r.date, r.n_tanker)).collect();
+    assert_eq!(v, vec![(d1, 10), (d2, 20)]);
+
+    let after = s
+        .chokepoint_latest_days(&ids, at(d3, 200), 2)
+        .await
+        .unwrap();
+    let v: Vec<(NaiveDate, i32)> = after.iter().map(|r| (r.date, r.n_tanker)).collect();
+    assert_eq!(v, vec![(d2, 21), (d3, 30)]);
+}
+
+#[tokio::test]
+#[ignore = "necesita PostgreSQL: DATABASE_URL"]
+async fn latest_conflict_count_until_now() {
+    let s = store().await;
+    let d = base();
+    for (h, n) in [(1, 5), (2, 7)] {
+        sqlx::query(
+            "INSERT INTO chokepoint_conflict_counts
+                (chokepoint_id, computed_at, window_days, countries, quad_classes, n_events)
+             VALUES ($1, $2, 7, ARRAY['ZZ'], ARRAY[4]::SMALLINT[], $3)",
+        )
+        .bind(ID)
+        .bind(at(d, h))
+        .bind(n)
+        .execute(s.pool())
+        .await
+        .unwrap();
+    }
+    let ids = vec![ID.to_string()];
+    let got = s.chokepoint_latest_conflict(&ids, at(d, 1)).await.unwrap();
+    assert_eq!(got.len(), 1);
+    assert_eq!((got[0].n_events, got[0].computed_at), (5, at(d, 1)));
+    let got = s.chokepoint_latest_conflict(&ids, at(d, 2)).await.unwrap();
+    assert_eq!(got[0].n_events, 7);
+}

@@ -35,6 +35,7 @@ pub mod academy_replay;
 pub mod academy_widgets;
 pub mod backtest_replay;
 pub mod bruni_lens;
+pub mod chokepoints;
 pub mod context;
 pub mod emotions;
 pub mod energy;
@@ -201,6 +202,9 @@ struct RawConfig {
     /// `[energy]`: lo lee [`energy::EnergyConfig`] (#882).
     #[allow(dead_code)]
     energy: toml::Table,
+    /// `[chokepoints]`: lo lee [`chokepoints::ChokepointsConfig`] (#998).
+    #[allow(dead_code)]
+    chokepoints: toml::Table,
     /// `[ops]`: lo lee [`status::StatusConfig`] (#314).
     #[allow(dead_code)]
     ops: toml::Table,

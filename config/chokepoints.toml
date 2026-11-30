@@ -1,0 +1,91 @@
+# Pasos estrechos de energía (ADR 0022, aprobado por el dueño el 30-11-2026, #902).
+# Fuentes: IMF PortWatch (tránsitos diarios) y GDELT (eventos de conflicto, ADR 0020).
+# Es contexto: se guarda y se muestra, no suma al puntaje. Se valida al cargar.
+
+[portwatch]
+# Servicio público de PortWatch (ArcGIS, item 3da2b9ca97684916b75c4013f95d18ab). Solo lectura.
+# Términos del FMI: reutilización libre con cita (https://www.imf.org/external/terms.htm).
+service_url = "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0"
+citation = "International Monetary Fund, PortWatch, Daily Chokepoint Transit Calls and Trade Volume Estimates"
+user_agent = "cfds-intel/0.1 (automated data reader)"
+timeout_secs = 60
+# Filas por pedido (el servicio permite hasta 10000) y pausa entre pedidos.
+page_size = 2000
+min_interval_secs = 1.0
+# Cuántos días hacia atrás se vuelven a leer en cada corrida, para ver revisiones.
+days_back = 120
+# Carga inicial: desde qué año (PortWatch empieza en 2019).
+backfill_from_year = 2019
+
+[conflict]
+# Eventos de gdelt_events que cuentan como conflicto: QuadClass 3 (verbal) y 4 (material).
+quad_classes = [4]
+window_days = 7
+
+# Un bloque por paso. `id` y `portname` son los de PortWatch (PortWatch_chokepoints_database,
+# leído el 30-11-2026). `lon`/`lat` solo sirven para dibujar el globo. `countries` = países
+# ribereños en FIPS 10-4 (el código de GDELT): gdelt_events no tiene coordenadas, así que
+# "cerca" es "en uno de estos países".
+[[chokepoint]]
+id = "chokepoint6"
+portname = "Strait of Hormuz"
+name = "Estrecho de Ormuz"
+lon = 56.4
+lat = 26.6
+countries = ["IR", "MU", "AE"]
+
+[[chokepoint]]
+id = "chokepoint4"
+portname = "Bab el-Mandeb Strait"
+name = "Bab el-Mandeb"
+lon = 43.4
+lat = 12.6
+countries = ["YM", "DJ", "ER"]
+
+[[chokepoint]]
+id = "chokepoint1"
+portname = "Suez Canal"
+name = "Canal de Suez"
+lon = 32.4
+lat = 30.4
+countries = ["EG"]
+
+[[chokepoint]]
+id = "chokepoint5"
+portname = "Malacca Strait"
+name = "Estrecho de Malaca"
+lon = 101.4
+lat = 2.6
+countries = ["MY", "ID", "SN"]
+
+[[chokepoint]]
+id = "chokepoint2"
+portname = "Panama Canal"
+name = "Canal de Panamá"
+lon = -79.7
+lat = 9.1
+countries = ["PM"]
+
+[[chokepoint]]
+id = "chokepoint3"
+portname = "Bosporus Strait"
+name = "Bósforo"
+lon = 29.05
+lat = 41.1
+countries = ["TU"]
+
+[[chokepoint]]
+id = "chokepoint7"
+portname = "Cape of Good Hope"
+name = "Cabo de Buena Esperanza"
+lon = 18.5
+lat = -34.4
+countries = ["SF"]
+
+[[chokepoint]]
+id = "chokepoint9"
+portname = "Dover Strait"
+name = "Estrecho de Dover"
+lon = 1.45
+lat = 51.0
+countries = ["UK", "FR"]
