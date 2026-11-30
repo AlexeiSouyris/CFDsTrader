@@ -42,6 +42,9 @@ struct Raw {
     _round_numbers: toml::Table,
     #[serde(rename = "sweep_volume")]
     _sweep_volume: toml::Table,
+    // Absorción aproximada (#916): la lee y valida `absorption::AbsorptionConfig`.
+    #[serde(rename = "absorption")]
+    _absorption: toml::Table,
 }
 
 #[derive(Deserialize)]
@@ -79,6 +82,7 @@ impl LiquidityConfig {
         crate::imbalance::ImbalanceConfig::from_toml(text)?;
         crate::levels::RoundNumbersConfig::from_toml(text)?;
         crate::sweep::SweepVolumeConfig::from_toml(text)?;
+        crate::absorption::AbsorptionConfig::from_toml(text)?;
         Ok(Self {
             fvg_lookback_bars: raw.fvg.lookback_bars,
             min_impulse_body_atr: body,

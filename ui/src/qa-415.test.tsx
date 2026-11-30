@@ -46,11 +46,11 @@ describe('gestos: el gráfico contra el swipe de pestañas (#415)', () => {
 
 describe('barra de vistas del celular (#415, #618)', () => {
   it('las pestañas se reparten el ancho, en una línea y sin desplazarse', () => {
-    history.replaceState(null, '', '/#glosario')
+    history.replaceState(null, '', '/#performance')
     render(<App initialStage="app" />)
     const nav = screen.getByRole('navigation', { name: 'Vistas' })
     expect(nav).not.toHaveClass('overflow-x-auto')
-    // la sección de la activa (Glosario, dentro de Investigación) queda marcada
+    // la sección de la activa (Performance, dentro de Investigación) queda marcada
     const link = within(nav).getByRole('link', { name: 'Investigación' })
     expect(link).toHaveAttribute('aria-current', 'true')
     expect(link).toHaveClass('flex-1', 'whitespace-nowrap')

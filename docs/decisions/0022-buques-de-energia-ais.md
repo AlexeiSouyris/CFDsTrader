@@ -1,8 +1,8 @@
 # 0022 – Buques de energía y pasos estrechos: IMF PortWatch y AIS
 
-- **Estado:** propuesta
+- **Estado:** aprobada (fases 1 y 2) por el dueño el 30-11-2026
 - **Fecha:** 2026-11-30
-- **Aprobada por:** pendiente. Mientras el dueño construya solo, la aprueba el dueño (`CLAUDE.md`, modo de un solo constructor). **Nada de este ADR habilita dinero real ni órdenes reales.**
+- **Aprobada por:** el dueño, 30-11-2026 (ver «Decisión del dueño» al final). Mientras el dueño construya solo, la aprueba el dueño (`CLAUDE.md`, modo de un solo constructor). **Nada de este ADR habilita dinero real ni órdenes reales.**
 - **Issue:** #902. Globo de la UI: #903.
 - **Relacionados:** [ADR 0003](0003-modelo-adaptativo-y-contexto.md) §C (el contexto se mide antes de sumar al puntaje), [ADR 0020](0020-gdelt-eventos-y-noticias-globales.md) (eventos de GDELT, que ya se guardan), [ADR 0021](0021-eia-energia-semanal.md) (energía semanal de la EIA), épica #707.
 
@@ -133,3 +133,12 @@ MMSI, IMO, nombre y destino son datos públicos de navegación. **No se guarda n
 2. Para la **fase 2**: entrar a <https://aisstream.io/>, **Sign in with GitHub**, leer lo que muestre el registro (aceptarlo es decisión del dueño), escribirles para confirmar que se puede guardar una muestra para uso privado de estudio, crear la clave en **Account** y ponerla en el `.env` del Mac mini como `AISSTREAM_API_KEY`. Nunca en el repo ni en un Issue.
 3. Aprobar o cambiar la lista de pasos estrechos, los radios y N = 15 minutos.
 4. Dejar el OK en #902 con sus palabras y la fecha.
+
+## Decisión del dueño (30-11-2026)
+
+Cita textual, escrita por el dueño en la conversación con su agente (Claude Code de Alexei): «Apruebo el ADR 0022 y tambien la fase 1 y 2 completamente».
+
+- **Fase 1 aprobada:** IMF PortWatch (tránsitos diarios de buques tanque por los pasos estrechos) más los eventos de GDELT que ya se guardan.
+- **Fase 2 aprobada:** AIS en vivo con AISStream. Sigue valiendo lo que este ADR pide para la fase 2: la clave la crea el dueño (`AISSTREAM_API_KEY` en `.env`), y no se guarda nada de AISStream hasta tener por escrito que se puede guardar una muestra.
+- Nada de esto habilita dinero real ni órdenes reales.
+

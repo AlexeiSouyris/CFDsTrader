@@ -12,28 +12,21 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { LoadingScreen } from '@/components/ui/dot-loader'
 import { AppShell } from '@/components/ui/app-shell'
 import { NotFound } from '@/components/ui/not-found'
-import { PortalTransition } from '@/components/ui/portal-transition'
+import { LoginIntroGate } from '@/components/ui/login-intro-gate'
 import { SignIn } from '@/components/ui/sign-in'
 import { ViewErrorBoundary } from '@/components/ui/view-error'
 import { CURRENT_MEMBER, NOTICES } from '@/mocks'
 import { introOnStart, introPreview, markIntroSeen } from '@/lib/intro-pref'
+import { loginIntroWanted, preloadLoginIntro } from '@/lib/login-intro'
 import { whenIdle } from '@/lib/lazy-view'
 import { useTabSwipe } from '@/lib/use-tab-swipe'
-import {
-  BAR_VIEWS,
-  FKEYS,
-  HOME_VIEW,
-  MAIN_TABS,
-  MENU_GROUPS,
-  NAV_SECTIONS,
-  sectionOf,
-  VIEWS,
-} from '@/views/nav'
+import { BAR_VIEWS, FKEYS, HOME_VIEW, MAIN_TABS, NAV_GROUPS, sectionOf, VIEWS } from '@/views/nav'
 import {
   AcademyView,
   BacktestView,
   ChartsView,
   CompetitionView,
+  EnergyView,
   FundView,
   GlossaryView,
   HomeView,
@@ -85,9 +78,12 @@ const systemTheme = (): Theme =>
 const order = (id: string) => VIEWS.findIndex((v) => v.id === id)
 const TABS = MAIN_TABS.map((id) => VIEWS.find((v) => v.id === id)!)
 const byId = (id: string) => VIEWS.find((v) => v.id === id)!
-const NAV = NAV_SECTIONS.map(byId)
 const BAR = BAR_VIEWS.map(byId)
-const MENU = MENU_GROUPS.map((g) => ({ view: byId(g.id), children: g.children.map(byId) }))
+const GROUPS = NAV_GROUPS.map((g) => ({
+  id: g.id,
+  title: g.title,
+  items: g.items.map((i) => ({ view: byId(i.id), children: i.children.map(byId) })),
+}))
 const navTo = (id: string) => (prev: { view: string; dir: number }) => ({
   view: id,
   dir: Math.sign(order(id) - order(prev.view)),
@@ -101,15 +97,17 @@ const FIRST_STAGE: Stage =
   import.meta.env.DEV && import.meta.env.VITE_SKIP_SIGNIN === '1' ? 'app' : 'loading'
 
 /**
- * La transición de entrada (#414) sale solo al aceptarse el ingreso: no al recargar ni al cambiar
- * de vista, y tampoco cuando se saltea el ingreso. Para probarla igual sin pasar por el ingreso,
- * en desarrollo: `VITE_PORTAL_PREVIEW=1`.
+ * La intro de ingreso (#989, reemplaza al túnel de #414) sale en cada ingreso aceptado: no al
+ * recargar ni al cambiar de vista, y tampoco cuando se saltea el ingreso (e2e). Para probarla igual
+ * sin pasar por el ingreso, en desarrollo: `VITE_LOGIN_INTRO_PREVIEW=1`.
  */
-const PORTAL_ON_START = import.meta.env.DEV && import.meta.env.VITE_PORTAL_PREVIEW === '1'
+const LOGIN_INTRO_ON_START = import.meta.env.DEV && import.meta.env.VITE_LOGIN_INTRO_PREVIEW === '1'
 
 export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Stage }) {
   const [stage, setStage] = useState<Stage>(initialStage)
-  const [portal, setPortal] = useState(PORTAL_ON_START && initialStage === 'app')
+  const [loginIntro, setLoginIntro] = useState(
+    () => LOGIN_INTRO_ON_START && initialStage === 'app' && loginIntroWanted(),
+  )
   // la intro va antes del ingreso, solo la primera vez (y se puede volver a ver desde la paleta)
   const [intro, setIntro] = useState(
     () => (initialStage === 'loading' || introPreview()) && introOnStart(),
@@ -161,6 +159,16 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
     return () => window.clearTimeout(t)
   }, [stage, intro])
 
+  // La intro de ingreso (#989) se baja mientras la persona completa el ingreso.
+  useEffect(() => {
+    if (stage !== 'signin') return
+    return whenIdle(() => {
+      preloadLoginIntro().catch(() => {
+        // sin red: se vuelve a pedir al entrar (y si falla, se sigue sin intro)
+      })
+    })
+  }, [stage])
+
   // Vistas en chunks aparte (#886): ya en la app, con el navegador libre, se bajan las demás para
   // que cambiar de pestaña sea inmediato.
   useEffect(() => {
@@ -203,16 +211,15 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
           <SignIn
             onSignIn={() => {
               setStage('app')
-              setPortal(true)
+              setLoginIntro(loginIntroWanted())
             }}
           />
         )}
         {stage === 'app' && (
           <AppShell
             views={VIEWS}
-            nav={NAV}
+            groups={GROUPS}
             bar={BAR}
-            menu={MENU}
             section={sectionOf(view)}
             home={HOME_VIEW}
             tabs={TABS}
@@ -248,6 +255,7 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
                   {view === 'multigrafico' && <MultichartView />}
                   {view === 'liquidez' && <LiquidityView />}
                   {view === 'noticias' && <NewsView />}
+                  {view === 'energia' && <EnergyView />}
                   {view === 'operaciones' && <JournalView />}
                   {view === 'fondo' && <FundView />}
                   {view === 'competencia' && <CompetitionView />}
@@ -261,7 +269,7 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
           </AppShell>
         )}
       </div>
-      {portal && <PortalTransition onDone={() => setPortal(false)} />}
+      {loginIntro && <LoginIntroGate onDone={() => setLoginIntro(false)} />}
       {intro && (
         <Suspense fallback={<div className="fixed inset-0 z-[100] bg-[#0a0a0b]" />}>
           <Intro onDone={endIntro} />

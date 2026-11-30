@@ -368,6 +368,42 @@ export const ROUTES: MockRoute[] = [
     body: () => emotions,
   },
   { path: '/api/v1/news', schema: 'gateway_news.v1.schema.json', body: () => news },
+  // Energía (#882; vista propia desde #992): una serie de la EIA inventada, con la forma del
+  // contrato (no son datos reales)
+  {
+    path: '/api/v1/energy',
+    schema: 'gateway_energy.v1.schema.json',
+    body: () => ({
+      as_of: '2026-11-26T16:00:00Z',
+      source: 'U.S. Energy Information Administration',
+      series: [
+        {
+          series_id: 'PET.WCESTUS1.W',
+          title: 'Weekly U.S. Ending Stocks excluding SPR of Crude Oil',
+          report: 'wpsr',
+          unit: 'thousand_barrels',
+          points: [
+            {
+              period_end: '2026-11-13',
+              value: '431165.5',
+              vintage: 'revised',
+              released_at: '2026-11-18T15:30:00Z',
+              retrieved_at: '2026-11-18T15:32:00Z',
+              change: null,
+            },
+            {
+              period_end: '2026-11-20',
+              value: '430000',
+              vintage: 'first',
+              released_at: '2026-11-25T15:30:00Z',
+              retrieved_at: '2026-11-25T15:32:00Z',
+              change: '-1165.5',
+            },
+          ],
+        },
+      ],
+    }),
+  },
   { path: '/api/v1/journal', schema: 'gateway_journal.v1.schema.json', body: () => journal },
   // las notas del Diario (#923): una nota de ejemplo, no de una persona real
   {
