@@ -1,10 +1,12 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { EnergyRoutes } from '@/components/ui/energy-routes'
 import { RouteGlobe } from '@/components/ui/route-globe'
 import { angle, landDots, rotate, slerp, toVec } from '@/components/ui/route-globe-utils/globe'
 import { isLand } from '@/components/ui/route-globe-utils/land'
+import type { GatewayChokepoints } from '@/lib/chokepoints-contracts'
+import { clearRemoteCache } from '@/lib/liquidity-api'
 
 const HUB = { name: 'Puerto A', lon: 50, lat: 26 }
 const PLACES = [
@@ -14,6 +16,8 @@ const PLACES = [
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  clearRemoteCache()
 })
 
 describe('geometría del globo', () => {
@@ -100,11 +104,60 @@ describe('RouteGlobe', () => {
   })
 })
 
+/** Respuesta inventada con la forma de `gateway_chokepoints.v1` (no son datos reales). */
+const CHOKE: GatewayChokepoints = {
+  as_of: '2026-11-30T18:00:00Z',
+  sources: {
+    transits:
+      'International Monetary Fund, PortWatch, Daily Chokepoint Transit Calls and Trade Volume Estimates',
+    conflict: 'The GDELT Project',
+  },
+  chokepoints: [
+    {
+      chokepoint_id: 'chokepoint6',
+      name: 'Estrecho de Ormuz',
+      lon: 56.4,
+      lat: 26.6,
+      days: [
+        {
+          date: '2026-11-19',
+          n_tanker: 38,
+          n_total: 99,
+          capacity_tanker: 3000000,
+          available_at: '2026-11-25T15:00:00Z',
+        },
+        {
+          date: '2026-11-20',
+          n_tanker: 1041,
+          n_total: 1102,
+          capacity_tanker: 3210000,
+          available_at: '2026-11-25T15:00:00Z',
+        },
+      ],
+      conflict: { computed_at: '2026-11-30T17:56:00Z', window_days: 7, n_events: 12 },
+    },
+    {
+      chokepoint_id: 'chokepoint4',
+      name: 'Bab el-Mandeb',
+      lon: 43.4,
+      lat: 12.6,
+      days: [],
+      conflict: null,
+    },
+  ],
+}
+
+const answer = (status: number, body: unknown) =>
+  vi.fn(async () =>
+    status === 200 ? new Response(JSON.stringify(body), { status }) : new Response('x', { status }),
+  ) as unknown as typeof fetch
+
 describe('EnergyRoutes', () => {
-  it('marca todo como ejemplo y cambia de puerto de carga', () => {
+  it('marca las rutas como ejemplo y cambia de puerto de carga', () => {
+    vi.stubGlobal('fetch', answer(503, null))
     render(<EnergyRoutes motion="reduced" />)
-    expect(screen.getByRole('note')).toHaveTextContent(/Ejemplo, no son datos reales/)
-    expect(screen.getByRole('img', { name: /no son datos reales/ })).toBeInTheDocument()
+    expect(screen.getByRole('note')).toHaveTextContent(/rutas son de ejemplo/)
+    expect(screen.getByRole('img', { name: /no son viajes reales/ })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: /Ras Tanura/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Sabine Pass/ }))
     expect(screen.getByRole('button', { name: /Sabine Pass/ })).toHaveAttribute(
@@ -114,11 +167,12 @@ describe('EnergyRoutes', () => {
     expect(screen.getByRole('list', { name: /Sabine Pass/ })).toBeInTheDocument()
   })
 
-  it('marca los pasos estrechos en el globo y la tabla, sin cifras inventadas', () => {
+  it('sin gateway: los pasos en su lugar, sin cifras inventadas', async () => {
+    vi.stubGlobal('fetch', answer(503, null))
     render(<EnergyRoutes motion="reduced" />)
+    expect(await screen.findByText(/Sin conexión con el gateway/)).toBeInTheDocument()
     const hot = screen.getByRole('list', { name: 'Puntos calientes marcados' })
     expect(within(hot).getAllByRole('listitem')).toHaveLength(8)
-    expect(hot).toHaveTextContent(/Estrecho de Ormuz/)
     const table = screen.getByRole('table', { name: /Pasos estrechos/ })
     const ormuz = within(table).getByRole('row', { name: /Estrecho de Ormuz/ })
     expect(
@@ -127,6 +181,38 @@ describe('EnergyRoutes', () => {
         .map((c) => c.textContent),
     ).toEqual(['sin datos', 'sin datos'])
     expect(table.querySelector('tbody')?.textContent).not.toMatch(/\d/)
+  })
+
+  it('con datos del motor: muestra el último día y el conteo tal cual, con sus fuentes', async () => {
+    const fetch = answer(200, CHOKE)
+    vi.stubGlobal('fetch', fetch)
+    render(<EnergyRoutes motion="reduced" />)
+    await screen.findByText(/Fuentes: International Monetary Fund, PortWatch/)
+    const table = screen.getByRole('table', { name: /Pasos estrechos/ })
+    const ormuz = within(table).getByRole('row', { name: /Estrecho de Ormuz/ })
+    expect(fetch).toHaveBeenCalledWith('/api/v1/chokepoints', expect.anything())
+    const [tankers, conflict] = within(ormuz).getAllByRole('cell')
+    expect(tankers).toHaveTextContent(/^1\.041/)
+    expect(tankers).toHaveTextContent(/20 nov/)
+    expect(conflict).toHaveTextContent(/^12/)
+    expect(conflict).toHaveTextContent(/7 días/)
+    const bab = within(table).getByRole('row', { name: /Bab el-Mandeb/ })
+    expect(
+      within(bab)
+        .getAllByRole('cell')
+        .map((c) => c.textContent),
+    ).toEqual(['sin datos', 'sin datos'])
+    const hot = screen.getByRole('list', { name: 'Puntos calientes marcados' })
+    expect(within(hot).getAllByRole('listitem')).toHaveLength(2)
+    expect(hot).toHaveTextContent(/1\.041 buques tanque/)
+    expect(screen.getByText(/Fuentes: International Monetary Fund, PortWatch/)).toBeInTheDocument()
+    expect(screen.queryByText(/Sin conexión/)).toBeNull()
+  })
+
+  it('una respuesta que no es el contrato cuenta como sin conexión', async () => {
+    vi.stubGlobal('fetch', answer(200, { as_of: 'x', series: [] }))
+    render(<EnergyRoutes motion="reduced" />)
+    await waitFor(() => expect(screen.getByText(/Sin conexión con el gateway/)).toBeInTheDocument())
   })
 })
 
