@@ -96,7 +96,14 @@ pub struct Tool {
 pub struct Thresholds {
     pub quiz_pass_pct: Decimal,
     pub locked_tools_visible: bool,
+    /// false: ninguna herramienta se bloquea (#939). Sin la línea en la config, true.
+    #[serde(default = "locks_enabled_default")]
+    pub locks_enabled: bool,
     pub provisional: bool,
+}
+
+fn locks_enabled_default() -> bool {
+    true
 }
 
 /// `contracts/academy_catalog.v1`.

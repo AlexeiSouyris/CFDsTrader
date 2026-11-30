@@ -95,6 +95,15 @@ describe('candado de una herramienta (#771)', () => {
     await vi.waitFor(() => expect(container).toBeEmptyDOMElement())
   })
 
+  it('con locks_enabled = false no bloquea nada (#939)', async () => {
+    gateway(PROGRESS, {
+      catalog: { ...CATALOG, thresholds: { ...CATALOG.thresholds, locks_enabled: false } },
+    })
+    render(<Markets />)
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled())
+    expect(screen.getByRole('button', { name: 'Mercados' })).toBeEnabled()
+  })
+
   it('un control chico se reemplaza por una línea', async () => {
     gateway()
     render(
