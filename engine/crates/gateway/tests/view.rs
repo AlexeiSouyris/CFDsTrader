@@ -581,6 +581,9 @@ fn a_view_with_analysis_follows_the_contract() {
     let mut bad = doc.clone();
     bad["analysis"]["layers"]["pivots"][0]["kind"] = Value::String("top".into());
     assert!(!v.is_valid(&bad));
+    let mut bad = doc.clone();
+    bad["analysis"]["layers"]["levels"] = serde_json::json!([{ "from_index": 3, "levels": [{ "kind": "floor", "price": "1", "touches": 3 }] }]);
+    assert!(!v.is_valid(&bad));
     let mut bad = doc;
     bad["analysis"]["layers"]["atr"][20] = serde_json::json!(12.5);
     assert!(!v.is_valid(&bad));

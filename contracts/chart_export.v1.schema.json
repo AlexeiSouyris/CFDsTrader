@@ -231,7 +231,7 @@
           "description": "Capas del gráfico de la Academia (#921, agregado sin romper v1): las arma cfds_backtest::chart_layers con config/patterns.toml. Opcional: el gateway lo manda en la vista; el export de backtest no. Cada valor usa solo velas cerradas hasta la suya (sin repintado). Solo se muestran: no entran al puntaje, a la estrategia ni al riesgo.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["atr_period", "atr", "pivot_strength", "pivots"],
+          "required": ["atr_period", "atr", "pivot_strength", "pivots", "levels", "doubles"],
           "properties": {
             "atr_period": { "description": "Período del ATR de Wilder (config/patterns.toml [candles] atr_period).", "type": "integer", "minimum": 1 },
             "atr": {
@@ -252,6 +252,49 @@
                   "index": { "description": "Vela del máximo o mínimo.", "type": "integer", "minimum": 0 },
                   "confirmed_index": { "type": "integer", "minimum": 0 },
                   "price": { "$ref": "#/$defs/decimal" }
+                }
+              }
+            },
+            "levels": {
+              "description": "Soportes y resistencias vigentes (config/patterns.toml [levels]: grupos de ≥ min_touches pivotes confirmados de las últimas lookback_bars velas, dentro de ±tolerance_pct %). Lista de cambios: cada conjunto vale desde from_index hasta el siguiente; un conjunto vacío = ninguno vigente.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["from_index", "levels"],
+                "properties": {
+                  "from_index": { "type": "integer", "minimum": 0 },
+                  "levels": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["kind", "price", "touches"],
+                      "properties": {
+                        "kind": { "enum": ["support", "resistance"] },
+                        "price": { "description": "Promedio de los pivotes del grupo.", "$ref": "#/$defs/decimal" },
+                        "touches": { "type": "integer", "minimum": 2 }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "doubles": {
+              "description": "Gatillos de doble techo y doble suelo (config/patterns.toml [double]), en orden. index es la vela del gatillo: el cierre cruza el neckline.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "index", "first_index", "first_price", "second_index", "second_price", "neckline"],
+                "properties": {
+                  "kind": { "enum": ["top", "bottom"] },
+                  "index": { "type": "integer", "minimum": 0 },
+                  "first_index": { "type": "integer", "minimum": 0 },
+                  "first_price": { "$ref": "#/$defs/decimal" },
+                  "second_index": { "type": "integer", "minimum": 0 },
+                  "second_price": { "$ref": "#/$defs/decimal" },
+                  "neckline": { "$ref": "#/$defs/decimal" }
                 }
               }
             }

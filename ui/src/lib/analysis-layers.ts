@@ -8,12 +8,22 @@
  * Cada herramienta se prende o apaga desde el menú "Herramientas"; la preferencia queda en
  * `localStorage` (si el navegador no deja, se usa la de siempre: solo la EMA prendida).
  */
-import type { ChartAnalysis, VixRegime } from '@/lib/analysis-contracts'
+import type { ChartAnalysis, SrLevel, VixRegime } from '@/lib/analysis-contracts'
 import { decimal } from '@/lib/format'
 import type { ChartBar } from '@/lib/liquidity-bars'
 
 export type AnalysisTool =
-  'ema' | 'fibonacci' | 'wyckoff' | 'bottoms' | 'crosses' | 'pivots' | 'vix' | 'atr' | 'swings'
+  | 'ema'
+  | 'fibonacci'
+  | 'wyckoff'
+  | 'bottoms'
+  | 'crosses'
+  | 'pivots'
+  | 'vix'
+  | 'atr'
+  | 'swings'
+  | 'levels'
+  | 'doubles'
 
 /**
  * Las herramientas en el orden del menú; `term` es el id de su definición en `docs/GLOSARIO.md` y
@@ -46,6 +56,18 @@ export const TOOLS: { id: AnalysisTool; label: string; term: string; lock: strin
   // capas de la Academia (#921)
   { id: 'atr', label: 'ATR', term: 'atr', lock: 'tool.atr' },
   { id: 'swings', label: 'Pivotes confirmados', term: 'pivote', lock: 'tool.pivots_layer' },
+  {
+    id: 'levels',
+    label: 'Soportes y resistencias',
+    term: 'soporte',
+    lock: 'tool.levels_layer',
+  },
+  {
+    id: 'doubles',
+    label: 'Doble techo y doble suelo',
+    term: 'doble-techo',
+    lock: 'tool.chart_patterns',
+  },
 ]
 
 export type ToolState = Record<AnalysisTool, boolean>
@@ -61,6 +83,8 @@ export const DEFAULT_TOOLS: ToolState = {
   vix: false,
   atr: false,
   swings: false,
+  levels: false,
+  doubles: false,
 }
 
 export const TOOLS_KEY = 'cfdstrader.chart.tools'
@@ -135,6 +159,18 @@ export type Swing = {
   price: string
 }
 
+/** Soportes y resistencias vigentes desde `from` (cierre UTC) hasta `to` (null = la última vela). */
+export type LevelSet = { from: string; to: string | null; levels: SrLevel[] }
+
+/** Un doble techo o suelo: sus dos extremos, el neckline y el cierre de la vela del gatillo. */
+export type Double = {
+  kind: 'top' | 'bottom'
+  at: string
+  first: AtPrice
+  second: AtPrice
+  neckline: string
+}
+
 export type AnalysisLayers = {
   emaPeriod: number
   /** tramos seguidos de la EMA (un null la corta) */
@@ -149,6 +185,10 @@ export type AnalysisLayers = {
   atr: AtPrice[][]
   /** pivotes confirmados (#921) */
   swings: Swing[]
+  /** soportes y resistencias del motor (#921) */
+  levelSets: LevelSet[]
+  /** doble techo y doble suelo (#921) */
+  doubles: Double[]
 }
 
 export const MARKER_NAME: Record<MarkerKind, string> = {
@@ -291,6 +331,31 @@ export function analysisLayers(analysis: ChartAnalysis, bars: ChartBar[]): Analy
     if (t !== undefined && c !== undefined)
       swings.push({ kind: p.kind, at: t, confirmedAt: c, price: p.price })
   }
+  const levelSets: LevelSet[] = []
+  ;(ly?.levels ?? []).forEach((set, k, all) => {
+    const from = at(set.from_index)
+    if (from === undefined) return
+    const next = all[k + 1]
+    levelSets.push({
+      from,
+      to: next ? (at(next.from_index) ?? null) : null,
+      levels: set.levels,
+    })
+  })
+  const doubles: Double[] = []
+  for (const d of ly?.doubles ?? []) {
+    const t = at(d.index)
+    const a = at(d.first_index)
+    const b = at(d.second_index)
+    if (t === undefined || a === undefined || b === undefined) continue
+    doubles.push({
+      kind: d.kind,
+      at: t,
+      first: { at: a, price: d.first_price },
+      second: { at: b, price: d.second_price },
+      neckline: d.neckline,
+    })
+  }
   return {
     emaPeriod: analysis.ema_daily_period,
     ema,
@@ -301,6 +366,8 @@ export function analysisLayers(analysis: ChartAnalysis, bars: ChartBar[]): Analy
     atrPeriod: ly ? ly.atr_period : null,
     atr: ly ? runs(ly.atr, at) : [],
     swings,
+    levelSets,
+    doubles,
   }
 }
 
@@ -361,6 +428,12 @@ export function mergeLayers(
     atrPeriod: newer.atrPeriod ?? older.atrPeriod,
     atr: mergeRuns(older.atr, newer.atr, from),
     swings: [...older.swings.filter((p) => before(p.at)), ...newer.swings],
+    // el conjunto vigente al empezar la vista nueva corta ahí; desde ahí manda el de la nueva
+    levelSets: [
+      ...older.levelSets.filter((l) => before(l.from)).map((l) => ({ ...l, to: upTo(l.to) })),
+      ...newer.levelSets,
+    ],
+    doubles: [...older.doubles.filter((d) => before(d.at)), ...newer.doubles],
   }
 }
 

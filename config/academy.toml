@@ -138,11 +138,11 @@ name = "Dibujo: líneas horizontales, de tendencia y rectángulos"
 
 [[tools]]
 id = "tool.levels_layer"
-name = "Capa de soportes y resistencias (todavía no está en la app)"
+name = "Capa de soportes y resistencias"
 
 [[tools]]
 id = "tool.chart_patterns"
-name = "Patrones chartistas (todavía no está en la app)"
+name = "Patrones chartistas"
 
 # Nivel 5 (#819).
 [[tools]]
