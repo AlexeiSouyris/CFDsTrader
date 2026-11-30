@@ -239,6 +239,25 @@ pub enum BodyThreshold {
     Atr(Decimal),
 }
 
+/// Si una vela de ejecución que empieza en `start` cae en la ventana de entrada (§13.2): dentro
+/// de la sesión de contado de su día, antes del cierre menos `last_entry_minutes_before_close`, y
+/// con el día no excluido. Devuelve el cierre de esa sesión. Solo usa la hora: se sabe al cierre
+/// de la vela anterior (la lente de #968 la pregunta con `start` = cierre de la vela `t`).
+pub fn entry_window(
+    session: &Session,
+    excluded: &BTreeSet<NaiveDate>,
+    cfg: &Program4Config,
+    start: DateTime<Utc>,
+) -> Option<DateTime<Utc>> {
+    let day = session.trading_day(start);
+    if excluded.contains(&day) {
+        return None;
+    }
+    let (open, close) = session.hours(day)??;
+    let last_entry = close - TimeDelta::minutes(i64::from(cfg.last_entry_minutes_before_close));
+    (open <= start && start < last_entry).then_some(close)
+}
+
 /// Si la vela `j` puede ser la de ejecución (§13.2): empieza dentro de la sesión de contado de
 /// su día, antes del cierre menos `last_entry_minutes_before_close`, y su día no está
 /// excluido. Devuelve la vela de la salida planificada (la última que termina en o antes del
@@ -251,15 +270,7 @@ pub fn execution_exit(
     j: usize,
 ) -> Option<usize> {
     let c = m15.get(j)?;
-    let day = session.trading_day(c.start);
-    if excluded.contains(&day) {
-        return None;
-    }
-    let (open, close) = session.hours(day)??;
-    let last_entry = close - TimeDelta::minutes(i64::from(cfg.last_entry_minutes_before_close));
-    if c.start < open || c.start >= last_entry {
-        return None;
-    }
+    let close = entry_window(session, excluded, cfg, c.start)?;
     let exit_at = close - TimeDelta::minutes(i64::from(cfg.exit_minutes_before_close));
     let exit_index = m15.partition_point(|x| x.end() <= exit_at).checked_sub(1)?;
     (exit_index >= j).then_some(exit_index)
@@ -290,6 +301,94 @@ pub fn impulse_plans(
     out
 }
 
+/// Cada condición de la estrategia A en la vela `t` (#968, la lente): el lado lo da el color de
+/// `t − 1`. Se calculan todas, aunque falle una anterior, para poder mostrarlas; la señal es que
+/// se cumplan todas ([`ImpulseChecks::passes`]). Solo usa velas hasta `t` y la hora de su cierre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ImpulseChecks {
+    /// Color de `t − 1` (el lado del impulso); `None` sin vela anterior o si no tiene color.
+    pub side: Option<Side>,
+    /// `t − 1` y `t` seguidas y del mismo color, con el cierre de `t` del lado bueno del stop
+    /// (el extremo opuesto de `t − 1`).
+    pub two_candles: bool,
+    /// Las dos son válidas (cuerpo mayor que la mecha más larga).
+    pub both_valid: bool,
+    /// Las dos tienen el cuerpo mínimo; `None` si el umbral necesita un ATR que no hay.
+    pub body: Option<bool>,
+    /// Estructura actual y periférica de ese lado.
+    pub structure: bool,
+    /// Ventana de entrada en `t + 1` (sesión, horario y día sin roll ni dato fuerte).
+    pub window: bool,
+    /// Hay ATR en `t` (calentamiento: el riesgo lo necesita).
+    pub warmup: bool,
+}
+
+impl ImpulseChecks {
+    pub fn passes(&self) -> bool {
+        self.side.is_some()
+            && self.two_candles
+            && self.both_valid
+            && self.body == Some(true)
+            && self.structure
+            && self.window
+            && self.warmup
+    }
+}
+
+/// Las condiciones de la estrategia A en `t`. `window` es la de la ventana de entrada con la
+/// vela `t + 1` empezando al cierre de `t` ([`entry_window`]).
+#[allow(clippy::too_many_arguments)]
+pub fn impulse_checks(
+    m15: &[Candle],
+    session: &Session,
+    atr: &[Option<Decimal>],
+    states: &[Structure],
+    excluded: &BTreeSet<NaiveDate>,
+    threshold: BodyThreshold,
+    cfg: &Program4Config,
+    t: usize,
+) -> ImpulseChecks {
+    let pair = t
+        .checked_sub(1)
+        .and_then(|p| Some((m15.get(p)?, m15.get(t)?)));
+    let side = pair.and_then(|(a, _)| direction(a));
+    let Some(((a, b), side)) = pair.zip(side) else {
+        return ImpulseChecks {
+            side: None,
+            two_candles: false,
+            both_valid: false,
+            body: None,
+            structure: false,
+            window: false,
+            warmup: false,
+        };
+    };
+    let stop = match side {
+        Side::Long => a.low,
+        Side::Short => a.high,
+    };
+    let stop_ok = match side {
+        Side::Long => b.close > stop,
+        Side::Short => b.close < stop,
+    };
+    let min_body = match threshold {
+        BodyThreshold::Points(p) => Some(p),
+        BodyThreshold::Atr(k) => t
+            .checked_sub(2)
+            .and_then(|i| atr.get(i).copied().flatten())
+            .map(|x| k * x),
+    };
+    ImpulseChecks {
+        side: Some(side),
+        two_candles: a.end() == b.start && direction(b) == Some(side) && stop_ok,
+        both_valid: is_valid(a) && is_valid(b),
+        body: min_body.map(|m| body(a) >= m && body(b) >= m),
+        structure: states.get(t).is_some_and(|s| s.aligned(side)),
+        window: entry_window(session, excluded, cfg, b.end()).is_some(),
+        warmup: atr.get(t).copied().flatten().is_some(),
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn impulse_at(
     m15: &[Candle],
@@ -305,42 +404,23 @@ fn impulse_at(
     if !decision_allowed(m15, entries, t) {
         return None;
     }
-    let (a, b) = (m15.get(t.checked_sub(1)?)?, m15.get(t)?);
-    if a.end() != b.start {
-        return None;
-    }
-    let side = direction(a)?;
-    if direction(b) != Some(side) || !is_valid(a) || !is_valid(b) {
-        return None;
-    }
-    let min_body = match threshold {
-        BodyThreshold::Points(p) => p,
-        BodyThreshold::Atr(k) => k * atr.get(t.checked_sub(2)?).copied().flatten()?,
-    };
-    if body(a) < min_body || body(b) < min_body {
-        return None;
-    }
-    if !states.get(t)?.aligned(side) {
-        return None;
-    }
+    let checks = impulse_checks(m15, session, atr, states, excluded, threshold, cfg, t);
+    let side = checks.side?;
+    // La ejecución real necesita además la vela `t + 1` (contigua por `decision_allowed`).
     let exit_index = execution_exit(m15, session, excluded, cfg, t + 1)?;
+    if !checks.passes() {
+        return None;
+    }
+    let a = &m15[t - 1];
     let stop = match side {
         Side::Long => a.low,
         Side::Short => a.high,
     };
-    let reference = b.close;
-    let ok = match side {
-        Side::Long => reference > stop,
-        Side::Short => reference < stop,
-    };
-    if !ok {
-        return None;
-    }
     Some(Plan {
         event: t,
         signal_index: t,
         side,
-        reference,
+        reference: m15[t].close,
         stop,
         risk_atr: atr.get(t).copied().flatten()?,
         exit_index,

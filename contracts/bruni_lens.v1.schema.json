@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/bruni_lens.v1.schema.json",
+  "title": "Bruni lens v1",
+  "description": "La «Lente Bruni» (#968): por cada vela cerrada de 15 m, cada condición de las reglas medibles de Gianluca Bruni que congeló el programa 4 (estrategia A literal, H4.1, y estrategia C con perfil de volumen, H4.3; docs/analysis/2026-11-programa-4-preregistro.md) y si se armó el setup completo. La calcula el motor (cfds_backtest::research::bruni_lens) con los valores de config/research.toml; la UI solo la dibuja. EDUCATIVA: no es una señal de operar, y las tres hipótesis del programa 4 no pasaron (R029, R030 y R033). Estados: met (se cumple), not_met (no se cumple), no_data (no se puede saber con estos datos: sin volumen, sin perfil de sesión o sin calentamiento; los CFD de IG no traen volumen) y not_applicable (todavía no aplica, por ejemplo sin una vuelta al área de valor no hay secuencia). Lo de una vela se decide con lo conocido a su cierre y no cambia con velas nuevas. Precios como texto decimal. En el replay de la Academia las velas van sin fecha (sin start) y con el número de vela de la sesión.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["instrument_id", "source", "timeframe", "volume", "profile", "rules", "candles"],
+  "properties": {
+    "instrument_id": { "type": "string", "pattern": "^[A-Z0-9][A-Z0-9._-]{0,31}$" },
+    "source": { "description": "De dónde salen las velas: futures (Databento, con volumen), ibkr (futuros micro de IBKR, con volumen), ig (CFD, sin volumen) o replay (velas de futuros de una sesión de la Academia).", "enum": ["futures", "ibkr", "ig", "replay"] },
+    "timeframe": { "const": "15m" },
+    "as_of": { "description": "Cierre de la última vela (UTC). No viene en el replay.", "type": "string", "format": "date-time" },
+    "volume": { "description": "Alguna vela trae volumen. Sin volumen, la condición de volumen eficiente sale no_data.", "type": "boolean" },
+    "profile": { "description": "Hubo barras de 1 minuto con volumen para el perfil de cada sesión del CME. Sin perfil, las condiciones del área de valor salen no_data.", "type": "boolean" },
+    "rules": {
+      "description": "Los valores congelados que usa la lente ([program4] y [program4_c] de config/research.toml).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["body_points", "min_valid_in_zone", "target_r_a", "trigger_margin_points", "volume_sma", "value_area", "target_r_c"],
+      "properties": {
+        "body_points": { "$ref": "#/$defs/decimal" },
+        "min_valid_in_zone": { "type": "integer", "minimum": 1 },
+        "target_r_a": { "$ref": "#/$defs/decimal" },
+        "trigger_margin_points": { "$ref": "#/$defs/decimal" },
+        "volume_sma": { "type": "integer", "minimum": 1 },
+        "value_area": { "$ref": "#/$defs/decimal" },
+        "target_r_c": { "$ref": "#/$defs/decimal" }
+      }
+    },
+    "candles": {
+      "description": "En orden.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/candle" }
+    }
+  },
+  "$defs": {
+    "decimal": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+    "side": { "enum": ["long", "short"] },
+    "status": { "enum": ["met", "not_met", "no_data", "not_applicable"] },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["poc", "vah", "val"],
+      "properties": {
+        "poc": { "$ref": "#/$defs/decimal" },
+        "vah": { "$ref": "#/$defs/decimal" },
+        "val": { "$ref": "#/$defs/decimal" }
+      }
+    },
+    "c_side": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["conditions", "setup", "extreme", "stop"],
+      "properties": {
+        "conditions": {
+          "description": "Condiciones de H4.3 en el orden del embudo del pre-registro (§6.2 y §6.3): ventana de entrada; estructura actual del lado; perfil en desarrollo desplazado (POC y VAL arriba en largos); vuelta al área de valor de la sesión anterior; extremo de la estructura sin perforar; cierre más allá de la vela anterior + m; cierre más allá del VAH (VAL en cortos) + m; volumen eficiente; primera de la secuencia o reentrada; día sin dato fuerte; recorrido hasta el extremo de la estructura; y calentamiento del ATR.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["window", "structure", "displacement", "value_area_return", "structure_intact", "close_beyond_previous", "close_beyond_value_area", "volume", "first_or_reentry", "strong_data", "room", "warmup"],
+          "properties": {
+            "window": { "$ref": "#/$defs/status" },
+            "structure": { "$ref": "#/$defs/status" },
+            "displacement": { "$ref": "#/$defs/status" },
+            "value_area_return": { "$ref": "#/$defs/status" },
+            "structure_intact": { "$ref": "#/$defs/status" },
+            "close_beyond_previous": { "$ref": "#/$defs/status" },
+            "close_beyond_value_area": { "$ref": "#/$defs/status" },
+            "volume": { "$ref": "#/$defs/status" },
+            "first_or_reentry": { "$ref": "#/$defs/status" },
+            "strong_data": { "$ref": "#/$defs/status" },
+            "room": { "$ref": "#/$defs/status" },
+            "warmup": { "$ref": "#/$defs/status" }
+          }
+        },
+        "setup": { "description": "Se cumplen todas: el setup completo (educativo, no una orden).", "type": "boolean" },
+        "extreme": { "description": "Extremo de la estructura de la secuencia (tope del objetivo).", "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+        "stop": { "description": "Con el setup: el stop de la regla (el extremo opuesto de la vela).", "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] }
+      }
+    },
+    "candle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "structure", "profile", "a", "c"],
+      "properties": {
+        "index": { "description": "Número de la vela en la serie que calculó el motor (en el replay, el de la sesión).", "type": "integer", "minimum": 0 },
+        "start": { "description": "Inicio de la vela (UTC). No viene en el replay.", "type": "string", "format": "date-time" },
+        "structure": {
+          "description": "Estructura de Bruni al cierre: dirección de la última ruptura de zona (actual) y de la anterior (periférica).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["current", "peripheral"],
+          "properties": {
+            "current": { "oneOf": [{ "$ref": "#/$defs/side" }, { "type": "null" }] },
+            "peripheral": { "oneOf": [{ "$ref": "#/$defs/side" }, { "type": "null" }] }
+          }
+        },
+        "profile": {
+          "description": "Perfil de volumen conocido al cierre: el de la sesión anterior (cerrado) y el de la sesión en curso (en desarrollo). null sin perfil.",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["previous", "developing"],
+              "properties": {
+                "previous": { "$ref": "#/$defs/profile" },
+                "developing": { "$ref": "#/$defs/profile" }
+              }
+            },
+            { "type": "null" }
+          ]
+        },
+        "a": {
+          "description": "Estrategia A literal (H4.1): dos velas seguidas del mismo color, válidas, con cuerpo ≥ body_points, a favor de la estructura actual y periférica, dentro de la ventana de entrada y con ATR.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["side", "conditions", "setup", "stop"],
+          "properties": {
+            "side": { "description": "Color de la vela anterior (el lado del impulso).", "oneOf": [{ "$ref": "#/$defs/side" }, { "type": "null" }] },
+            "conditions": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["two_candles", "both_valid", "body", "structure", "window", "warmup"],
+              "properties": {
+                "two_candles": { "$ref": "#/$defs/status" },
+                "both_valid": { "$ref": "#/$defs/status" },
+                "body": { "$ref": "#/$defs/status" },
+                "structure": { "$ref": "#/$defs/status" },
+                "window": { "$ref": "#/$defs/status" },
+                "warmup": { "$ref": "#/$defs/status" }
+              }
+            },
+            "setup": { "type": "boolean" },
+            "stop": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] }
+          }
+        },
+        "c": {
+          "description": "Estrategia C (H4.3), largos y cortos.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["long", "short"],
+          "properties": {
+            "long": { "$ref": "#/$defs/c_side" },
+            "short": { "$ref": "#/$defs/c_side" }
+          }
+        }
+      }
+    }
+  }
+}

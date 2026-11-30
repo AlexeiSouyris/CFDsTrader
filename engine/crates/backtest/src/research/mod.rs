@@ -12,7 +12,8 @@
 //!   antes del comunicado del FOMC (`pre_fomc`), y H2, días de CPI y empleo (`macro_day`);
 //! - programa 4 (#561, `docs/analysis/2026-11-programa-4-preregistro.md`): estrategia A de
 //!   Bruni, literal (H4.1) y normalizada (H4.2), con objetivo en R (`program4`), y H4.3,
-//!   estrategia C con perfil de volumen de la sesión del CME (`program4_c`);
+//!   estrategia C con perfil de volumen de la sesión del CME (`program4_c`), y la «Lente Bruni»
+//!   educativa que las muestra vela a vela (`bruni_lens`, #968);
 //! - programa 5 (#649, `docs/analysis/2026-11-programa-5-fvg-preregistro.md`): reacción al
 //!   primer toque de un FVG (`program5`, con los eventos que calcula `cfds_liquidity`).
 //!
@@ -29,6 +30,7 @@
 //! retornos mensuales y regla de decisión:            monthly_returns, stats
 //! ```
 
+pub mod bruni_lens;
 pub mod buy_and_hold;
 pub mod config;
 pub mod intraday_momentum;

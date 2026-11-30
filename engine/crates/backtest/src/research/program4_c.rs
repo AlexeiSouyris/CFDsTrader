@@ -30,7 +30,9 @@ use rust_decimal::Decimal;
 
 pub use cfds_liquidity::profile::{Profile, ProfileBuilder};
 
-use super::program4::{Breakout, Structure, direction, execution_exit, is_valid, segment_starts};
+use super::program4::{
+    Breakout, Structure, direction, entry_window, execution_exit, is_valid, segment_starts,
+};
 use super::{ChampionshipConfig, Plan, Program4Config, decision_allowed};
 
 // ── perfil de volumen ──────────────────────────────────────────────────────────────────────
@@ -347,6 +349,71 @@ pub fn championship_plans(
     cfg4: &Program4Config,
     cfg: &ChampionshipConfig,
 ) -> (Vec<Plan>, Vec<PlanInfo>, Funnel) {
+    let mut out = Scan::default();
+    scan(i, cfg4, cfg, Mode::Research, &mut out);
+    (out.plans, out.infos, out.funnel)
+}
+
+/// Lo que la lente (#968) muestra de una vela y un lado: cada condición de H4.3 tal como se
+/// conocía al cierre de la vela, y si se armó el setup completo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LensSide {
+    pub side: Side,
+    pub checks: SideChecks,
+    /// Se cumplen todas las condiciones (con ATR para el riesgo): el setup completo.
+    pub setup: bool,
+}
+
+/// Una vela de la lente: largos y cortos, y el perfil que se conocía al cierre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LensRow {
+    pub index: usize,
+    pub profile: Option<ProfileContext>,
+    pub long: LensSide,
+    pub short: LensSide,
+}
+
+/// La lente de H4.3 (#968): las condiciones congeladas evaluadas en cada vela **al cierre**, con
+/// el mismo recorrido de estados que [`championship_plans`]. Diferencias, todas declaradas: no
+/// pide la vela `t + 1` (la ventana de entrada se mide con la hora del cierre de `t`,
+/// [`entry_window`]) y no usa las marcas de decisión de la preparación (`entries`); un setup
+/// completo cuenta como operación para la secuencia. Así, con velas seguidas y todas las marcas
+/// en `true`, los setups son exactamente las señales de [`championship_plans`]. Sin perfil, las
+/// condiciones que lo necesitan quedan `None` (sin datos); sin volumen, la del volumen también.
+/// Lo calculado para una vela no cambia con velas nuevas.
+pub fn championship_lens(
+    i: &ChampionshipInputs<'_>,
+    cfg4: &Program4Config,
+    cfg: &ChampionshipConfig,
+) -> Vec<LensRow> {
+    let mut out = Scan::default();
+    scan(i, cfg4, cfg, Mode::Lens, &mut out);
+    out.lens
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    /// La investigación: decisión permitida y ejecución en la vela `t + 1`, que tiene que existir.
+    Research,
+    /// La lente: solo lo que se sabe al cierre de `t`.
+    Lens,
+}
+
+#[derive(Default)]
+struct Scan {
+    plans: Vec<Plan>,
+    infos: Vec<PlanInfo>,
+    funnel: Funnel,
+    lens: Vec<LensRow>,
+}
+
+fn scan(
+    i: &ChampionshipInputs<'_>,
+    cfg4: &Program4Config,
+    cfg: &ChampionshipConfig,
+    mode: Mode,
+    out: &mut Scan,
+) {
     let m15 = i.m15;
     let starts = segment_starts(m15, i.rolls);
     // Inicio del tramo de contrato de cada vela.
@@ -358,9 +425,6 @@ pub fn championship_plans(
         }
         seg_start[k] = s0;
     }
-    let mut plans = Vec::new();
-    let mut infos = Vec::new();
-    let mut funnel = Funnel::default();
     let mut sides = [Side::Long, Side::Short].map(|side| SideState {
         side,
         phase: Phase::Idle,
@@ -410,9 +474,23 @@ pub fn championship_plans(
         }
         last_session = session;
         let Some(ctx) = ctx else {
+            if mode == Mode::Lens {
+                let [long, short] = sides.each_ref().map(|s| LensSide {
+                    side: s.side,
+                    checks: side_checks(i, cfg4, cfg, s, &seg_start, None, t, &no_days, mode),
+                    setup: false,
+                });
+                out.lens.push(LensRow {
+                    index: t,
+                    profile: None,
+                    long,
+                    short,
+                });
+            }
             continue;
         };
-        for s in sides.iter_mut() {
+        let mut row = [None, None];
+        for (k, s) in sides.iter_mut().enumerate() {
             let side = s.side;
             // 1. La secuencia termina cuando el precio toca el extremo de la estructura.
             if let Phase::Sequence { touch } = s.phase
@@ -422,34 +500,51 @@ pub fn championship_plans(
             {
                 s.phase = Phase::Idle;
             }
-            // 2. Señal en t.
-            if let Some((touch, first, cap)) =
-                evaluate(i, cfg4, cfg, s, &seg_start, &ctx, t, &no_days, &mut funnel)
-                && let Some(risk_atr) = i.atr.get(t).copied().flatten()
-                && let Some(exit_index) = execution_exit(m15, i.session, i.excluded, cfg4, t + 1)
+            // 2. Señal (o setup de la lente) en t.
+            let checks = side_checks(i, cfg4, cfg, s, &seg_start, Some(&ctx), t, &no_days, mode);
+            let mut setup = false;
+            if checks.count_and_pass(&mut out.funnel)
+                && let (Some(cap), Some(risk_atr)) =
+                    (checks.extreme, i.atr.get(t).copied().flatten())
+                && let Phase::Armed { touch } | Phase::Sequence { touch } = s.phase
             {
-                plans.push(Plan {
-                    event: t,
-                    signal_index: t,
-                    side,
-                    reference: c.close,
-                    stop: adverse(side, c),
-                    risk_atr,
-                    exit_index,
-                    target_r: Some(cfg.target_r),
-                    target_cap: Some(cap),
-                });
-                infos.push(PlanInfo {
-                    signal_index: t,
-                    first,
-                    extreme: cap,
-                });
-                s.phase = if beyond(side, cap, favorable(side, c)) {
-                    Phase::Sequence { touch }
-                } else {
-                    Phase::Idle
+                let first = matches!(s.phase, Phase::Armed { .. });
+                let exit_index = match mode {
+                    Mode::Research => execution_exit(m15, i.session, i.excluded, cfg4, t + 1),
+                    Mode::Lens => Some(t),
                 };
+                if let Some(exit_index) = exit_index {
+                    setup = true;
+                    if mode == Mode::Research {
+                        out.plans.push(Plan {
+                            event: t,
+                            signal_index: t,
+                            side,
+                            reference: c.close,
+                            stop: adverse(side, c),
+                            risk_atr,
+                            exit_index,
+                            target_r: Some(cfg.target_r),
+                            target_cap: Some(cap),
+                        });
+                        out.infos.push(PlanInfo {
+                            signal_index: t,
+                            first,
+                            extreme: cap,
+                        });
+                    }
+                    s.phase = if beyond(side, cap, favorable(side, c)) {
+                        Phase::Sequence { touch }
+                    } else {
+                        Phase::Idle
+                    };
+                }
             }
+            row[k] = Some(LensSide {
+                side,
+                checks,
+                setup,
+            });
             // 3. Vuelta al área de valor en t (cuenta desde t + 1).
             let back = match side {
                 Side::Long => c.low <= ctx.previous.vah,
@@ -459,8 +554,17 @@ pub fn championship_plans(
                 s.phase = Phase::Armed { touch: t };
             }
         }
+        if mode == Mode::Lens
+            && let [Some(long), Some(short)] = row
+        {
+            out.lens.push(LensRow {
+                index: t,
+                profile: Some(ctx),
+                long,
+                short,
+            });
+        }
     }
-    (plans, infos, funnel)
 }
 
 /// Extremo de la estructura de una secuencia (§6.2): el mayor máximo (largos) o el menor mínimo
@@ -492,114 +596,176 @@ fn structure_guard(m15: &[Candle], seg_start: &[usize], side: Side, b: usize) ->
         .map(|k| adverse(side, &m15[k]))
 }
 
-/// Evalúa la señal de un lado en `t`. Devuelve la vela de la vuelta al área de valor de la
-/// secuencia, si es la primera operación y el extremo de la estructura. Cuenta el embudo.
+/// Cada condición de H4.3 para un lado en `t` (§6.2, §6.3), en el orden del embudo. Se calculan
+/// todas aunque falle una anterior, para que la lente (#968) pueda mostrarlas; `None` = no se
+/// puede decir (sin perfil, sin volumen, sin vela anterior seguida o sin secuencia). La señal es
+/// que se cumplan todas, en el orden del embudo ([`SideChecks::passes`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SideChecks {
+    /// Decisión permitida y ventana de entrada en `t + 1` (sin mirar los datos fuertes).
+    pub window: bool,
+    /// (2) Estructura actual de este lado.
+    pub structure: bool,
+    /// (1) POC y VAL (largos) o POC y VAH (cortos) en desarrollo más allá de los de la sesión
+    /// anterior.
+    pub displacement: Option<bool>,
+    /// (3) Hubo una vuelta al área de valor de la sesión anterior antes de `t` (o hay secuencia).
+    pub value_area_return: Option<bool>,
+    /// (4) El extremo que protege la estructura sigue sin perforar.
+    pub structure_intact: bool,
+    /// (5a) Cierre más allá del extremo de la vela anterior + m.
+    pub close_beyond_previous: Option<bool>,
+    /// (5b) Cierre más allá del borde del área de valor de la sesión anterior + m.
+    pub close_beyond_value_area: Option<bool>,
+    /// (5c) Volumen eficiente: menor que el de `t − 1` o que la media de las 20 anteriores.
+    pub volume: Option<bool>,
+    /// (6) Primera de la secuencia (la vela anterior no había cruzado el borde) o reentrada.
+    pub first_or_reentry: Option<bool>,
+    /// (7) Día sin dato fuerte (ni roll) para la ejecución.
+    pub strong_data: bool,
+    /// (8) Hay recorrido hasta el extremo de la estructura, y el cierre queda del lado bueno del
+    /// stop.
+    pub room: Option<bool>,
+    /// Extremo de la estructura de la secuencia (tope del objetivo), si se puede medir.
+    pub extreme: Option<Decimal>,
+}
+
+impl SideChecks {
+    /// Las condiciones en el orden del embudo.
+    fn steps(&self) -> [bool; 11] {
+        let yes = |x: Option<bool>| x == Some(true);
+        [
+            self.window,
+            self.structure,
+            yes(self.displacement),
+            yes(self.value_area_return),
+            self.structure_intact,
+            yes(self.close_beyond_previous),
+            yes(self.close_beyond_value_area),
+            yes(self.volume),
+            yes(self.first_or_reentry),
+            self.strong_data,
+            yes(self.room),
+        ]
+    }
+
+    /// Se cumplen todas las condiciones.
+    pub fn passes(&self) -> bool {
+        self.steps().iter().all(|x| *x)
+    }
+
+    /// Cuenta el embudo (cuántas condiciones seguidas, en orden, se cumplen) y dice si se
+    /// cumplen todas: lo mismo que la evaluación con corte temprano de la investigación.
+    fn count_and_pass(&self, funnel: &mut Funnel) -> bool {
+        let counts = [
+            &mut funnel.base,
+            &mut funnel.structure,
+            &mut funnel.displacement,
+            &mut funnel.value_area_return,
+            &mut funnel.structure_intact,
+            &mut funnel.close_above_previous,
+            &mut funnel.close_beyond_value_area,
+            &mut funnel.volume,
+            &mut funnel.first_or_reentry,
+            &mut funnel.strong_data,
+            &mut funnel.room,
+        ];
+        for (ok, count) in self.steps().into_iter().zip(counts) {
+            if !ok {
+                return false;
+            }
+            *count += 1;
+        }
+        true
+    }
+}
+
+/// Las condiciones de un lado en `t`. `ctx` = el perfil conocido al cierre de `t` (o `None`).
 #[allow(clippy::too_many_arguments)]
-fn evaluate(
+fn side_checks(
     i: &ChampionshipInputs<'_>,
     cfg4: &Program4Config,
     cfg: &ChampionshipConfig,
     s: &SideState,
     seg_start: &[usize],
-    ctx: &ProfileContext,
+    ctx: Option<&ProfileContext>,
     t: usize,
     no_days: &BTreeSet<NaiveDate>,
-    funnel: &mut Funnel,
-) -> Option<(usize, bool, Decimal)> {
+    mode: Mode,
+) -> SideChecks {
     let m15 = i.m15;
     let side = s.side;
     let c = &m15[t];
-    if t == 0 || !decision_allowed(m15, i.entries, t) {
-        return None;
-    }
-    execution_exit(m15, i.session, no_days, cfg4, t + 1)?;
-    funnel.base += 1;
-    // 2. Estructura actual de este lado.
-    if i.states.get(t)?.current != Some(side) {
-        return None;
-    }
-    funnel.structure += 1;
-    // 1. Desplazamiento del perfil.
-    let (p, d) = (ctx.previous, ctx.developing);
-    let shifted = match side {
+    let sg = sign(side);
+    let m = cfg.trigger_margin;
+    let window = |days: &BTreeSet<NaiveDate>| match mode {
+        Mode::Research => {
+            t > 0
+                && decision_allowed(m15, i.entries, t)
+                && execution_exit(m15, i.session, days, cfg4, t + 1).is_some()
+        }
+        Mode::Lens => t > 0 && entry_window(i.session, days, cfg4, c.end()).is_some(),
+    };
+    let (p, d) = (ctx.map(|x| x.previous), ctx.map(|x| x.developing));
+    let displacement = p.zip(d).map(|(p, d)| match side {
         Side::Long => d.poc > p.poc && d.val > p.val,
         Side::Short => d.poc < p.poc && d.vah < p.vah,
+    });
+    let sequence = match s.phase {
+        Phase::Idle => None,
+        Phase::Armed { touch } => Some((touch, true)),
+        Phase::Sequence { touch } => Some((touch, false)),
     };
-    if !shifted {
-        return None;
-    }
-    funnel.displacement += 1;
-    // 3. Vuelta al área de valor antes de t (o secuencia en curso).
-    let (touch, first) = match s.phase {
-        Phase::Idle => return None,
-        Phase::Armed { touch } => (touch, true),
-        Phase::Sequence { touch } => (touch, false),
-    };
-    if touch >= t {
-        return None;
-    }
-    funnel.value_area_return += 1;
-    // 4. Extremo de la estructura sin perforar.
-    s.guard?;
-    s.breakout?;
-    funnel.structure_intact += 1;
-    // 5. Disparador. Velas t − 1 y t consecutivas.
-    let prev = &m15[t - 1];
-    if prev.end() != c.start {
-        return None;
-    }
-    let m = cfg.trigger_margin;
-    let edge = match side {
+    let value_area_return = ctx.map(|_| sequence.is_some_and(|(touch, _)| touch < t));
+    // La vela anterior, si es seguida.
+    let prev = t
+        .checked_sub(1)
+        .map(|k| &m15[k])
+        .filter(|x| x.end() == c.start);
+    let edge = p.map(|p| match side {
         Side::Long => p.vah,
         Side::Short => p.val,
-    };
-    let sg = sign(side);
-    // a. cierre más allá del extremo de la vela anterior + m.
-    if sg * (c.close - favorable(side, prev)) < m {
-        return None;
+    });
+    let first_or_reentry = prev
+        .zip(edge)
+        .zip(sequence)
+        .map(|((x, e), (_, first))| !first || sg * (x.close - e) < m);
+    let extreme = sequence
+        .zip(s.breakout)
+        .and_then(|((touch, _), b)| extreme(m15, side, b, touch));
+    let room = sequence.map(|_| {
+        extreme.is_some_and(|cap| beyond(side, cap, c.close))
+            && beyond(side, c.close, adverse(side, c))
+    });
+    SideChecks {
+        window: window(no_days),
+        structure: i.states.get(t).is_some_and(|x| x.current == Some(side)),
+        displacement,
+        value_area_return,
+        structure_intact: s.guard.is_some() && s.breakout.is_some(),
+        close_beyond_previous: prev.map(|x| sg * (c.close - favorable(side, x)) >= m),
+        close_beyond_value_area: edge.map(|e| sg * (c.close - e) >= m),
+        volume: efficient_volume(m15, seg_start, cfg.volume_sma, t),
+        first_or_reentry,
+        strong_data: window(i.excluded),
+        room,
+        extreme,
     }
-    funnel.close_above_previous += 1;
-    // b. cierre más allá del borde del área de valor de d − 1 + m.
-    if sg * (c.close - edge) < m {
-        return None;
-    }
-    funnel.close_beyond_value_area += 1;
-    // c. volumen eficiente: menor que el de t − 1 o que la media de las 20 anteriores, con las
-    // 21 velas consecutivas y del mismo tramo de contrato.
-    let n = cfg.volume_sma;
+}
+
+/// 5c (decisión 12): volumen de `t` menor que el de `t − 1` o que la media simple de las `n`
+/// anteriores, con las `n + 1` velas seguidas y del mismo tramo de contrato. `None` si falta
+/// alguna de esas cosas, o el volumen (los CFD de IG no lo traen).
+fn efficient_volume(m15: &[Candle], seg_start: &[usize], n: usize, t: usize) -> Option<bool> {
     let from = t.checked_sub(n)?;
     if seg_start[t] > from || m15[from..=t].windows(2).any(|w| w[0].end() != w[1].start) {
         return None;
     }
     let vol = |k: usize| m15[k].volume;
     let v = vol(t)?;
-    let window: Option<Vec<Decimal>> = (from..t).map(vol).collect();
-    let window = window?;
+    let window: Vec<Decimal> = (from..t).map(vol).collect::<Option<_>>()?;
     let sma = window.iter().copied().sum::<Decimal>() / Decimal::from(n);
-    if !(v < vol(t - 1)? || v < sma) {
-        return None;
-    }
-    funnel.volume += 1;
-    // 6. Primera de la secuencia: t es la vela que cruza el borde.
-    if first && sg * (prev.close - edge) >= m {
-        return None;
-    }
-    funnel.first_or_reentry += 1;
-    // 7. Sin datos fuertes ese día (y sin roll): la vela de ejecución no cae en un día excluido.
-    execution_exit(m15, i.session, i.excluded, cfg4, t + 1)?;
-    funnel.strong_data += 1;
-    // 8. Hay recorrido: el extremo de la estructura queda más allá del cierre de t (en la
-    // ejecución, además, más allá de la apertura de t + 1: `Plan::open_beyond_cap`).
-    let cap = extreme(m15, side, s.breakout?, touch)?;
-    if !beyond(side, cap, c.close) {
-        return None;
-    }
-    // El cierre tiene que quedar del lado bueno del stop (el extremo opuesto de t).
-    if !beyond(side, c.close, adverse(side, c)) {
-        return None;
-    }
-    funnel.room += 1;
-    Some((touch, first, cap))
+    Some(v < vol(t - 1)? || v < sma)
 }
 
 // ── régimen (descriptivo) ──────────────────────────────────────────────────────────────────
