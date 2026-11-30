@@ -22,7 +22,7 @@ Si tu cuenta es gratis, no pagues solo por esto: avisá en el Issue #945 y lo ve
 
 Por cada indicador da: velas comparadas, velas salteadas por calentamiento, velas con valor de un solo lado, diferencia máxima y media, diferencia relativa máxima, cuántas pasan la tolerancia y la **primera** que la pasa, con su hora y los dos valores.
 
-**Calentamiento:** TradingView arranca la EMA y el ATR en la primera vela de **su** historia, y la exportación puede empezar después. Por eso se saltean las primeras `warmup_bars` velas de la exportación (400, en `config/tv_compare.toml`). La SMA no tiene memoria y se compara desde su primer valor. Con 400 velas, la diferencia de arranque de una EMA(10) o de un ATR(14) ya es despreciable. Una EMA(365) necesita miles de velas, así que no la incluyas en la primera exportación.
+**Calentamiento:** TradingView arranca la EMA y el ATR en la primera vela de **su** historia, y la exportación puede empezar después. Por eso, al principio, se saltean velas. Cuántas no es un número fijo: se deriva del período y de la tolerancia (#954). En cada vela, el suavizado multiplica la diferencia de arranque por `1 − α` (EMA: `α = 2/(N+1)`; ATR de Wilder: `α = 1/N`). Se compara desde el primer valor del motor (vela `N − 1`) más las `k` velas con `seed_gap · (1 − α)^k ≤ rel_tolerance`, los dos en `config/tv_compare.toml` (`seed_gap = 1`: una diferencia de arranque de hasta el 100 %). Con la configuración del repo, la EMA(10) se compara desde la vela 78, el ATR(14) desde la 200 y la EMA(365) desde la 2886: no la incluyas en la primera exportación. El informe dice desde qué vela se comparó cada indicador. La SMA no tiene memoria y se compara desde su primer valor.
 
 **Tolerancia:** relativa, `|motor − TV| / |TV| ≤ 1e-6` (`rel_tolerance` en `config/tv_compare.toml`). TradingView guarda los valores en coma flotante: esa tolerancia deja pasar el redondeo y nada más.
 
@@ -37,7 +37,7 @@ En TradingView, elegí un **CFD del DAX al contado** de algún broker (buscá «
 1. Entrá a TradingView con tu cuenta.
 2. Abrí un gráfico del instrumento elegido en **15 minutos**.
 3. Tipo de gráfico: **velas** normales (no Heikin Ashi ni Renko). Si el símbolo tiene la opción de horario extendido, dejala como venga, pero anotala.
-4. Cargá historia: desplazate hacia la izquierda hasta tener **al menos 1500 velas**, unas dos o tres semanas de 15m. TradingView solo exporta lo que el gráfico tiene cargado. Las primeras 400 no se comparan en EMA y ATR, y conviene que el resto cubra desde el **23-11-2026** hasta hoy, que es lo que tenemos.
+4. Cargá historia: desplazate hacia la izquierda hasta tener **al menos 1500 velas**, unas dos o tres semanas de 15m. TradingView solo exporta lo que el gráfico tiene cargado. Las primeras 78 no se comparan en la EMA(10) ni las primeras 200 en el ATR(14), y conviene que el resto cubra desde el **23-11-2026** hasta hoy, que es lo que tenemos.
 
 ## Paso 2: agregar el script con los indicadores
 

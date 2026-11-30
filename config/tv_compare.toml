@@ -6,12 +6,16 @@
 # pasar ese redondeo y nada más.
 rel_tolerance = "0.000001"
 
-# Velas del principio de la exportación que no se comparan en EMA y ATR: TradingView los siembra
-# en la primera vela de SU historia, que puede ser anterior a la exportación. Con 400 velas la
-# diferencia de semilla de una EMA(10) o un ATR(14) ya es despreciable; para una EMA de período
-# largo (ej. 365) hacen falta más velas en la exportación. La SMA no tiene memoria: se compara
-# desde su primer valor.
-warmup_bars = 400
+# Calentamiento de EMA y ATR (#954). TradingView los siembra en la primera vela de SU historia, que
+# puede ser anterior a la exportación, así que en el primer valor del motor (vela N − 1) los dos
+# difieren. Esa diferencia se multiplica por (1 − α) en cada vela (EMA: α = 2/(N+1); ATR de
+# Wilder: α = 1/N). Se compara desde la primera vela k con seed_gap · (1 − α)^k ≤ rel_tolerance:
+# no hay un número fijo de velas, depende del período. Con estos valores: EMA(10) desde la vela
+# 9 + 69, ATR(14) desde 13 + 187, EMA(365) desde 364 + 2522 = 2886.
+# seed_gap: diferencia relativa máxima supuesta en ese primer valor (1 = 100 % del valor; una
+# semilla tan lejos como el precio mismo, cota prudente). La SMA no tiene memoria: se compara desde
+# su primer valor.
+seed_gap = "1"
 
 # Días de nuestras velas que se cargan ANTES de la primera vela de la exportación, para que el
 # motor llegue calentado a esa vela en la comparación total.
