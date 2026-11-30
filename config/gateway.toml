@@ -183,10 +183,24 @@ member_id = "owner"
 # Tamaño máximo del body de un POST (un quiz_answer.v1 de 20 preguntas ocupa ~1,5 KB).
 max_body_bytes = 16384
 
+# Backtest visual (#965): POST /api/v1/backtest/replay corre el backtest de una estrategia (la del
+# motor o una spec del Laboratorio) sobre las velas de futuros guardadas, solo en el período de
+# investigación, y devuelve la línea de tiempo vela por vela. No guarda nada.
+[backtest_replay]
+# Tramo máximo por pedido, en días corridos (~8.500 velas de 15m). Uno más largo se rechaza con
+# el tope en el mensaje: hay que partirlo. Un valor para ajustar con el uso.
+max_days = 92
+# Días de velas antes de `from` para el calentamiento de los indicadores (ahí no se opera ni se
+# muestra). Alcanza para una media de 200 velas de 1h.
+warmup_days = 30
+# Tope del body (una spec del Laboratorio pesa menos de 2 KB).
+max_body_bytes = 32768
+
 # Laboratorio de estrategias (#776, docs/design/2026-11-laboratorio.md §5): /api/v1/lab/*. El
 # catálogo y la validación salen de config/lab.toml y config/risk.toml. El gateway nunca corre un
-# backtest: encolar (POST /jobs) y cancelar (DELETE /jobs/{id}) usan el mismo token local que
-# [paper] y escriben solo en las tablas del laboratorio (solo agregar); los corre el lab_worker.
+# trabajo del laboratorio (solo reproduce tramos cortos, [backtest_replay], #965): encolar
+# (POST /jobs) y cancelar (DELETE /jobs/{id}) usan el mismo token local que [paper] y escriben
+# solo en las tablas del laboratorio (solo agregar); los corre el lab_worker.
 [lab]
 # Tamaño máximo del body de un POST (un lab_job_request.v1 con 20 variantes ocupa ~20 KB).
 max_body_bytes = 65536

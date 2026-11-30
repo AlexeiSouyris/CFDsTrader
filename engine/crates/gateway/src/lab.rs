@@ -1,6 +1,7 @@
 //! Laboratorio de estrategias (#776, `docs/design/2026-11-laboratorio.md` §1.1 y §5). El gateway
-//! **nunca corre un backtest**: arma el catálogo del motor, valida specs, encola trabajos, los
-//! cancela, lee su estado y sus informes y retransmite el progreso. Los corre el `lab_worker`.
+//! **nunca corre un trabajo del laboratorio**: arma el catálogo del motor, valida specs, encola
+//! trabajos, los cancela, lee su estado y sus informes y retransmite el progreso. Los corre el
+//! `lab_worker`. (El backtest visual de un tramo corto vive aparte: `backtest_replay`, #965.)
 //!
 //! | Ruta | Contrato |
 //! |---|---|
