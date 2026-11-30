@@ -54,6 +54,10 @@ pub enum Rule {
     EnoughPivots,
     /// Precisión de pivotes >= el umbral de preguntas (#800).
     PivotPrecision,
+    /// Examen de Bruni (#968): velas juzgadas como mínimo.
+    EnoughJudgements,
+    /// Examen de Bruni (#968): precisión de los juicios >= el umbral de preguntas.
+    JudgementAccuracy,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -188,6 +192,9 @@ pub struct ExamResult {
     /// Opcional en el contrato (llegó con #800): los resultados guardados antes no lo traen.
     #[serde(default)]
     pub pivots: Option<PivotGrade>,
+    /// Opcional en el contrato (llegó con #968): los juicios de las reglas de Bruni.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bruni: Option<crate::bruni::BruniGrade>,
     pub revealed: Revealed,
     pub graded_at: DateTime<Utc>,
 }
@@ -358,7 +365,7 @@ pub fn grade(
             rules.push(check(Rule::LevelPrecision, ok));
             levels = Some(g);
         }
-        ReplayKind::Pivots | ReplayKind::Practice => {}
+        ReplayKind::Pivots | ReplayKind::Practice | ReplayKind::Bruni => {}
     }
     // Los pivotes se califican en su examen; en otra sesión con marcas de pivotes, solo se muestran.
     let pivot_marks = s.marks.iter().any(|m| m.kind != MarkKind::Level);
@@ -387,6 +394,7 @@ pub fn grade(
         trades,
         levels,
         pivots,
+        bruni: None,
         revealed: Revealed {
             instrument_id: s.draw.instrument_id.clone(),
             timeframe: s.draw.timeframe,
@@ -396,6 +404,33 @@ pub fn grade(
         },
         graded_at,
     })
+}
+
+/// Suma la corrección de los juicios de Bruni (#968) a un resultado ya calificado, con la lente
+/// de las velas de la sesión (`lens`, que calcula quien llama). En un examen de Bruni sus reglas
+/// cuentan para aprobar; en una práctica con juicios, solo se muestran.
+pub fn with_bruni(
+    mut result: ExamResult,
+    s: &ReplaySession,
+    lens: &[cfds_backtest::research::bruni_lens::LensCandle],
+    pass_pct: Decimal,
+    min: usize,
+) -> ExamResult {
+    if s.judgements.is_empty() && s.kind != ReplayKind::Bruni {
+        return result;
+    }
+    let (g, rules) = crate::bruni::grade_judgements(&s.judgements, lens, pass_pct, min);
+    if s.kind == ReplayKind::Bruni {
+        result.rules.extend(rules);
+        let ok = result
+            .rules
+            .iter()
+            .chain(result.trades.iter().flat_map(|t| &t.rules))
+            .all(|r| r.passed);
+        result.passed = Some(ok);
+    }
+    result.bruni = Some(g);
+    result
 }
 
 /// Niveles marcados contra los del motor con las velas **hasta el cursor final** (lo que se veía).

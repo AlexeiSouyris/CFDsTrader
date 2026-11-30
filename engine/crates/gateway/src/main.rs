@@ -333,6 +333,7 @@ async fn replay_reply(state: &State, req: Request<Incoming>) -> Reply {
     let bars = PgBars {
         store: &state.source.store,
         source: &state.academy_cfg.replay.futures_source,
+        feeds: &state.lens_feeds,
     };
     respond_replay(
         &bars,
@@ -387,6 +388,7 @@ async fn widget_reply(state: &State, req: Request<Incoming>) -> Reply {
     let bars = PgBars {
         store: &state.source.store,
         source: &state.academy_cfg.replay.futures_source,
+        feeds: &state.lens_feeds,
     };
     respond_widgets(
         &bars,
@@ -827,6 +829,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     .with_session_flow(
         &academy_cfg,
         SESSION_FLOW,
+        &cfds_market_data::ExchangeCalendar::load(&config_dir(), catalog.exchange_map())?,
+    )?
+    .with_bruni(
+        &academy_cfg,
+        RESEARCH,
+        &cfds_market_data::CandleSources::from_toml(SOURCES)?,
         &cfds_market_data::ExchangeCalendar::load(&config_dir(), catalog.exchange_map())?,
     )?;
     // Logs sin secretos: el token local y la base se registran antes del primer log. Las líneas

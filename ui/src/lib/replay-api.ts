@@ -7,6 +7,8 @@
  * | `POST /api/v1/academy/replay/{id}/step` | `replay_step.v1#/$defs/request` → `replay_step.v1` |
  * | `POST /api/v1/academy/replay/{id}/marks` | `replay_mark.v1#/$defs/request` → `replay_mark.v1` (#773) |
  * | `POST /api/v1/academy/replay/{id}/orders` | `replay_order.v1#/$defs/request` → `replay_order.v1` (#791) |
+ * | `POST /api/v1/academy/replay/{id}/judgements` | `replay_judgement.v1` (#968) |
+ * | `POST /api/v1/academy/replay/{id}/lens` | → `bruni_lens.v1` hasta el cursor, sin fechas (#968) |
  * | `POST /api/v1/academy/replay/{id}/finish` | → `exam_result.v1` (#790; la sesión se cierra) |
  *
  * El cursor vive en el motor: la UI pide «avanzar N» y dibuja solo las velas que vuelven. No hay
@@ -14,8 +16,11 @@
  * viven en la memoria del gateway (la más vieja se cierra al llenarse).
  */
 import { postJson } from '@/lib/academy-api'
+import type { BruniLens } from '@/lib/bruni-lens'
 import type {
   ExamResult,
+  JudgementRequest,
+  ReplayJudgement,
   MarkRequest,
   OrderRequest,
   ReplayBar,
@@ -69,6 +74,11 @@ export const markReplay = (id: string, req: MarkRequest) =>
 
 export const orderReplay = (id: string, req: OrderRequest) =>
   postJson<ReplayOrder>(`${session(id)}/orders`, req)
+
+export const judgeReplay = (id: string, req: JudgementRequest) =>
+  postJson<ReplayJudgement>(`${session(id)}/judgements`, req)
+
+export const lensReplay = (id: string) => postJson<BruniLens>(`${session(id)}/lens`, {})
 
 export const finishReplay = (id: string) => postJson<ExamResult>(`${session(id)}/finish`, {})
 

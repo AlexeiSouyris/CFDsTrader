@@ -533,3 +533,110 @@ async fn the_oldest_session_is_closed_when_the_memory_is_full() {
         .await;
     assert_eq!((first, last), (404, 200));
 }
+
+// ── práctica de las reglas de Bruni (#968) ──────────────────────────────────────────────────
+
+const RESEARCH: &str = include_str!("../../../../config/research.toml");
+const SOURCES: &str = include_str!("../../../../config/candle_sources.toml");
+
+fn bruni_world() -> World {
+    let mut w = World::new();
+    let calendar = cfds_market_data::ExchangeCalendar::load(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../config"),
+        Catalog::from_toml(CATALOG).unwrap().exchange_map(),
+    )
+    .unwrap();
+    w.deps = deps(&w.academy)
+        .with_bruni(
+            &w.academy,
+            RESEARCH,
+            &cfds_market_data::CandleSources::from_toml(SOURCES).unwrap(),
+            &calendar,
+        )
+        .unwrap();
+    w
+}
+
+#[tokio::test]
+async fn a_bruni_practice_shows_the_lens_up_to_the_cursor_and_grades_the_judgements() {
+    let w = bruni_world();
+    let (status, session) = w
+        .post(
+            "/api/v1/academy/replay",
+            json!({"kind": "bruni", "seed": "7"}),
+        )
+        .await;
+    assert_eq!(status, 200, "{session}");
+    assert_valid("replay_session.v1.schema.json", &session);
+    assert_eq!(session["instrument_id"], "US100");
+    assert_eq!(session["timeframe"], "15m");
+    let id = session["session_id"].as_str().unwrap().to_owned();
+    let cursor = session["cursor"].as_u64().unwrap();
+    let base = format!("/api/v1/academy/replay/{id}");
+    // La lente: una fila por vela visible, sin fechas (velas sintéticas sin volumen ni barras de
+    // 1 minuto: el volumen sale «sin datos»).
+    let (status, lens) = w.post(&format!("{base}/lens"), json!({})).await;
+    assert_eq!(status, 200, "{lens}");
+    assert_valid("bruni_lens.v1.schema.json", &lens);
+    let rows = lens["candles"].as_array().unwrap();
+    assert_eq!(rows.len() as u64, cursor + 1);
+    assert!(rows.iter().all(|r| r.get("start").is_none()));
+    assert_eq!(lens["source"], "replay");
+    assert_eq!(
+        rows.last().unwrap()["c"]["long"]["conditions"]["volume"],
+        "no_data"
+    );
+    // Un juicio en la vela del cursor; otro en la misma vela y lado no.
+    let j = json!({"side": "long", "answers": {"structure": true, "setup": false}});
+    let (status, judged) = w.post(&format!("{base}/judgements"), j.clone()).await;
+    assert_eq!(status, 200, "{judged}");
+    assert_valid("replay_judgement.v1.schema.json", &judged);
+    assert_eq!(judged["cursor"].as_u64(), Some(cursor));
+    let (status, _) = w.post(&format!("{base}/judgements"), j).await;
+    assert_eq!(status, 400);
+    let (status, _) = w
+        .post(
+            &format!("{base}/judgements"),
+            json!({"side": "long", "answers": {"rsi": true}}),
+        )
+        .await;
+    assert_eq!(status, 400, "solo las condiciones del contrato");
+    let (status, result) = w.post(&format!("{base}/finish"), json!({})).await;
+    assert_eq!(status, 200, "{result}");
+    assert_valid("exam_result.v1.schema.json", &result);
+    let g = &result["bruni"];
+    assert_eq!(g["judged"], 1);
+    // La lente del final dice lo mismo de la vela juzgada que la del cursor (no repinta).
+    let seen = &rows.last().unwrap()["c"]["long"];
+    let setup_answer = g["judgements"][0]["answers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["key"] == "setup")
+        .unwrap()
+        .clone();
+    let engine = if seen["setup"] == json!(true) {
+        "met"
+    } else {
+        "not_met"
+    };
+    assert_eq!(setup_answer["engine"], engine);
+    // Una sola vela juzgada de las 8 del examen: reprueba.
+    assert_eq!(result["passed"], json!(false));
+}
+
+#[tokio::test]
+async fn without_the_lens_config_its_routes_say_so() {
+    let w = World::new();
+    let (_, session) = w
+        .post(
+            "/api/v1/academy/replay",
+            json!({"kind": "bruni", "seed": "7"}),
+        )
+        .await;
+    let id = session["session_id"].as_str().unwrap().to_owned();
+    let (status, _) = w
+        .post(&format!("/api/v1/academy/replay/{id}/lens"), json!({}))
+        .await;
+    assert_eq!(status, 503);
+}

@@ -48,6 +48,45 @@
         { "type": "null" }
       ]
     },
+    "bruni": {
+      "description": "Juicios de las condiciones de las reglas de Bruni (#968) contra la «Lente Bruni» del motor (bruni_lens.v1, reglas congeladas del programa 4) en la vela del cursor de cada juicio. Una respuesta cuenta solo si el motor puede decirlo (met o not_met); sin datos o todavía no aplica, no cuenta. En un examen de Bruni aprueba con enough_judgements y judgement_accuracy; en una práctica solo se muestra. Educativo: juzgar bien no dice nada de ganar (esas reglas no pasaron). Opcional: no viene si no hubo juicios ni es un examen de Bruni.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["judged", "counted", "correct", "accuracy_pct", "judgements"],
+      "properties": {
+        "judged": { "description": "Velas juzgadas.", "type": "integer", "minimum": 0 },
+        "counted": { "description": "Respuestas que el motor puede corregir.", "type": "integer", "minimum": 0 },
+        "correct": { "type": "integer", "minimum": 0 },
+        "accuracy_pct": { "description": "correct / counted × 100, hacia abajo a 2 decimales; null si no hay respuestas que contar.", "oneOf": [{ "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" }, { "type": "null" }] },
+        "judgements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["judgement_id", "cursor", "side", "answers"],
+            "properties": {
+              "judgement_id": { "type": "integer", "minimum": 1 },
+              "cursor": { "type": "integer", "minimum": 0 },
+              "side": { "enum": ["long", "short"] },
+              "answers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["key", "answer", "engine", "correct"],
+                  "properties": {
+                    "key": { "$ref": "replay_judgement.v1.schema.json#/$defs/key" },
+                    "answer": { "type": "boolean" },
+                    "engine": { "$ref": "bruni_lens.v1.schema.json#/$defs/status" },
+                    "correct": { "oneOf": [{ "type": "boolean" }, { "type": "null" }] }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "pivots": {
       "description": "Pivotes marcados contra los pivotes CONFIRMADOS del motor (cfds_patterns::pivots, fuerza de config/patterns.toml) con las velas hasta el cursor del final (#800): acierta la marca en la misma vela y del mismo tipo, hecha con el cursor en la vela de confirmación (índice + fuerza) o después. Una marca hecha antes es «adelantada»: en ese momento era una suposición y no acierta. Un pivote que se confirmaría después del cursor final no existe todavía. Aprueba (en un examen de pivotes) con enough_pivots y pivot_precision; en otra sesión con marcas de pivotes se muestra y no decide. null si no hay marcas de pivotes y la sesión no es de pivotes. Opcional: los resultados de antes de #800 no lo traen.",
       "oneOf": [
@@ -121,8 +160,8 @@
       "required": ["rule", "passed"],
       "properties": {
         "rule": {
-          "description": "stop_present: tiene stop; stop_side: del lado correcto; stop_in_range: entre stop_min_atr y stop_max_atr ATR (config/risk.toml); risk_within_limit: risk_pct <= max_risk_pct; plan_written: plan escrito antes; one_position: no había otra abierta al decidir; enough_trades: al menos trades_per_exam operaciones; level_precision: precisión de niveles >= el umbral de preguntas; enough_pivots: al menos pivots_per_exam pivotes marcados; pivot_precision: precisión de pivotes >= el umbral de preguntas (#800).",
-          "enum": ["stop_present", "stop_side", "stop_in_range", "risk_within_limit", "plan_written", "one_position", "enough_trades", "level_precision", "enough_pivots", "pivot_precision"]
+          "description": "stop_present: tiene stop; stop_side: del lado correcto; stop_in_range: entre stop_min_atr y stop_max_atr ATR (config/risk.toml); risk_within_limit: risk_pct <= max_risk_pct; plan_written: plan escrito antes; one_position: no había otra abierta al decidir; enough_trades: al menos trades_per_exam operaciones; level_precision: precisión de niveles >= el umbral de preguntas; enough_pivots: al menos pivots_per_exam pivotes marcados; pivot_precision: precisión de pivotes >= el umbral de preguntas (#800); enough_judgements: al menos judgements_per_exam velas juzgadas y judgement_accuracy: precisión de los juicios >= el umbral de preguntas (examen de Bruni, #968).",
+          "enum": ["stop_present", "stop_side", "stop_in_range", "risk_within_limit", "plan_written", "one_position", "enough_trades", "level_precision", "enough_pivots", "pivot_precision", "enough_judgements", "judgement_accuracy"]
         },
         "passed": { "type": "boolean" }
       }
