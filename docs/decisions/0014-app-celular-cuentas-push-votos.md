@@ -1,8 +1,8 @@
 # 0014 – App del celular: cuentas con 2FA, notificaciones push, votaciones y acceso desde fuera de casa
 
-- **Estado:** propuesta
+- **Estado:** §1 (autenticación) aprobado por el dueño el 30-11-2026; el resto, propuesta
 - **Fecha:** 2026-11-24
-- **Aprobada por:** pendiente. Mientras el dueño construya solo, la aprueba el dueño (`CLAUDE.md`, modo de un solo constructor). Nada de este ADR habilita dinero real ni órdenes reales.
+- **Aprobada por:** §1, el dueño el 30-11-2026 (#960, ver «Decisión del dueño» al final); el resto, pendiente. Mientras el dueño construya solo, la aprueba el dueño (`CLAUDE.md`, modo de un solo constructor). Nada de este ADR habilita dinero real ni órdenes reales.
 - **Issue:** #453 (sigue a #419: fase 10 aprobada para avanzar, con el criterio pendiente de cuentas con 2FA, push, votaciones y acceso desde el celular, #275)
 - **Relacionados:** spec de la fase 1 §1, §1.1 y §1.2; `docs/ROADMAP.md`, fase 10; `contracts/change_proposal.v1`, `change_vote.v1` y `change_vote_status.v1` (#327, #331); `config/votes.toml`; PWA instalable (#307, PR #309); alertas por Telegram de la fase 9 (`cfds-obs`, #297)
 
@@ -214,3 +214,16 @@ Se propone lo siguiente. Cada punto lo aprueba o lo cambia el dueño.
   3. La tabla de qué se notifica y sus textos.
   4. Vencimientos de sesión (14 y 30 días) y ventana del segundo paso (5 min).
   5. Quiénes son los "responsables" mientras construye solo, para aprobar propuestas y, más adelante, para reactivar después del kill switch.
+
+## Decisión del dueño (30-11-2026)
+
+Pedido del dueño, con sus palabras: «hablando de la verificacion de dos pasos, me gustaria que la activemos y que sea funcional en la nuestra cuando te logeas».
+
+Respondió en un multiple choice que le armó su agente (Claude Code de Alexei), en la conversación con él:
+
+- «¿Aprobás el ADR 0014 §1 para construirlo?» → «Apruebo el §1». **Solo el §1** (autenticación: cuenta propia en PostgreSQL, contraseña con Argon2id, TOTP obligatorio RFC 6238, secreto TOTP cifrado con clave en `.env`, bloqueo tras fallos). Push, votaciones, cuentas de otros miembros y el resto del ADR siguen como propuesta.
+- Duración de la sesión → «7 días» (reemplaza los 14/30 días propuestos en la decisión 4).
+- Recuperación → «Códigos de recuperación»: 10 de un solo uso, más reset desde el Mac mini.
+- Alta de la cuenta → «Desde cualquier compu de Tailscale», con un código de un solo uso que genera el Mac mini (no solo desde localhost).
+
+Se construye en #960. Nada de esto habilita dinero real ni órdenes reales.
