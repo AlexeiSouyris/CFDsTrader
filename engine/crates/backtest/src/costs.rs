@@ -167,6 +167,63 @@ pub fn funding(
     Decimal::from(nights) * close * size * rate / Decimal::ONE_HUNDRED / costs.funding_day_count
 }
 
+/// Costos previstos de una operación de ida y vuelta (#922), en la moneda del instrumento: lo
+/// que muestran la columna de costos del ticket y la calculadora. Positivo es un costo; la
+/// financiación puede ser negativa (un cobro, en cortos con tipo alto).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CostEstimate {
+    /// Spread típico, en puntos (medio en la entrada y medio en la salida).
+    pub spread_points: Decimal,
+    /// Slippage supuesto por ejecución, en puntos (`fraction × spread + ticks × tick`).
+    pub slippage_points: Decimal,
+    /// Spread pagado: `spread × tamaño`.
+    pub spread: Decimal,
+    /// Slippage de las dos ejecuciones: `2 × slippage × tamaño`.
+    pub slippage: Decimal,
+    /// Comisión de la entrada más la de la salida.
+    pub commission: Decimal,
+    /// Financiación de una noche (con signo).
+    pub funding_per_night: Decimal,
+    /// Financiación de todas las noches (con signo).
+    pub funding: Decimal,
+    /// Suma de todo lo anterior.
+    pub total: Decimal,
+}
+
+/// Costos de entrar y salir a un precio medio `mid` que no se mueve, con `nights` cortes de
+/// financiación en el medio al tipo de referencia `benchmark_pct`. Usa las mismas funciones que el
+/// backtest y el broker ([`fill_price`], [`commission`], [`funding`]): el spread más el slippage
+/// es exactamente la pérdida de comprar y vender al mismo medio.
+pub fn round_trip_estimate(
+    side: Side,
+    mid: Decimal,
+    size: Decimal,
+    nights: u32,
+    benchmark_pct: Decimal,
+    costs: &InstrumentCosts,
+    cfg: &CostConfig,
+) -> CostEstimate {
+    let slippage_points =
+        cfg.slippage_spread_fraction * costs.spread + cfg.slippage_ticks * costs.tick;
+    let entry = fill_price(side, Execution::Entry, mid, costs, cfg);
+    let exit = fill_price(side, Execution::Exit, mid, costs, cfg);
+    let spread = costs.spread * size;
+    let slippage = Decimal::TWO * slippage_points * size;
+    let commission = commission(costs, size, entry) + commission(costs, size, exit);
+    let funding_per_night = funding(side, mid, size, 1, benchmark_pct, costs);
+    let funding = funding(side, mid, size, nights, benchmark_pct, costs);
+    CostEstimate {
+        spread_points: costs.spread,
+        slippage_points,
+        spread,
+        slippage,
+        commission,
+        funding_per_night,
+        funding,
+        total: spread + slippage + commission + funding,
+    }
+}
+
 /// Cortes de financiación (la hora `cutoff` local de `tz` de cada día) que hay en
 /// `(open, close]`, en orden. Si una posición sigue abierta en el corte, paga esa noche.
 pub fn funding_cutoffs(

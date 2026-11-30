@@ -3,6 +3,7 @@
 //! | Ruta | Contrato |
 //! |---|---|
 //! | `POST /api/v1/paper/preview` | `order.v1` → `ticket_verdict.v1` (sin efectos) |
+//! | `GET /api/v1/paper/costs?…` | `ticket_costs.v1` (costos previstos, sin efectos, #922) |
 //! | `POST /api/v1/paper/orders` | `order.v1` → `order_report.v1` (idempotente, se guarda) |
 //! | `GET /api/v1/paper/positions` | `position.v1[]` |
 //! | `GET /api/v1/paper/account` | `paper_account.v1` |
@@ -33,13 +34,15 @@ use std::sync::Arc;
 
 use cfds_backtest::{AccountFx, DailyRates, FundingRates, FxRates, market_terms_from_catalog};
 use cfds_broker::{
-    Broker, BrokerConfig, Flush, FundingSetup, MarketSetup, PaperBroker, ReconcileSchedule,
-    flush_journal, kill_switch_marks, kill_switch_stored_active, reconcile_periodically,
-    restore_from_checkpoint, restore_pending_from_store, restore_with_kill_switch,
-    save_kill_switch, settle_and_record, stored_checkpoints, submit_and_record,
+    Broker, BrokerConfig, CostEstimateError, Flush, FundingSetup, MarketSetup, PaperBroker,
+    ReconcileSchedule, flush_journal, kill_switch_marks, kill_switch_stored_active,
+    reconcile_periodically, restore_from_checkpoint, restore_pending_from_store,
+    restore_with_kill_switch, save_kill_switch, settle_and_record, stored_checkpoints,
+    submit_and_record,
 };
 use cfds_core::{
-    InstrumentId, Order, OrderReport, PaperAccount, Position, TicketVerdict, Timeframe,
+    InstrumentId, Order, OrderReport, OrderSide, PaperAccount, Position, TicketCosts,
+    TicketVerdict, Timeframe,
 };
 use cfds_journal::pg::PgJournal;
 use cfds_journal::{BacktestRun, RunDetail};
@@ -47,6 +50,7 @@ use cfds_market_data::Catalog;
 use cfds_obs::{AlertKind, Alerter, Level, Logger, ReqwestPost};
 use cfds_storage::PgStore;
 use chrono::{DateTime, TimeDelta, Utc};
+use rust_decimal::Decimal;
 use serde::Deserialize;
 use serde_json::json;
 use tokio::sync::Mutex;
@@ -65,6 +69,8 @@ pub struct PaperConfig {
     /// Velas de 15m que el broker carga hacia atrás al arrancar (para el ATR y las salidas).
     pub candles_days: u32,
     pub runs_limit: u32,
+    /// Tope de noches de `GET /api/v1/paper/costs` (#922).
+    pub costs_max_nights: u32,
 }
 
 impl PaperConfig {
@@ -81,6 +87,7 @@ impl PaperConfig {
             max_order_age_secs: u32,
             candles_days: u32,
             runs_limit: u32,
+            costs_max_nights: u32,
         }
         let r = toml::from_str::<Raw>(text)
             .map_err(|e| e.to_string())?
@@ -96,9 +103,12 @@ impl PaperConfig {
             || r.max_order_age_secs == 0
             || r.candles_days == 0
             || r.runs_limit == 0
+            || r.costs_max_nights == 0
         {
             return Err(
-                "paper: max_body_bytes, max_order_age_secs, candles_days y runs_limit > 0".into(),
+                "paper: max_body_bytes, max_order_age_secs, candles_days, runs_limit y \
+                 costs_max_nights > 0"
+                    .into(),
             );
         }
         Ok(Self {
@@ -107,6 +117,7 @@ impl PaperConfig {
             max_order_age: TimeDelta::seconds(i64::from(r.max_order_age_secs)),
             candles_days: r.candles_days,
             runs_limit: r.runs_limit,
+            costs_max_nights: r.costs_max_nights,
         })
     }
 }
@@ -119,6 +130,12 @@ pub trait PaperService: Sync {
         now: DateTime<Utc>,
     ) -> impl Future<Output = Result<TicketVerdict, String>> + Send;
     fn submit(&self, order: Order) -> impl Future<Output = Result<OrderReport, String>> + Send;
+    /// Costos previstos de ida y vuelta (#922, `ticket_costs.v1`). Sin efectos.
+    fn costs(
+        &self,
+        q: CostQuery,
+        now: DateTime<Utc>,
+    ) -> impl Future<Output = Result<Result<TicketCosts, CostEstimateError>, String>> + Send;
     fn positions(
         &self,
         now: DateTime<Utc>,
@@ -154,6 +171,111 @@ pub struct HttpIn<'a> {
     pub token: Option<&'a str>,
     pub content_type: Option<&'a str>,
     pub body: &'a [u8],
+}
+
+/// `GET /api/v1/paper/costs` (#922).
+pub const COSTS: &str = "/api/v1/paper/costs";
+
+/// El pedido de `GET /api/v1/paper/costs`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CostQuery {
+    pub instrument_id: InstrumentId,
+    pub side: OrderSide,
+    pub size: Decimal,
+    pub nights: u32,
+    /// Precio medio supuesto (calculadora); `None` = el último cierre.
+    pub price: Option<Decimal>,
+}
+
+/// Un decimal positivo del formato de los contratos (`^\d+(\.\d+)?$`, hasta 20 caracteres).
+fn positive_decimal(v: &str) -> Option<Decimal> {
+    let mut parts = v.splitn(2, '.');
+    let digits = |p: &str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
+    let ok = v.len() <= 20 && parts.next().is_some_and(digits) && parts.next().is_none_or(digits);
+    ok.then(|| v.parse::<Decimal>().ok())
+        .flatten()
+        .filter(|d| *d > Decimal::ZERO)
+}
+
+/// Lee `instrument_id`, `side`, `size`, `nights` y `price` (opcional), cada uno una sola vez y
+/// nada más. `Err` con el motivo si el pedido está mal armado.
+pub fn parse_cost_query(query: Option<&str>, max_nights: u32) -> Result<CostQuery, String> {
+    let mut seen: BTreeMap<&str, &str> = BTreeMap::new();
+    for pair in query.unwrap_or("").split('&').filter(|p| !p.is_empty()) {
+        let (k, v) = pair.split_once('=').ok_or("parámetro sin valor")?;
+        if !matches!(k, "instrument_id" | "side" | "size" | "nights" | "price") {
+            return Err(format!("parámetro desconocido: {k}"));
+        }
+        if seen.insert(k, v).is_some() {
+            return Err(format!("parámetro repetido: {k}"));
+        }
+    }
+    let need = |k: &str| seen.get(k).copied().ok_or(format!("falta {k}"));
+    let instrument_id = need("instrument_id")?
+        .parse::<InstrumentId>()
+        .map_err(|_| "instrument_id inválido".to_owned())?;
+    let side = match need("side")? {
+        "long" => OrderSide::Long,
+        "short" => OrderSide::Short,
+        _ => return Err("side tiene que ser long o short".into()),
+    };
+    let size = positive_decimal(need("size")?).ok_or("size tiene que ser un decimal > 0")?;
+    let nights_text = need("nights")?;
+    let nights = (nights_text.len() <= 4 && nights_text.bytes().all(|b| b.is_ascii_digit()))
+        .then(|| nights_text.parse::<u32>().ok())
+        .flatten()
+        .filter(|n| *n <= max_nights)
+        .ok_or(format!(
+            "nights tiene que ser un entero entre 0 y {max_nights}"
+        ))?;
+    let price = match seen.get("price") {
+        Some(v) => Some(positive_decimal(v).ok_or("price tiene que ser un decimal > 0")?),
+        None => None,
+    };
+    Ok(CostQuery {
+        instrument_id,
+        side,
+        size,
+        nights,
+        price,
+    })
+}
+
+/// Atiende `GET /api/v1/paper/costs` (#922). Solo lectura: no pide token.
+pub async fn respond_costs<P: PaperService>(
+    paper: Option<&P>,
+    cfg: &PaperConfig,
+    method: &str,
+    query: Option<&str>,
+    now: DateTime<Utc>,
+) -> Reply {
+    if method != "GET" {
+        return text(405, "solo GET");
+    }
+    let q = match parse_cost_query(query, cfg.costs_max_nights) {
+        Ok(q) => q,
+        Err(e) => return text(400, &e),
+    };
+    let Some(paper) = paper else {
+        return text(503, "el broker simulado no está disponible");
+    };
+    match paper.costs(q, now).await {
+        Ok(Ok(c)) => json(&c),
+        Ok(Err(CostEstimateError::UnknownInstrument)) => text(
+            404,
+            "el broker simulado no opera ese instrumento (o al catálogo le falta algún costo)",
+        ),
+        Ok(Err(CostEstimateError::InvalidInput)) => text(400, "tamaño o precio no positivos"),
+        Ok(Err(CostEstimateError::NoPrice)) => text(
+            409,
+            "todavía no hay una vela cerrada de ese instrumento: pasá un price",
+        ),
+        Ok(Err(CostEstimateError::NoFundingRate)) => text(
+            409,
+            "todavía no hay tipo de referencia publicado para la financiación",
+        ),
+        Err(e) => internal(e),
+    }
 }
 
 /// `true` si la ruta es de este módulo.
@@ -946,6 +1068,17 @@ impl PaperService for PgPaper {
         let (broker, sched) = &mut *guard;
         self.refresh_checked(broker, sched, now).await?;
         Ok(broker.preview(&order, now))
+    }
+
+    async fn costs(
+        &self,
+        q: CostQuery,
+        now: DateTime<Utc>,
+    ) -> Result<Result<TicketCosts, CostEstimateError>, String> {
+        let mut guard = self.state.lock().await;
+        let (broker, sched) = &mut *guard;
+        self.refresh_checked(broker, sched, now).await?;
+        Ok(broker.cost_estimate(&q.instrument_id, q.side, q.size, q.nights, q.price, now))
     }
 
     async fn submit(&self, order: Order) -> Result<OrderReport, String> {

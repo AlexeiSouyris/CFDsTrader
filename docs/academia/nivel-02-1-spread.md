@@ -78,7 +78,8 @@ Los ATR son de ejemplo; en el interactivo el motor usa el ATR real de la vela.
 
 ## Desbloquea
 
-- *(Todavía no está en la app.)* **Columna de costos** del ticket.
+- **Columna de costos** del ticket: después de validar una orden, el motor muestra cuánto cuesta
+  entrar y salir con el tamaño aceptado (spread, slippage y comisión) y cuánto suma cada noche abierta.
 
 ## Cifras y fuentes
 

@@ -12,6 +12,8 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { AnimatedNumber } from '@/components/ui/animated-number'
 import { InstrumentName } from '@/components/ui/instrument-name'
 import { Term } from '@/components/ui/term'
+import { TicketCostColumn, type CostsFetcher } from '@/components/ui/ticket-costs'
+import { ToolLock } from '@/components/ui/tool-lock'
 import {
   dateTimeUtc,
   decimal,
@@ -253,6 +255,7 @@ export function OrderTicket({
   initial,
   examples = [],
   preview,
+  costs,
   submit,
   onFilled,
   onReport,
@@ -268,6 +271,11 @@ export function OrderTicket({
   examples?: { label: string; draft: TicketDraft }[]
   /** `null`: el motor no tiene respuesta (maqueta sin gateway) */
   preview: (order: Order) => Promise<TicketVerdict | null>
+  /**
+   * costos previstos del motor (#922) para el tamaño aceptado; sin `costs` no hay columna de
+   * costos. Con candado de la Academia (`tool.ticket_costs`, lección 2.1).
+   */
+  costs?: CostsFetcher
   /** sin `submit` (maqueta sin gateway) no se envía nada */
   submit?: (order: Order) => Promise<OrderReport>
   /** después de una orden ejecutada, para volver a pedir la cuenta y las posiciones */
@@ -493,6 +501,20 @@ export function OrderTicket({
       )}
 
       {verdict && <Verdict verdict={verdict} />}
+
+      {verdict?.accepted && verdict.size !== null && costs && (
+        <ToolLock tool="tool.ticket_costs" compact>
+          <TicketCostColumn
+            query={{
+              instrument_id: draft.instrument_id,
+              side: draft.side,
+              size: verdict.size,
+              nights: 0,
+            }}
+            fetch={costs}
+          />
+        </ToolLock>
+      )}
 
       {verdict?.accepted &&
         (report ? (

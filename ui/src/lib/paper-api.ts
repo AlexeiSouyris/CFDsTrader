@@ -5,6 +5,7 @@
  * | Ruta | Contrato |
  * |---|---|
  * | `POST /api/v1/paper/preview` | `order.v1` → `ticket_verdict.v1` (sin efectos) |
+ * | `GET /api/v1/paper/costs?…` | `ticket_costs.v1` (costos previstos, sin efectos, #922) |
  * | `POST /api/v1/paper/orders` | `order.v1` → `order_report.v1` (idempotente por `order_id`) |
  * | `GET /api/v1/paper/positions` | `position.v1[]` |
  * | `GET /api/v1/paper/account` | `paper_account.v1` |
@@ -19,10 +20,12 @@
 import type { BacktestRun, RunDetail } from '@/lib/backtest-contracts'
 import { REFRESH_MS, useRemote } from '@/lib/liquidity-api'
 import type {
+  CostQuery,
   Order,
   OrderReport,
   PaperAccount,
   Position,
+  TicketCosts,
   TicketVerdict,
 } from '@/lib/paper-contracts'
 
@@ -56,6 +59,18 @@ const post = <T>(url: string, order: Order) =>
 
 /** Lo que respondería el riesgo a la orden, sin enviarla. */
 export const previewOrder = (order: Order) => post<TicketVerdict>('/api/v1/paper/preview', order)
+
+/** Costos previstos de ida y vuelta (#922): los calcula el motor con los del backtest. */
+export function fetchCosts(q: CostQuery, signal?: AbortSignal): Promise<TicketCosts> {
+  const params = new URLSearchParams({
+    instrument_id: q.instrument_id,
+    side: q.side,
+    size: q.size,
+    nights: String(q.nights),
+  })
+  if (q.price) params.set('price', q.price)
+  return request<TicketCosts>(`/api/v1/paper/costs?${params}`, { signal })
+}
 
 /** Envía la orden al broker simulado. Repetir el mismo `order_id` no abre dos posiciones. */
 export const submitOrder = (order: Order) => post<OrderReport>('/api/v1/paper/orders', order)

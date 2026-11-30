@@ -27,7 +27,7 @@ pub mod spread;
 
 pub use broker::{
     AccountCurrency, ClientId, KillSwitch, Order, OrderRejection, OrderReport, OrderSide,
-    OrderStatus, PaperAccount, PaperMode, Position, TicketVerdict,
+    OrderStatus, PaperAccount, PaperMode, Position, TicketCosts, TicketVerdict,
 };
 pub use calendar_surprise::{CalendarEstimate, ReleaseActual, StatUnit, Vintage};
 pub use candle::{Candle, Timeframe};

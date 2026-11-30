@@ -76,8 +76,8 @@ más grande que lo que la idea gana antes de costos.
 
 ## Desbloquea
 
-- *(Todavía no está en la app.)* **Calculadora de costos**: el ticket muestra el costo previsto (spread, slippage y financiación)
-  antes de abrir.
+- **Calculadora de costos** (debajo del ticket, en la Terminal): elegís instrumento, lado, tamaño, noches y,
+  si querés, un precio; el motor devuelve el costo previsto (spread, slippage, comisión y financiación).
 
 ## Cifras y fuentes
 

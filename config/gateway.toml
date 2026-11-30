@@ -84,6 +84,9 @@ max_order_age_secs = 60
 candles_days = 10
 # Corridas de backtest que devuelve /api/v1/backtest_runs (las más nuevas).
 runs_limit = 50
+# Noches máximas que acepta GET /api/v1/paper/costs (costos previstos del ticket y de la
+# calculadora de costos, #922).
+costs_max_nights = 365
 
 # Estado de la operación (#314): /api/v1/ops/status y /api/v1/ops/events, solo lectura.
 [ops]

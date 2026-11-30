@@ -42,6 +42,7 @@ import { PaneResizer } from '@/components/ui/pane-resizer'
 import { OpsEventFeed, OpsKillSwitchBanner, OpsStatusBar } from '@/components/ui/ops-status'
 import { ProposalCard } from '@/components/ui/proposal-card'
 import { Segmented } from '@/components/ui/segmented'
+import { CostCalculator, type CostsFetcher } from '@/components/ui/ticket-costs'
 import { ToolLock } from '@/components/ui/tool-lock'
 import { useToolLock } from '@/lib/academy-locks'
 import { SessionOrders, type SentOrder } from '@/components/ui/session-orders'
@@ -77,7 +78,13 @@ import type { ChartTimeframe } from '@/lib/liquidity-bars'
 import type { ViewTimeframe } from '@/lib/liquidity-contracts'
 import { ibkrSummaries, useMarketSummaries, type MarketSummary } from '@/lib/market-summary'
 import { useOpsEvents, useOpsStatus } from '@/lib/ops-api'
-import { previewOrder, submitOrder, usePaperAccount, usePaperPositions } from '@/lib/paper-api'
+import {
+  fetchCosts,
+  previewOrder,
+  submitOrder,
+  usePaperAccount,
+  usePaperPositions,
+} from '@/lib/paper-api'
 import type { PaperAccount } from '@/lib/paper-contracts'
 import {
   clearFocusedInstrument,
@@ -99,6 +106,9 @@ import {
   TICKET_EXAMPLES,
   type Member,
 } from '@/mocks'
+
+/** Sin gateway no hay costos: la UI no los calcula (#922). */
+const NO_COSTS: CostsFetcher = () => Promise.resolve(null)
 
 function Panel({
   title,
@@ -429,6 +439,7 @@ export function TerminalView({ member }: { member: Member }) {
   const [pane, setPane] = useState<Pane>('Gráfico')
   const [tab, setTab] = useState<Tab>('Posiciones')
   const [sent, setSent] = useState<SentOrder[]>([])
+  const [calcOpen, setCalcOpen] = useState(false)
 
   // Los del ticket (#578): con gateway, solo los que conoce el motor; los que no tienen velas se
   // ven pero no se eligen (el broker simulado no tiene precio para ellos).
@@ -554,6 +565,7 @@ export function TerminalView({ member }: { member: Member }) {
             initial={{ instrument_id: ticketInstrument, side: 'long', stop: '', tp1: '' }}
             examples={live ? [] : TICKET_EXAMPLES}
             preview={live ? previewOrder : mockPreview}
+            costs={live ? fetchCosts : undefined}
             submit={live ? submitOrder : undefined}
             onFilled={() => setRefresh((n) => n + 1)}
             onReport={(order, report) => setSent((all) => [{ order, report }, ...all])}
@@ -567,6 +579,31 @@ export function TerminalView({ member }: { member: Member }) {
           </p>
         )}
       </ToolLock>
+      {ticketInstrument && (
+        // la calculadora se abre en la lección 2.4 (#922); usa los costos del motor
+        <details
+          className="mt-3 border-t border-border pt-3"
+          onToggle={(e) => setCalcOpen(e.currentTarget.open)}
+        >
+          <summary className="cursor-pointer text-[12.5px] font-bold">
+            Calculadora de costos
+          </summary>
+          {/* se monta al abrirla: cerrada no agrega controles a la página */}
+          {calcOpen && (
+            <div className="mt-2">
+              <ToolLock tool="tool.cost_calculator">
+                <CostCalculator
+                  key={`${live ? 'live' : 'mock'}|${ticketInstrument}`}
+                  instruments={ticketInstruments}
+                  names={names}
+                  initialInstrument={ticketInstrument}
+                  fetch={live ? fetchCosts : NO_COSTS}
+                />
+              </ToolLock>
+            </div>
+          )}
+        </details>
+      )}
     </Panel>
   )
 
