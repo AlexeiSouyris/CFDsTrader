@@ -116,3 +116,20 @@ for (const mobile of [false, true]) {
     expect(unmocked).toEqual([])
   })
 }
+
+for (const mobile of [false, true]) {
+  test(`4.3: tendencia de 1 h y dobles${mobile ? ' (375 px)' : ''}`, async ({ page }) => {
+    if (mobile) await page.setViewportSize(MOBILE)
+    const { unmocked, errors } = await openView(page, 'academia', 'dark', async (p) => {
+      await p.route('**/api/v1/academy/lessons/*/doc', (r) => r.fulfill({ json: academyLessonDoc }))
+    })
+    const map = page.getByRole('navigation', { name: 'Mapa de niveles' })
+    await map.getByRole('button', { name: /Tendencia y ruptura/ }).click()
+    const widget = page.locator('[data-widget="trend"]')
+    await expect(widget.locator('[data-band]').first()).toBeAttached()
+    await expect(widget.locator('[data-trend-summary]')).toContainText('Dobles techos y suelos')
+    await checks(page, '[data-widget="trend"]', mobile)
+    expect(errors).toEqual([])
+    expect(unmocked).toEqual([])
+  })
+}

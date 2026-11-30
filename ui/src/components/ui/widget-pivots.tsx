@@ -10,8 +10,8 @@ import { useEffect, useState } from 'react'
 
 import { ReplayChart, type ChartPoint } from '@/components/ui/replay-chart'
 import type { SwingPivot } from '@/lib/analysis-contracts'
+import { viewWithLayers } from '@/lib/academy-view'
 import { decimal, priceDigits } from '@/lib/format'
-import { fetchInstruments, fetchLiquidityView } from '@/lib/liquidity-api'
 import type { LiquidityViewData } from '@/lib/liquidity-contracts'
 import type { ReplayBar } from '@/lib/replay-contracts'
 
@@ -28,19 +28,7 @@ export function PivotsWidget() {
   const [load, setLoad] = useState<Load>({ status: 'loading' })
   useEffect(() => {
     const abort = new AbortController()
-    // el instrumento por omisión y, si no tiene velas de 15 m con capas, el siguiente del catálogo
-    const firstWithLayers = async () => {
-      const i = await fetchInstruments(abort.signal)
-      const ids = [i.default_instrument, ...i.instruments.map((x) => x.id)]
-      let last: LiquidityViewData | null = null
-      for (const id of [...new Set(ids)]) {
-        last = await fetchLiquidityView(id, '15m', abort.signal)
-        if (last.analysis?.layers && last.candles.length > START) return last
-      }
-      if (!last) throw new Error('el catálogo no tiene instrumentos')
-      return last
-    }
-    firstWithLayers().then(
+    viewWithLayers(START, abort.signal).then(
       (view) => setLoad({ status: 'ok', view }),
       (e: unknown) => {
         if (abort.signal.aborted) return

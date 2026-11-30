@@ -17,12 +17,14 @@
 //! - **BOS y CHoCH** (`cfds_liquidity::structure_breaks`): el cierre que rompe el último pivote de
 //!   15m confirmado, según la tendencia de la última vela de 1h **cerrada** (`config/indicators.toml`
 //!   `[trend]`).
+//! - **Tendencia de 1h** (#925, lección 4.3): esa misma tendencia, una por vela de 15m (`up`,
+//!   `down` o `neutral`; `None` sin una vela de 1h cerrada o en su calentamiento).
 //!
 //! Todo es causal: el valor de una vela cerrada no cambia al llegar velas nuevas (hay tests que lo
 //! verifican), y [`ExportLayers::since`] recorta una vista calculada con calentamiento.
 
 use cfds_core::{Candle, decimal_str};
-use cfds_indicators::{TrendConfig, trend, wilder_atr};
+use cfds_indicators::{Trend, TrendConfig, trend, wilder_atr};
 use cfds_liquidity::{BreakKind, Side, structure_breaks, sweeps_at};
 use cfds_market_data::aggregate_h1;
 use cfds_patterns::{
@@ -61,6 +63,8 @@ pub struct ExportLayers {
     pub sweeps: Vec<ExportSweep>,
     /// Rupturas de estructura (BOS y CHoCH), en orden.
     pub structure: Vec<ExportBreak>,
+    /// Una por vela (alineada con `candles`): la tendencia de la última vela de 1h cerrada.
+    pub trend_1h: Vec<Option<String>>,
 }
 
 fn side(s: Side) -> String {
@@ -205,6 +209,19 @@ pub fn chart_layers(m15: &[Candle], lc: &LayersConfig) -> ExportLayers {
             pivot_index: b.pivot_index,
         })
         .collect();
+    let trend_1h = aligned
+        .iter()
+        .map(|t| {
+            t.map(|t| {
+                match t {
+                    Trend::Up => "up",
+                    Trend::Down => "down",
+                    Trend::Neutral => "neutral",
+                }
+                .to_owned()
+            })
+        })
+        .collect();
     let h1_pivots = confirmed_pivots(&h1, strength);
     let sweeps = m15
         .iter()
@@ -241,6 +258,7 @@ pub fn chart_layers(m15: &[Candle], lc: &LayersConfig) -> ExportLayers {
         doubles,
         sweeps,
         structure,
+        trend_1h,
     }
 }
 
@@ -260,6 +278,7 @@ impl ExportLayers {
             return self;
         }
         self.atr.drain(..offset.min(self.atr.len()));
+        self.trend_1h.drain(..offset.min(self.trend_1h.len()));
         self.pivots.retain(|p| p.index >= offset);
         for p in &mut self.pivots {
             p.index -= offset;
@@ -598,6 +617,40 @@ mod tests {
             })
             .collect();
         assert_eq!(v.sweeps, s);
+    }
+
+    /// La tendencia de 1h es la de la última vela de 1h cerrada, una por vela, sin repintado.
+    #[test]
+    fn trend_1h_is_the_last_closed_hour_trend() {
+        let c = trending();
+        let l = chart_layers(&c, &cfg());
+        assert_eq!(l.trend_1h.len(), c.len());
+        let h1 = aggregate_h1(&c).unwrap();
+        let engine = trend(&h1, &cfg().trend);
+        let expected: Vec<Option<String>> = align_closed(&h1, &c)
+            .iter()
+            .map(|j| {
+                j.and_then(|j| engine[j]).map(|t| {
+                    match t {
+                        Trend::Up => "up",
+                        Trend::Down => "down",
+                        Trend::Neutral => "neutral",
+                    }
+                    .to_owned()
+                })
+            })
+            .collect();
+        assert_eq!(l.trend_1h, expected);
+        assert!(l.trend_1h[0].is_none(), "sin vela de 1h cerrada todavía");
+        assert!(l.trend_1h.iter().any(|t| t.as_deref() == Some("up")));
+        for n in [100, 250, c.len() - 1] {
+            assert_eq!(
+                chart_layers(&c[..n], &cfg()).trend_1h,
+                l.trend_1h[..n],
+                "con {n}"
+            );
+        }
+        assert_eq!(chart_layers_view(&c, 40, &cfg()).trend_1h, l.trend_1h[40..]);
     }
 
     /// Sin tendencia de 1h (menos velas que su calentamiento) no hay BOS ni CHoCH.

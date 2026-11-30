@@ -22,6 +22,14 @@ const SPAN = 120
 export type ChartLine = { price: string; label: string; tone: 'mark' | 'order' }
 /** Un punto en una vela (pivote o entrada) con su rótulo. */
 export type ChartPoint = { index: number; price: string; label: string }
+/** El fondo de la columna de una vela, con un tono (por ejemplo, la tendencia que mandó el motor). */
+export type ChartBand = { index: number; tone: 'up' | 'down' | 'neutral' }
+
+const BAND_FILL: Record<ChartBand['tone'], string> = {
+  up: 'var(--chart-up)',
+  down: 'var(--chart-down)',
+  neutral: 'var(--muted-foreground)',
+}
 
 export function ReplayChart({
   bars,
@@ -29,6 +37,7 @@ export function ReplayChart({
   height = 340,
   lines = [],
   points = [],
+  bands = [],
   onPick,
 }: {
   bars: ReplayBar[]
@@ -37,6 +46,8 @@ export function ReplayChart({
   height?: number
   lines?: ChartLine[]
   points?: ChartPoint[]
+  /** fondos de columna detrás de las velas */
+  bands?: ChartBand[]
   /** tocar el gráfico: el precio bajo el puntero y la vela de esa columna */
   onPick?: (p: { price: string; bar: ReplayBar }) => void
 }) {
@@ -96,6 +107,20 @@ export function ReplayChart({
               </text>
             </g>
           ))}
+          {bands
+            .filter((band) => band.index >= first && band.index - first < shown.length)
+            .map((band) => (
+              <rect
+                key={`b${band.index}`}
+                data-band={band.tone}
+                x={(band.index - first) * slot}
+                y={0}
+                width={slot}
+                height={plotH}
+                fill={BAND_FILL[band.tone]}
+                fillOpacity={0.12}
+              />
+            ))}
           {shown.map((b, i) => {
             const [o, c] = [Number(b.open), Number(b.close)]
             const color = c >= o ? 'var(--chart-up)' : 'var(--chart-down)'

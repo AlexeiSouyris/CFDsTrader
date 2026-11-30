@@ -26,6 +26,9 @@ export const LESSON_WIDGETS: Readonly<Record<string, Widget>> = {
   '4.1': lazy(() =>
     import('@/components/ui/widget-pivots').then((m) => ({ default: m.PivotsWidget })),
   ),
+  '4.3': lazy(() =>
+    import('@/components/ui/widget-trend').then((m) => ({ default: m.TrendWidget })),
+  ),
   '5.2': lazy(() =>
     import('@/components/academy-widgets/sweep-replay').then((m) => ({ default: m.SweepReplay })),
   ),
