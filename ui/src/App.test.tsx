@@ -64,6 +64,15 @@ describe('ingreso', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(onSignIn).toHaveBeenCalledOnce()
   })
+
+  it('el fondo de puntos no anima ni falla sin WebGL ni canvas', () => {
+    const raf = vi.spyOn(window, 'requestAnimationFrame')
+    const { container, unmount } = render(<SignIn onSignIn={vi.fn()} />)
+    expect(container.querySelector('canvas[aria-hidden="true"]')).not.toBeNull()
+    expect(raf).not.toHaveBeenCalled()
+    unmount()
+    raf.mockRestore()
+  })
 })
 
 describe('gráfico de precio', () => {
