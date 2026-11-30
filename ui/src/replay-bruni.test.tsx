@@ -108,7 +108,7 @@ describe('práctica de las reglas de Bruni en el replay (#968)', () => {
     await waitFor(() =>
       expect(screen.getByRole('complementary', { name: 'Aviso de la lente Bruni' })).toBeVisible(),
     )
-    expect(fetch.mock.calls[0][0]).toBe('/api/v1/academy/replay/rp-1/lens')
+    expect(String((fetch.mock.calls[0] as unknown[])[0])).toBe('/api/v1/academy/replay/rp-1/lens')
     expect(screen.getAllByText('Sin setup completo en esta vela').length).toBe(3)
   })
 
