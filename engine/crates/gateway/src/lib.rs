@@ -31,6 +31,7 @@ pub mod academy;
 pub mod academy_replay;
 pub mod academy_tools;
 pub mod academy_tools_data;
+pub mod academy_widgets;
 pub mod context;
 pub mod emotions;
 pub mod energy;

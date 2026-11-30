@@ -3,17 +3,30 @@
 //! sale de acá y no hace la cuenta (CLAUDE.md §1).
 //!
 //! - [`position_pnl`]: lección 1.2, `academy_position_pnl.v1`.
+//! - [`candle_spread`]: lección 2.1, `academy_candle_spread.v1`: una vela real de 15 minutos
+//!   sorteada con una semilla **solo dentro del período de investigación** (la misma guardia que
+//!   el replay), con el spread típico del catálogo al lado.
 
-use cfds_core::decimal_str;
-use rust_decimal::Decimal;
+use cfds_backtest::research::program4::SplitMix64;
+use cfds_backtest::research_period;
+use cfds_core::{InstrumentId, Timeframe, decimal_str};
+use cfds_market_data::{Period, SplitConfig, plan};
+use chrono::{DateTime, TimeDelta, Utc};
+use rust_decimal::{Decimal, RoundingStrategy};
 use serde::{Deserialize, Serialize};
 
-use crate::replay::OrderSide;
+use crate::replay::{BarStore, OrderSide};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum WidgetError {
     #[error("pedido inválido: {0}")]
     Invalid(&'static str),
+    #[error("no hay velas de {0} en el período de investigación")]
+    NoData(String),
+    #[error("ningún día sorteado tuvo velas ({0} intentos)")]
+    NoCandle(usize),
+    #[error("no se pudieron leer las velas: {0}")]
+    Store(String),
 }
 
 /// `academy_position_pnl.v1#/$defs/request`.
@@ -75,4 +88,161 @@ pub fn position_pnl(req: &PositionPnlRequest) -> Result<PositionPnl, WidgetError
         points: points.normalize(),
         result: result.normalize(),
     })
+}
+
+/// `academy_candle_spread.v1#/$defs/request`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CandleSpreadRequest {
+    /// Sin instrumento, el primero del replay de la Academia.
+    #[serde(default)]
+    pub instrument_id: Option<InstrumentId>,
+    /// Semilla del sorteo (u64 como texto); sin semilla, la pone el gateway.
+    #[serde(default)]
+    pub seed: Option<String>,
+    /// Distancia del stop en puntos, para medir el spread en R.
+    #[serde(default, with = "decimal_str::option")]
+    pub stop_points: Option<Decimal>,
+}
+
+/// La vela sorteada (OHLC del futuro, en UTC).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpreadCandle {
+    pub start: DateTime<Utc>,
+    #[serde(with = "decimal_str")]
+    pub open: Decimal,
+    #[serde(with = "decimal_str")]
+    pub high: Decimal,
+    #[serde(with = "decimal_str")]
+    pub low: Decimal,
+    #[serde(with = "decimal_str")]
+    pub close: Decimal,
+}
+
+/// `academy_candle_spread.v1`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CandleSpread {
+    pub instrument_id: InstrumentId,
+    /// Los instrumentos que se pueden pedir (los del replay de la Academia).
+    pub instruments: Vec<InstrumentId>,
+    pub seed: String,
+    pub timeframe: Timeframe,
+    pub candle: SpreadCandle,
+    /// Spread típico del catálogo, en puntos.
+    #[serde(with = "decimal_str")]
+    pub spread_points: Decimal,
+    /// Máximo − mínimo de la vela.
+    #[serde(with = "decimal_str")]
+    pub range_points: Decimal,
+    /// spread ÷ rango × 100, a 2 decimales; `None` si la vela no se movió.
+    #[serde(with = "decimal_str::option")]
+    pub spread_pct_of_range: Option<Decimal>,
+    #[serde(with = "decimal_str::option")]
+    pub stop_points: Option<Decimal>,
+    /// spread ÷ stop, a 2 decimales (cuánto del riesgo es costo); `None` sin stop.
+    #[serde(with = "decimal_str::option")]
+    pub spread_r: Option<Decimal>,
+}
+
+const TWO_DP: RoundingStrategy = RoundingStrategy::MidpointAwayFromZero;
+
+/// Lección 2.1: sortea con `seed` un día del período de investigación de `instrument_id` y una
+/// vela cerrada de 15 minutos de ese día, y le pone al lado el spread típico `spread_points` del
+/// catálogo. Nunca toca el fuera de muestra (`config/data_split.toml`). Hasta `max_draws` días.
+pub async fn candle_spread<S: BarStore>(
+    store: &S,
+    split: &SplitConfig,
+    instruments: &[InstrumentId],
+    spread_points: Decimal,
+    req: &CandleSpreadRequest,
+    seed: u64,
+    max_draws: usize,
+) -> Result<CandleSpread, WidgetError> {
+    if spread_points <= Decimal::ZERO {
+        return Err(WidgetError::Invalid(
+            "el spread del catálogo tiene que ser mayor que cero",
+        ));
+    }
+    if req.stop_points.is_some_and(|s| s <= Decimal::ZERO) {
+        return Err(WidgetError::Invalid(
+            "stop_points tiene que ser mayor que cero",
+        ));
+    }
+    let Some(id) = req.instrument_id.as_ref().or(instruments.first()) else {
+        return Err(WidgetError::Invalid(
+            "no hay instrumentos en el replay de la Academia",
+        ));
+    };
+    if !instruments.contains(id) {
+        return Err(WidgetError::Invalid(
+            "ese instrumento no está en el replay de la Academia",
+        ));
+    }
+    let tf = Timeframe::M15;
+    let no_data = || WidgetError::NoData(id.to_string());
+    let (first, last) = store
+        .range(id, tf)
+        .await
+        .map_err(WidgetError::Store)?
+        .ok_or_else(no_data)?;
+    let split_plan = plan(first, last, split).map_err(|_| no_data())?;
+    let research_end = split_plan.out_of_sample.start;
+    let days = (research_end - first).num_days() - 1;
+    if days <= 0 {
+        return Err(no_data());
+    }
+    let mut rng = SplitMix64::new(seed);
+    for _ in 0..max_draws {
+        let day =
+            i64::try_from(rng.below(usize::try_from(days).unwrap_or(usize::MAX))).unwrap_or(0);
+        let from = first + TimeDelta::days(day);
+        let to = from + TimeDelta::days(1);
+        // solo velas que cerraron antes del fuera de muestra
+        let bars: Vec<_> = store
+            .bars(id, tf, from, to)
+            .await
+            .map_err(WidgetError::Store)?
+            .into_iter()
+            .filter(|c| c.start >= from && c.start + tf.duration() <= research_end.min(to))
+            .collect();
+        if bars.is_empty() {
+            continue;
+        }
+        let c = &bars[rng.below(bars.len())];
+        let window = Period {
+            start: c.start,
+            end: c.start + tf.duration(),
+        };
+        if research_period(window, &split_plan).is_err() {
+            continue;
+        }
+        let range = c.high - c.low;
+        let ratio = |num: Decimal, den: Decimal| {
+            (den > Decimal::ZERO)
+                .then(|| num.checked_div(den))
+                .flatten()
+                .map(|v| v.round_dp_with_strategy(2, TWO_DP).normalize())
+        };
+        return Ok(CandleSpread {
+            instrument_id: id.clone(),
+            instruments: instruments.to_vec(),
+            seed: seed.to_string(),
+            timeframe: tf,
+            candle: SpreadCandle {
+                start: c.start,
+                open: c.open,
+                high: c.high,
+                low: c.low,
+                close: c.close,
+            },
+            spread_points,
+            range_points: range,
+            spread_pct_of_range: ratio(spread_points * Decimal::ONE_HUNDRED, range),
+            stop_points: req.stop_points,
+            spread_r: req.stop_points.and_then(|s| ratio(spread_points, s)),
+        });
+    }
+    Err(WidgetError::NoCandle(max_draws))
 }

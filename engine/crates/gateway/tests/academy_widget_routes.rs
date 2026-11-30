@@ -1,0 +1,234 @@
+//! Rutas de los interactivos de las lecciones (#925): contratos, anti-CSRF, códigos y que no
+//! guardan nada. Las velas son sintéticas (de lunes a viernes, 2011–2016); la config es la del
+//! repo.
+
+use std::path::PathBuf;
+
+use cfds_academy::AcademyConfig;
+use cfds_academy::replay::{BarRange, BarStore};
+use cfds_backtest::BacktestConfig;
+use cfds_core::{Candle, InstrumentId, Timeframe};
+use cfds_gateway::Reply;
+use cfds_gateway::academy::AcademyRoutes;
+use cfds_gateway::academy_replay::ReplayDeps;
+use cfds_gateway::academy_widgets::{is_widget_route, respond_widgets};
+use cfds_gateway::paper::HttpIn;
+use cfds_market_data::Catalog;
+use cfds_risk::RiskConfig;
+use chrono::{DateTime, Datelike, Utc, Weekday};
+use rust_decimal::Decimal;
+use serde_json::{Value, json};
+
+const GATEWAY: &str = include_str!("../../../../config/gateway.toml");
+const ACADEMY: &str = include_str!("../../../../config/academy.toml");
+const CATALOG: &str = include_str!("../../../../config/instruments.toml");
+const RISK: &str = include_str!("../../../../config/risk.toml");
+const BACKTEST: &str = include_str!("../../../../config/backtest.toml");
+const SPLIT: &str = include_str!("../../../../config/data_split.toml");
+const PATTERNS: &str = include_str!("../../../../config/patterns.toml");
+const TOKEN: &str = "token-local-de-prueba-123";
+
+/// Velas sintéticas; `empty` = la base no tiene velas de nada.
+struct Synthetic {
+    empty: bool,
+}
+
+impl BarStore for Synthetic {
+    async fn range(&self, _: &InstrumentId, _: Timeframe) -> Result<Option<BarRange>, String> {
+        if self.empty {
+            return Ok(None);
+        }
+        Ok(Some((
+            "2011-01-03T00:00:00Z".parse().unwrap(),
+            "2016-12-30T23:00:00Z".parse().unwrap(),
+        )))
+    }
+
+    async fn bars(
+        &self,
+        id: &InstrumentId,
+        tf: Timeframe,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<Candle>, String> {
+        let mut out = Vec::new();
+        let mut t = from;
+        while t < to {
+            if !matches!(t.weekday(), Weekday::Sat | Weekday::Sun) {
+                let open = Decimal::from(4000 + t.timestamp() / 900 % 37);
+                out.push(Candle {
+                    instrument_id: id.clone(),
+                    timeframe: tf,
+                    start: t,
+                    open,
+                    high: open + Decimal::from(4),
+                    low: open - Decimal::from(5),
+                    close: open + Decimal::ONE,
+                    volume: None,
+                });
+            }
+            t += tf.duration();
+        }
+        Ok(out)
+    }
+}
+
+fn contracts() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../contracts")
+}
+
+struct Local;
+
+impl jsonschema::Retrieve for Local {
+    fn retrieve(
+        &self,
+        uri: &jsonschema::Uri<String>,
+    ) -> Result<Value, Box<dyn std::error::Error + Send + Sync>> {
+        let name = uri.as_str().rsplit('/').next().ok_or("uri sin archivo")?;
+        Ok(serde_json::from_str(&std::fs::read_to_string(
+            contracts().join(name),
+        )?)?)
+    }
+}
+
+fn assert_valid(schema_file: &str, doc: &Value) {
+    let text = std::fs::read_to_string(contracts().join(schema_file)).unwrap();
+    let schema: Value = serde_json::from_str(&text).unwrap();
+    let v = jsonschema::options()
+        .with_retriever(Local)
+        .build(&schema)
+        .unwrap();
+    let errors: Vec<String> = v.iter_errors(doc).map(|e| e.to_string()).collect();
+    assert!(errors.is_empty(), "{schema_file} rechazó {doc}: {errors:?}");
+}
+
+async fn call(
+    store: &Synthetic,
+    method: &str,
+    path: &str,
+    token: Option<&str>,
+    body: Value,
+) -> Reply {
+    let academy = AcademyConfig::from_toml(ACADEMY).unwrap();
+    let deps = ReplayDeps::from_config(
+        &academy,
+        &Catalog::from_toml(CATALOG).unwrap(),
+        &RiskConfig::from_toml(RISK).unwrap(),
+        &BacktestConfig::from_toml(BACKTEST).unwrap(),
+        SPLIT,
+        PATTERNS,
+    )
+    .unwrap();
+    let routes = AcademyRoutes::from_toml(GATEWAY).unwrap();
+    let body = serde_json::to_vec(&body).unwrap();
+    let req = HttpIn {
+        method,
+        path,
+        token,
+        content_type: Some("application/json"),
+        body: &body,
+    };
+    let now = "2026-11-30T12:00:00Z".parse().unwrap();
+    respond_widgets(store, &deps, &academy, &routes, Some(TOKEN), req, now).await
+}
+
+async fn post(path: &str, body: Value) -> Reply {
+    call(&Synthetic { empty: false }, "POST", path, Some(TOKEN), body).await
+}
+
+fn ok(r: &Reply) -> Value {
+    assert_eq!(r.status, 200, "{}", r.body);
+    serde_json::from_str(&r.body).unwrap()
+}
+
+const PNL: &str = "/api/v1/academy/widgets/position_pnl";
+const SPREAD: &str = "/api/v1/academy/widgets/candle_spread";
+
+#[test]
+fn only_widget_paths_are_widget_routes() {
+    assert!(is_widget_route(PNL));
+    assert!(!is_widget_route("/api/v1/academy/catalog"));
+    assert!(!is_widget_route("/api/v1/academy/replay"));
+}
+
+#[tokio::test]
+async fn position_pnl_answers_with_its_contract() {
+    let doc = ok(&post(
+        PNL,
+        json!({"side": "short", "size": "1", "entry": "25000", "exit": "25040"}),
+    )
+    .await);
+    assert_valid("academy_position_pnl.v1.schema.json", &doc);
+    assert_eq!(
+        (&doc["points"], &doc["result"]),
+        (&json!("-40"), &json!("-40"))
+    );
+    let bad = post(
+        PNL,
+        json!({"side": "long", "size": "0", "entry": "1", "exit": "1"}),
+    )
+    .await;
+    assert_eq!(bad.status, 400, "{}", bad.body);
+}
+
+#[tokio::test]
+async fn candle_spread_answers_with_its_contract_and_the_catalog_spread() {
+    let body = json!({"instrument_id": "US500", "seed": "42", "stop_points": "4"});
+    let doc = ok(&post(SPREAD, body.clone()).await);
+    assert_valid("academy_candle_spread.v1.schema.json", &doc);
+    // spread típico de US500 en config/instruments.toml, rango sintético de 9 puntos
+    let catalog = Catalog::from_toml(CATALOG).unwrap();
+    let id = InstrumentId::try_from("US500".to_owned()).unwrap();
+    let spread = cfds_backtest::market_terms_from_catalog(&catalog, &id)
+        .unwrap()
+        .costs
+        .spread;
+    assert_eq!(doc["spread_points"], json!(spread.to_string()));
+    assert_eq!(doc["range_points"], json!("9"));
+    assert_eq!(doc["seed"], json!("42"));
+    // misma semilla, misma vela; sin semilla, el gateway la pone
+    assert_eq!(ok(&post(SPREAD, body).await), doc);
+    let fresh = ok(&post(SPREAD, json!({})).await);
+    assert_eq!(
+        fresh["instrument_id"],
+        json!("US500"),
+        "sin instrumento, el primero del replay"
+    );
+    assert!(fresh["seed"].as_str().unwrap().parse::<u64>().is_ok());
+}
+
+#[tokio::test]
+async fn bad_requests_get_their_status() {
+    let cases = [
+        (json!({"instrument_id": "DE40"}), 400),
+        (json!({"instrument_id": "US500", "seed": "-1"}), 400),
+        (json!({"instrument_id": "US500", "stop_points": "0"}), 400),
+        (json!({"instrument_id": "US500", "x": 1}), 400),
+    ];
+    for (body, status) in cases {
+        let r = post(SPREAD, body.clone()).await;
+        assert_eq!(r.status, status, "{body}: {}", r.body);
+    }
+    let empty = call(
+        &Synthetic { empty: true },
+        "POST",
+        SPREAD,
+        Some(TOKEN),
+        json!({"instrument_id": "US500"}),
+    )
+    .await;
+    assert_eq!(empty.status, 503, "{}", empty.body);
+    let no_token = call(&Synthetic { empty: false }, "POST", PNL, None, json!({})).await;
+    assert_eq!(no_token.status, 403, "{}", no_token.body);
+    let get = call(
+        &Synthetic { empty: false },
+        "GET",
+        SPREAD,
+        None,
+        json!(null),
+    )
+    .await;
+    assert_eq!(get.status, 405);
+    let unknown = post("/api/v1/academy/widgets/nada", json!({})).await;
+    assert_eq!(unknown.status, 404);
+}

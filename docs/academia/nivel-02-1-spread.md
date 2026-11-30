@@ -43,8 +43,11 @@ expresar en R: **spread ÷ distancia del stop**. Cuanto más corto el stop, más
 
 ## Interactivo
 
-**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: el spread dibujado sobre una vela real de 15 minutos: una franja muestra cuánto de la vela "es
-costo". El motor manda la vela y el spread del catálogo.
+Arriba de este texto, en **Interactivo**, está el spread dibujado sobre una vela real de 15
+minutos: una franja del alto del spread alrededor del cierre muestra cuánto de la vela "es costo".
+El motor sortea la vela (solo del período de investigación) y manda el spread del catálogo, qué
+parte del rango de la vela es spread y, si ponés un stop, cuánto es en R. Con **Otra vela** sale
+otra.
 
 ## Ejemplo resuelto
 
