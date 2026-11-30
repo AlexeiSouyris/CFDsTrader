@@ -25,11 +25,13 @@ use cfds_academy::replay::{
     BarRange, BarStore, MarkRequest, OrderRequest, ProcessRules, ReplayError, ReplaySession,
     SessionRequest, StepRequest, open_session,
 };
+use cfds_academy::session_flow::SessionFlowDeps;
 use cfds_academy::{AcademyConfig, EventBody, ExamKind};
 use cfds_backtest::research::program4::SplitMix64;
 use cfds_backtest::{BacktestConfig, Commission, market_terms_from_catalog};
 use cfds_core::{Candle, InstrumentId, Timeframe};
-use cfds_market_data::{Catalog, SplitConfig};
+use cfds_liquidity::SessionFlowConfig;
+use cfds_market_data::{Catalog, ExchangeCalendar, SplitConfig};
 use cfds_patterns::PatternsConfig;
 use cfds_risk::RiskConfig;
 use cfds_storage::PgStore;
@@ -77,6 +79,9 @@ pub struct ReplayDeps {
     pub rules: ProcessRules,
     /// Costos del CFD de cada instrumento de `[replay] instruments`.
     pub costs: BTreeMap<InstrumentId, ReplayCosts>,
+    /// Niveles de sesión y flujo estimado del interactivo de las lecciones 11.5 a 11.7 (#967);
+    /// sin esto, ese interactivo responde 503.
+    pub session_flow: Option<SessionFlowDeps>,
 }
 
 impl ReplayDeps {
@@ -117,7 +122,36 @@ impl ReplayDeps {
                 provisional: academy.catalog.thresholds.provisional,
             },
             costs,
+            session_flow: None,
         })
+    }
+
+    /// Suma lo del interactivo de niveles de sesión (#967): `config/session_flow.toml` y la sesión
+    /// de cada instrumento de `[replay]` del calendario.
+    pub fn with_session_flow(
+        mut self,
+        academy: &AcademyConfig,
+        session_flow: &str,
+        calendar: &ExchangeCalendar,
+    ) -> Result<Self, String> {
+        let cfg = SessionFlowConfig::from_toml(session_flow)?;
+        let mut sessions = BTreeMap::new();
+        for id in &academy.replay.instruments {
+            let s = calendar
+                .session_for(id)
+                .ok_or_else(|| format!("session_flow: {id} no tiene sesión en el calendario"))?;
+            if !cfg.ticks.contains_key(id) {
+                return Err(format!("session_flow: {id} no tiene tick en ticks"));
+            }
+            sessions.insert(id.clone(), s.clone());
+        }
+        self.session_flow = Some(SessionFlowDeps {
+            cfg,
+            sessions,
+            pivot_strength: self.patterns.pivots.strength,
+            atr_period: self.patterns.candles.atr_period,
+        });
+        Ok(self)
     }
 }
 

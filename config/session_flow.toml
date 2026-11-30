@@ -1,0 +1,33 @@
+# Niveles de sesión y flujo ESTIMADO desde velas (#967; lecciones 11.5, 11.6 y 11.7 de la
+# Academia). Lo lee y lo valida `cfds_liquidity::session_flow::SessionFlowConfig`. Solo
+# informativo y educativo: no suma al puntaje, no es señal y no toca el riesgo ni el paper. Nada de
+# esto está probado como ventaja: si alguien lo quiere usar, va como hipótesis pre-registrada.
+#
+# La sesión de cada instrumento (apertura y cierre en hora local, feriados) es la de
+# config/sessions.toml (XNYS 09:30–16:00 hora de Nueva York para US500, US100 y US30). Todo se
+# calcula en UTC con esa zona horaria: el cambio de horario de verano se resuelve solo.
+
+[session_levels]
+# Rango de apertura (ORB): máximo y mínimo de los primeros `opening_range_minutes` de la sesión.
+# 30 = las 2 velas de 15m de la familia C (config/research.toml [orb] range_candles = 2; un test
+# verifica que coincidan).
+opening_range_minutes = 30
+# Initial balance (IB): máximo y mínimo de los primeros `initial_balance_minutes` de la sesión (la
+# primera hora, la definición clásica del Market Profile). Propuesta de la lección, sin probar.
+initial_balance_minutes = 60
+# Área de valor del día anterior: la misma regla del perfil del programa 4 (config/research.toml
+# [program4_c] value_area y profile_bin_fraction; un test verifica que coincidan).
+value_area = "0.7"
+profile_bin_fraction = "0.0002"
+# Tick del futuro de cada instrumento, para el casillero del perfil (los de
+# config/futures_contracts.toml: ES 0,25, NQ 0,25 e YM 1; un test verifica que coincidan).
+ticks = { US500 = "0.25", US100 = "0.25", US30 = "1" }
+
+[flow]
+# PROPUESTAS PROVISORIAS de la lección 11.7, sin probar: el dueño las puede cambiar.
+# Una vela cerrada «toca» un nivel si el nivel queda dentro de [mínimo − tol, máximo + tol], con
+# tol = touch_tolerance_atr × ATR(14) de 15m (config/patterns.toml candles.atr_period) en esa vela.
+touch_tolerance_atr = "0.1"
+# Agotamiento: las últimas `exhaustion_bars` velas (incluida la que toca) tienen delta estimado del
+# mismo signo y cada una, en valor absoluto, menor que la anterior.
+exhaustion_bars = 3

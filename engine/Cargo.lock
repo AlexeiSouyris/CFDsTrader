@@ -217,6 +217,7 @@ dependencies = [
  "cfds-backtest",
  "cfds-core",
  "cfds-indicators",
+ "cfds-liquidity",
  "cfds-market-data",
  "cfds-patterns",
  "cfds-storage",

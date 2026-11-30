@@ -8,6 +8,7 @@
 //! | `POST /api/v1/academy/widgets/position_pnl` | `academy_position_pnl.v1#/$defs/request` → `academy_position_pnl.v1` (lección 1.2) |
 //! | `POST /api/v1/academy/widgets/candle_spread` | `academy_candle_spread.v1#/$defs/request` → `academy_candle_spread.v1` (lección 2.1) |
 //! | `POST /api/v1/academy/widgets/news_fill` | `academy_news_fill.v1#/$defs/request` → `academy_news_fill.v1` (lección 2.3) |
+//! | `POST /api/v1/academy/widgets/session_flow` | `academy_session_flow.v1#/$defs/request` → `academy_session_flow.v1` (lecciones 11.5 a 11.7, #967) |
 //!
 //! Las velas son las del replay (`[replay]` de `config/academy.toml`: sus instrumentos, su fuente
 //! y el período de investigación de `config/data_split.toml`), los costos, los del catálogo, y
@@ -15,6 +16,7 @@
 
 use cfds_academy::AcademyConfig;
 use cfds_academy::replay::BarStore;
+use cfds_academy::session_flow::{SessionFlowRequest, session_flow_day};
 use cfds_academy::widgets::{
     CandleSpreadRequest, NewsFillRequest, NewsRelease, PositionPnlRequest, ReleaseStore,
     WidgetError, candle_spread, news_fill, position_pnl,
@@ -126,7 +128,10 @@ pub async fn respond_widgets<B: BarStore, R: ReleaseStore>(
     now: DateTime<Utc>,
 ) -> Reply {
     let name = req.path.strip_prefix(PREFIX).unwrap_or_default();
-    if !matches!(name, "position_pnl" | "candle_spread" | "news_fill") {
+    if !matches!(
+        name,
+        "position_pnl" | "candle_spread" | "news_fill" | "session_flow"
+    ) {
         return text(404, "ese interactivo no existe");
     }
     if req.method != "POST" {
@@ -138,6 +143,26 @@ pub async fn respond_widgets<B: BarStore, R: ReleaseStore>(
     let max_draws = usize::try_from(academy.replay.max_draws).unwrap_or(usize::MAX);
     let ids = &academy.replay.instruments;
     match name {
+        "session_flow" => {
+            let Some(flow) = deps.session_flow.as_ref() else {
+                return text(
+                    503,
+                    "el interactivo de niveles de sesión no está configurado",
+                );
+            };
+            let r: SessionFlowRequest = match parse(req.body, "pedido de session_flow") {
+                Ok(r) => r,
+                Err(reply) => return reply,
+            };
+            let seed = match seed_of(r.seed.as_deref(), now) {
+                Ok(s) => s,
+                Err(reply) => return reply,
+            };
+            match session_flow_day(bars, &deps.split, ids, flow, &r, seed, max_draws).await {
+                Ok(v) => json(&v),
+                Err(e) => error(e),
+            }
+        }
         "news_fill" => {
             let r: NewsFillRequest = match parse(req.body, "pedido de news_fill") {
                 Ok(r) => r,

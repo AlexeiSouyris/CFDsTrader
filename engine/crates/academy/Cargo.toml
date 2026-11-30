@@ -10,6 +10,7 @@ publish.workspace = true
 cfds-backtest = { version = "0.1.0", path = "../backtest" }
 cfds-core = { version = "0.1.0", path = "../core" }
 cfds-indicators = { version = "0.1.0", path = "../indicators" }
+cfds-liquidity = { version = "0.1.0", path = "../liquidity" }
 cfds-market-data = { version = "0.1.0", path = "../market-data" }
 cfds-patterns = { version = "0.1.0", path = "../patterns" }
 cfds-strategy = { version = "0.1.0", path = "../strategy" }

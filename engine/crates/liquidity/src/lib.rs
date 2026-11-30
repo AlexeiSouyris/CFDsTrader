@@ -8,7 +8,9 @@ pub mod fvg;
 pub mod imbalance;
 pub mod levels;
 pub mod order_blocks;
+pub mod profile;
 pub mod rejection;
+pub mod session_flow;
 pub mod stats;
 pub mod structure;
 pub mod sweep;
@@ -22,6 +24,10 @@ pub use levels::{
 };
 pub use order_blocks::{OrderBlock, order_block_touches_at, order_blocks};
 pub use rejection::{Rejection, RejectionInputs, RejectionVia, rejection_state_at};
+pub use session_flow::{
+    Divergence, Exhaustion, FlowBar, SessionFlowConfig, SessionLevel, SessionLevelKind,
+    SessionLevels, estimated_delta, prior_session, session_flow, session_levels,
+};
 pub use stats::{StatsBar, StatsConfig, fvg_events, fvg_stats, gap_stats, opening_gaps};
 pub use structure::{BreakKind, StructureBreak, recent_choch, structure_breaks};
 pub use sweep::{
