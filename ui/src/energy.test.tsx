@@ -106,17 +106,25 @@ describe('Energía semanal de la EIA (#882)', () => {
   it('sin gateway lo dice y no inventa datos', async () => {
     vi.stubGlobal('fetch', answer(404, null))
     render(<TerminalEnergy />)
-    expect(await screen.findByRole('status')).toHaveTextContent('Sin conexión con el gateway')
+    expect(await eiaStatus()).toHaveTextContent('Sin conexión con el gateway')
     expect(eiaTables()).toHaveLength(0)
   })
 
   it('con el gateway vacío lo dice', async () => {
     vi.stubGlobal('fetch', answer(200, { ...ENERGY, series: [] }))
     render(<TerminalEnergy />)
-    expect(await screen.findByRole('status')).toHaveTextContent('todavía no tiene datos de la EIA')
+    expect(await eiaStatus()).toHaveTextContent('todavía no tiene datos de la EIA')
     expect(eiaTables()).toHaveLength(0)
   })
 })
+
+/** El aviso de la EIA (sin contar el del globo de pasos estrechos, #999). */
+async function eiaStatus() {
+  const all = await screen.findAllByRole('status')
+  const mine = all.filter((s) => s.closest('[data-energy-routes]') === null)
+  expect(mine).toHaveLength(1)
+  return mine[0]
+}
 
 /** Tablas de la EIA (sin contar la de pasos estrechos del globo, #903). */
 function eiaTables() {
