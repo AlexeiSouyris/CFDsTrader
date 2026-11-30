@@ -393,6 +393,31 @@ export const ROUTES: MockRoute[] = [
       },
     ],
   },
+  // el backtest visual (#965): lo que se puede elegir en el formulario
+  {
+    path: '/api/v1/backtest/replay/options',
+    schema: 'backtest_replay.v1.schema.json#/$defs/options',
+    body: () => ({
+      max_days: 92,
+      warmup_days: 30,
+      source_label: 'futuros CME/Eurex (base distinta al CFD)',
+      strategies: [
+        {
+          kind: 'engine',
+          id: 'confluence',
+          label: 'Confluencia del motor (spec §6)',
+          timeframes: ['15m'],
+        },
+      ],
+      instruments: [
+        {
+          instrument_id: 'US500',
+          first_candle: '2011-01-02T23:00:00Z',
+          holdout_start: '2025-11-01T00:00:00Z',
+        },
+      ],
+    }),
+  },
   // el laboratorio (#778): el catálogo que arma el motor con config/lab.toml y un informe real
   // (US500, EMA 20/50 en 1 h, 2020–2022, exploratorio)
   {
