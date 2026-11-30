@@ -37,6 +37,9 @@
 quiz_pass_pct = "80"
 # true: una herramienta bloqueada se ve gris con un candado y dice qué lección la abre.
 locked_tools_visible = true
+# false: los candados están apagados y todo el sitio queda abierto sin hacer la Academia; el
+# progreso, las lecciones y los exámenes siguen igual. Pedido del dueño el 30-11-2026 (#939).
+locks_enabled = false
 provisional = true
 
 [replay]

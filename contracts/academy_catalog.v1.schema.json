@@ -30,6 +30,7 @@
       "properties": {
         "quiz_pass_pct": { "description": "Porcentaje de respuestas correctas para aprobar un examen de preguntas.", "$ref": "#/$defs/decimal" },
         "locked_tools_visible": { "description": "true: la herramienta bloqueada se ve con un candado; false: se esconde.", "type": "boolean" },
+        "locks_enabled": { "description": "false: los candados están apagados y ninguna herramienta se bloquea (#939). Sin el campo, true.", "type": "boolean" },
         "provisional": { "description": "true mientras el dueño no apruebe los umbrales.", "type": "boolean" }
       }
     }

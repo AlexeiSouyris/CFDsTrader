@@ -58,6 +58,8 @@ export function useToolLocks<T extends string>(tools: readonly T[]): Record<T, T
 function lockOf(academy: AcademyState, tool: string): ToolLockState {
   if (academy.status !== 'ok') return { locked: false }
   const { catalog, progress } = academy
+  // candados apagados en la config (#939): todo abierto
+  if (catalog.thresholds.locks_enabled === false) return { locked: false }
   const def = catalog.tools.find((t) => t.id === tool)
   const state = progress.tools.find((t) => t.tool_id === tool)
   // una herramienta que no está en el catálogo no tiene candado

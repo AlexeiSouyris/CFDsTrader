@@ -59,7 +59,13 @@ export type AcademyCatalog = {
   catalog_version: string
   levels: Level[]
   tools: { id: ToolId; name: string; lesson_id: LessonId }[]
-  thresholds: { quiz_pass_pct: Decimal; locked_tools_visible: boolean; provisional: boolean }
+  thresholds: {
+    quiz_pass_pct: Decimal
+    locked_tools_visible: boolean
+    /** false: candados apagados (#939); sin el campo, prendidos */
+    locks_enabled?: boolean
+    provisional: boolean
+  }
 }
 
 export type LessonProgress = {
