@@ -39,6 +39,9 @@ use cfds_gateway::academy_widgets::{
     self, AcademyDataDeps, PgReleases, WidgetRoute, respond_academy_data, respond_academy_tools,
     respond_widgets,
 };
+use cfds_gateway::backtest_replay::{
+    BacktestReplayDeps, ReplayConfigTexts, is_backtest_replay_route, respond_backtest_replay,
+};
 use cfds_gateway::context::{ContextConfig, is_context_route, respond_context};
 use cfds_gateway::emotions::{is_emotions_route, respond_emotions};
 use cfds_gateway::energy::{EnergyConfig, is_energy_route, respond_energy};
@@ -117,6 +120,9 @@ const LAB: &str = include_str!("../../../../config/lab.toml");
 const PROPSIM: &str = include_str!("../../../../config/propsim.toml");
 const RESEARCH: &str = include_str!("../../../../config/research.toml");
 const SESSION_FLOW: &str = include_str!("../../../../config/session_flow.toml");
+const DATA_VALIDATION: &str = include_str!("../../../../config/data_validation.toml");
+const TRADING_WINDOW: &str = include_str!("../../../../config/trading_window.toml");
+const STRATEGY: &str = include_str!("../../../../config/strategy.toml");
 /// El libro del presupuesto global (#925, lección 10.2).
 const REGISTRO: &str = include_str!("../../../../docs/analysis/registro-de-resultados.md");
 /// Los retornos mensuales de R016 (#925, lección 10.5).
@@ -181,6 +187,8 @@ struct State {
     lab: LabDeps,
     lab_store: PgLabStore,
     lab_clients: Arc<LabSseClients>,
+    /// Backtest visual (#965): lee las velas de futuros con el store del Laboratorio.
+    backtest_replay: BacktestReplayDeps,
     /// La UI compilada (#878): `None` si no se sirve (modo dev con Vite, o sin build).
     ui: Option<ServedUi>,
     /// `[ui]` de la config, para la lista de hosts permitidos (#883). Se usa siempre, se sirva o
@@ -416,6 +424,27 @@ async fn lab_reply(state: &State, req: Request<Incoming>) -> Reply {
     .await
 }
 
+async fn backtest_replay_reply(state: &State, req: Request<Incoming>) -> Reply {
+    let max = state.backtest_replay.limits.max_body_bytes;
+    let (method, path, token, content_type, body) = match read_request(state, req, max).await {
+        Ok(r) => r,
+        Err(reply) => return reply,
+    };
+    respond_backtest_replay(
+        &state.lab_store,
+        &state.backtest_replay,
+        state.token.as_deref(),
+        HttpIn {
+            method: &method,
+            path: &path,
+            token: token.as_deref(),
+            content_type: content_type.as_deref(),
+            body: &body,
+        },
+    )
+    .await
+}
+
 async fn paper_reply(state: &State, req: Request<Incoming>) -> Reply {
     let (method, path, token, content_type, body) =
         match read_request(state, req, state.paper_cfg.max_body_bytes).await {
@@ -560,6 +589,8 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
     }
     let reply = if is_lab_route(req.uri().path()) {
         lab_reply(&state, req).await
+    } else if is_backtest_replay_route(req.uri().path()) {
+        backtest_replay_reply(&state, req).await
     } else if req.uri().path() == COSTS {
         respond_costs(
             state.paper.as_ref(),
@@ -987,6 +1018,25 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         backtest.costs,
         PROPSIM,
     )?;
+    let backtest_replay = BacktestReplayDeps::from_config(
+        &ReplayConfigTexts {
+            gateway: GATEWAY,
+            data_validation: DATA_VALIDATION,
+            trading_window: TRADING_WINDOW,
+            patterns: PATTERNS,
+            liquidity: LIQUIDITY,
+            indicators: INDICATORS,
+            strategy: STRATEGY,
+        },
+        &config_dir(),
+        &catalog,
+        &sources,
+        &risk,
+        &backtest,
+        &lab.catalog,
+        &lab.split_cfg,
+        lab.load_from,
+    )?;
     let lab_store = PgLabStore {
         lab: cfds_journal::lab::PgLab::new(store.pool().clone()),
         store: store.clone(),
@@ -1058,6 +1108,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         lab,
         lab_store,
         lab_clients: Arc::default(),
+        backtest_replay,
         ui,
         hosts: ui_cfg,
         source: PgSource {

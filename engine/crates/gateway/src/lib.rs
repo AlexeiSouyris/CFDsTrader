@@ -32,6 +32,7 @@
 pub mod academy;
 pub mod academy_replay;
 pub mod academy_widgets;
+pub mod backtest_replay;
 pub mod context;
 pub mod emotions;
 pub mod energy;
@@ -215,6 +216,9 @@ struct RawConfig {
     /// `[lab]`: lo lee [`lab::LabRoutes`] (#776).
     #[allow(dead_code)]
     lab: toml::Table,
+    /// `[backtest_replay]`: lo lee [`backtest_replay::ReplayLimits`] (#965).
+    #[allow(dead_code)]
+    backtest_replay: toml::Table,
     /// `[ui]`: lo lee [`ui::UiConfig`] (#878).
     #[allow(dead_code)]
     ui: toml::Table,
