@@ -139,7 +139,7 @@ function EiaWeekly() {
   )
 }
 
-/** Pestaña Energía: los datos semanales de la EIA y, abajo, el globo de rutas de buques (#903). */
+/** La vista Energía (#992, antes pestaña de la Terminal): los datos semanales de la EIA y, abajo, el globo de rutas de buques (#903). */
 export function TerminalEnergy() {
   return (
     <div className="grid gap-6">

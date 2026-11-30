@@ -268,6 +268,7 @@ export function LiquidityChart({
   imbalance,
   signals = [],
   signalsLabel = 'señal del motor',
+  absorptions = [],
   analysis,
   loadOlder,
   height = 440,
@@ -311,6 +312,11 @@ export function LiquidityChart({
   signals?: { at: string; side: 'long' | 'short'; label: string }[]
   /** el rótulo de las marcas en la leyenda (la lente Bruni, #968, no son señales) */
   signalsLabel?: string
+  /**
+   * Absorciones aproximadas que marcó el motor (#916, educativas y provisorias): cierre de la
+   * vela, lado y el extremo de la vela (mínimo en soporte, máximo en resistencia).
+   */
+  absorptions?: { at: string; side: 'support' | 'resistance'; price: string; label: string }[]
   /**
    * Bloque `analysis` del motor (#501), con índices de `bars` (las velas que llegan, sin las más
    * viejas que se suman al desplazarse, que traen el suyo). Sin esto, el menú de herramientas
@@ -1258,6 +1264,27 @@ export function LiquidityChart({
                   )
                 })}
 
+              {/* absorción aproximada (#916): un rombo en el extremo de la vela que tocó el nivel */}
+              {absorptions.map((ab) => {
+                if (idxAt(ab.at) <= 0) return null
+                const x = cx(ab.at)
+                const sup = ab.side === 'support'
+                const y = yP(Number(ab.price)) + (sup ? 8 : -8)
+                return (
+                  <path
+                    key={`abs-${ab.at}-${ab.side}`}
+                    data-absorption={ab.side}
+                    d={`M${x},${y - 4} L${x + 4},${y} L${x},${y + 4} L${x - 4},${y} Z`}
+                    fill="none"
+                    stroke={sup ? 'var(--chart-up)' : 'var(--chart-down)'}
+                    strokeWidth={1.4}
+                    vectorEffect={THIN}
+                  >
+                    <title>{`${ab.label}: vela que cerró ${closedAt(ab.at)}`}</title>
+                  </path>
+                )
+              })}
+
               {/* spring, upthrust, fondo y cruces (#501): en la vela de la señal */}
               {markers.map((mk) => {
                 const y = yP(Number(mk.anchor))
@@ -1645,6 +1672,9 @@ export function LiquidityChart({
                 .map((k) => `${MARKER_GLYPH[k]} ${MARKER_NAME[k].toLowerCase()}`)
                 .join(' · ')}
             </li>
+          )}
+          {absorptions.length > 0 && (
+            <li>◇ absorción aproximada (educativa y provisoria, no es señal)</li>
           )}
           {signals.length > 0 && (
             <li className="flex items-center gap-1.5">

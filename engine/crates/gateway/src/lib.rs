@@ -29,6 +29,7 @@
 //!
 //! No calcula nada nuevo, no envía órdenes ni escribe en la base.
 
+pub mod absorption;
 pub mod academy;
 pub mod academy_replay;
 pub mod academy_widgets;
@@ -234,6 +235,9 @@ struct RawConfig {
     /// `[bruni_lens]`: lo lee [`bruni_lens::LensConfig`] (#968).
     #[allow(dead_code)]
     bruni_lens: toml::Table,
+    /// `[absorption]`: lo lee [`absorption::AbsorptionViewConfig`] (#916).
+    #[allow(dead_code)]
+    absorption: toml::Table,
 }
 
 #[derive(Deserialize)]

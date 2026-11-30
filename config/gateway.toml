@@ -187,6 +187,21 @@ show_days = 10
 # vencimiento). Así lo de una vela no cambia cuando la ventana avanza (sin repintado).
 lookback_days = 100
 
+# Absorción aproximada desde velas (#916, lección 11.4): GET /api/v1/absorption. Provisoria y
+# educativa, no es una señal de operar: las reglas están en [absorption] de config/liquidity.toml.
+# Solo con volumen real (futuros de Databento o IBKR); con el CFD de IG responde «sin datos».
+# Parámetros de VISTA, no de trading.
+[absorption]
+# Días de velas de 15 m que se muestran.
+show_days = 10
+# Días de velas antes de las que se muestran (calentamiento): más que las 200 velas de los
+# soportes y resistencias de pivotes y que el arranque del ATR, para que lo de una vela no cambie
+# cuando la ventana avanza (sin repintado).
+warmup_days = 10
+# Días antes de la primera vela leída desde donde se buscan los niveles del mapa de liquidez (un
+# nivel vence a las [levels] max_age_bars = 500 velas de 15 m, unos 5 días de futuros).
+levels_days = 14
+
 # Academia (#719, docs/design/2026-11-academia.md): /api/v1/academy/*. El catálogo sale de
 # config/academy.toml. Las rutas POST (desbloqueo a mano, lección completada, examen) usan el mismo
 # token local que [paper] y escriben solo en academy_events (solo agregar).

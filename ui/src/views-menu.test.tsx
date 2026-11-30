@@ -25,8 +25,15 @@ describe('todas las vistas a dos toques (#618)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Todas las vistas' })
     // las vistas de adentro van bajo su sección
     const research = within(dialog).getByRole('link', { name: 'Investigación' }).closest('li')!
-    for (const name of ['Performance', 'Propuestas', 'Liquidez', 'Glosario'])
+    for (const name of ['Performance', 'Propuestas'])
       expect(within(research).getByRole('link', { name })).toBeInTheDocument()
+    // y por grupos (#992), con el mismo orden que la barra lateral
+    const learn = within(dialog).getByRole('region', { name: 'Aprender' })
+    expect(
+      within(learn)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['Academia', 'Replay', 'Glosario'])
     fireEvent.click(within(dialog).getByRole('link', { name: 'Panel' }))
     expect(location.hash).toBe('#panel')
     expect(screen.getByRole('heading', { level: 1, name: 'Panel' })).toBeInTheDocument()
