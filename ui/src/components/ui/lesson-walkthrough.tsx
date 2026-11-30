@@ -48,6 +48,7 @@ function frameOf(scene: Scene): Frame {
       if (m.kind === 'zone') prices.push(m.lo, m.hi)
       if (m.kind === 'segment') prices.push(m.a[1], m.b[1])
       if (m.kind === 'profile') for (const b of m.bins) prices.push(b.lo, b.hi)
+      if (m.kind === 'bubble') prices.push(m.price)
     }
   const hi = Math.max(...prices)
   const lo = Math.min(...prices)
@@ -105,7 +106,9 @@ function ScenePlayer({ scene }: { scene: Scene }) {
   // con muchas velas, los números de las impares y los de las velas que marca el paso
   const named = new Set(
     step.marks.flatMap((m) =>
-      m.kind === 'ring' || m.kind === 'tag' || m.kind === 'cursor' ? [m.bar] : [],
+      m.kind === 'ring' || m.kind === 'tag' || m.kind === 'cursor' || m.kind === 'bubble'
+        ? [m.bar]
+        : [],
     ),
   )
   const dur = reduced ? 0 : 0.35
@@ -391,6 +394,34 @@ function Mark({
               />
             </g>
           ))}
+        </g>
+      )
+    }
+    case 'bubble': {
+      // área proporcional a los contratos (radio ∝ √tamaño); solo dibuja el guion
+      const r = Math.min(4 + Math.sqrt(m.size) * 1.6, 22)
+      return (
+        <g data-mark="bubble" className={TONE[m.tone]}>
+          <circle
+            cx={f.x(m.bar)}
+            cy={f.y(m.price)}
+            r={r}
+            fill="currentColor"
+            fillOpacity={0.25}
+            stroke="currentColor"
+            strokeWidth={1.5}
+          />
+          {m.text && (
+            <text
+              x={f.x(m.bar)}
+              y={f.y(m.price) - r - 4}
+              textAnchor="middle"
+              fill="currentColor"
+              className={cn(label, 'font-mono')}
+            >
+              {m.text}
+            </text>
+          )}
         </g>
       )
     }

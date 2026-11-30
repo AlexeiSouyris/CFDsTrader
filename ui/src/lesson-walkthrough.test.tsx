@@ -16,6 +16,7 @@ const bars = (m: SceneMark): number[] => {
     case 'ring':
     case 'tag':
     case 'cursor':
+    case 'bubble':
       return [m.bar]
     case 'brace':
     case 'zone':
@@ -93,6 +94,17 @@ describe('LessonWalkthrough', () => {
     expect(container.querySelectorAll('[data-volume]')).toHaveLength(9)
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(container.querySelectorAll('[data-volume]')).toHaveLength(10)
+  })
+
+  it('las burbujas de trades grandes de 11.4 se dibujan y dicen que son sintéticas', () => {
+    const scenes = LESSON_SCENES['11.4']!
+    const burbujas = scenes.find((s) => s.id === 'burbujas')!
+    expect(burbujas.title).toMatch(/sintético/)
+    expect(burbujas.steps[0]!.caption).toMatch(/DATOS SINTÉTICOS/)
+    const { container } = render(<LessonWalkthrough scenes={[burbujas]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(container.querySelectorAll('[data-mark="bubble"]').length).toBeGreaterThanOrEqual(3)
+    expect(screen.getByText('112')).toBeInTheDocument()
   })
 
   it('sin volumen no dibuja barras de volumen', () => {

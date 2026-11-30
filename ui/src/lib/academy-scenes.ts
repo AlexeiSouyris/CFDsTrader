@@ -34,6 +34,8 @@ export type SceneMark =
   | { kind: 'cursor'; bar: number; text?: string }
   /** un perfil de volumen de costado: casilleros de precio con su volumen (dados, no calculados) */
   | { kind: 'profile'; bins: ProfileBin[] }
+  /** una «burbuja»: un trade de `size` contratos en la vela `bar` al precio `price` (área ∝ tamaño) */
+  | { kind: 'bubble'; bar: number; price: number; size: number; text?: string; tone: Tone }
 
 /** Un casillero del perfil: de `lo` a `hi`, con `v` contratos y su tono. */
 export type ProfileBin = { lo: number; hi: number; v: number; tone: Tone }
@@ -805,6 +807,116 @@ const DESPLAZAMIENTO: SceneCandle[] = [
   { o: 5950, h: 5958, l: 5944, c: 5954, v: 1200 },
 ]
 
+// 11.4 Absorción con trades grandes (#967): DATOS SINTÉTICOS, inventados para ilustrar el criterio
+// de la lección (N trades ≥ X contratos al mismo precio ± 1 tick en 60 s, desplazamiento ≤ 1 tick y
+// confirmación). No tenemos trades uno por uno: ni el motor ni la app pueden detectar esto hoy.
+// Velas de 1 minuto de un futuro con tick de 0,25.
+
+const BURBUJAS: SceneCandle[] = [
+  { o: 4997, h: 4998, l: 4996.75, c: 4997.75 },
+  { o: 4997.75, h: 4998.75, l: 4997.5, c: 4998.5 },
+  { o: 4998.5, h: 4999.5, l: 4998.25, c: 4999.25 },
+  { o: 4999.25, h: 4999.75, l: 4999, c: 4999.5 },
+  { o: 4999.5, h: 5000, l: 4999.25, c: 4999.75 },
+  { o: 4999.75, h: 5000, l: 4999.5, c: 4999.75 },
+  { o: 4999.75, h: 5000, l: 4999.25, c: 4999.5 },
+  { o: 4999.5, h: 4999.5, l: 4998.5, c: 4998.75 },
+  { o: 4998.75, h: 4998.75, l: 4997.75, c: 4997.75 },
+  { o: 4997.75, h: 4998, l: 4997.25, c: 4997.5 },
+]
+
+const EMPUJE: SceneCandle[] = [
+  ...BURBUJAS.slice(0, 4),
+  { o: 4999.5, h: 5001.5, l: 4999.25, c: 5001.25 },
+  { o: 5001.25, h: 5002, l: 5000.75, c: 5001.75 },
+]
+
+const BURBUJA_SCENES: Scene[] = [
+  {
+    id: 'burbujas',
+    title: 'Trades grandes que no mueven el precio (sintético)',
+    candles: BURBUJAS,
+    steps: [
+      {
+        show: 4,
+        caption:
+          'DATOS SINTÉTICOS. Velas de 1 minuto de un futuro (tick 0,25). Cada burbuja sería un trade de una sola vez; el tamaño del círculo, los contratos.',
+        marks: [
+          { kind: 'bubble', bar: 3, price: 4999, size: 20, tone: 'info' },
+          { kind: 'bubble', bar: 4, price: 4999.5, size: 15, tone: 'info' },
+        ],
+      },
+      {
+        show: 7,
+        caption:
+          'En menos de 60 segundos, tres compras agresoras de 85, 97 y 112 contratos (≥ 50) pegan en 5.000,00. Lo normal sería que tanto tamaño empuje el precio.',
+        marks: [
+          { kind: 'hline', price: 5000, text: '5.000,00', tone: 'candidate' },
+          { kind: 'bubble', bar: 5, price: 5000, size: 85, text: '85', tone: 'candidate' },
+          { kind: 'bubble', bar: 6, price: 5000, size: 97, text: '97', tone: 'candidate' },
+          { kind: 'bubble', bar: 7, price: 5000, size: 112, text: '112', tone: 'candidate' },
+        ],
+      },
+      {
+        show: 7,
+        caption:
+          'Pero el precio no pasó de 5.000,00: 0 ticks de avance (≤ 1). Alguien con órdenes límite de venta pudo estar absorbiendo. Todavía es solo una candidata: falta la confirmación.',
+        marks: [
+          { kind: 'hline', price: 5000, text: '0 ticks', tone: 'candidate' },
+          { kind: 'bubble', bar: 5, price: 5000, size: 85, tone: 'candidate' },
+          { kind: 'bubble', bar: 6, price: 5000, size: 97, tone: 'candidate' },
+          { kind: 'bubble', bar: 7, price: 5000, size: 112, tone: 'candidate' },
+          { kind: 'cursor', bar: 7 },
+        ],
+      },
+      {
+        show: 9,
+        caption:
+          'Confirmación: antes de 5 minutos el precio baja 8 ticks (2 puntos) hasta 4.998,00 sin operar arriba de 5.000,25. Recién acá, al cierre de la vela 9, se cumple el criterio completo.',
+        marks: [
+          { kind: 'hline', price: 5000, text: '5.000,00', tone: 'confirmed' },
+          { kind: 'hline', price: 4998, from: 7, text: '−8 ticks', tone: 'confirmed' },
+          { kind: 'bubble', bar: 5, price: 5000, size: 85, tone: 'confirmed' },
+          { kind: 'bubble', bar: 6, price: 5000, size: 97, tone: 'confirmed' },
+          { kind: 'bubble', bar: 7, price: 5000, size: 112, tone: 'confirmed' },
+          { kind: 'cursor', bar: 9, text: 'confirma' },
+        ],
+      },
+      {
+        show: 10,
+        caption:
+          'La burbuja que importa no es la más grande, sino la grande que no movió el precio. Igual: es una lectura posible, no probada, y en esta app no hay trades uno por uno para buscarla.',
+        marks: [{ kind: 'hline', price: 5000, text: '5.000,00', tone: 'info' }],
+      },
+    ],
+  },
+  {
+    id: 'empuje',
+    title: 'Un trade grande que sí mueve el precio (sintético)',
+    candles: EMPUJE,
+    steps: [
+      {
+        show: 5,
+        caption:
+          'DATOS SINTÉTICOS. Una compra de 110 contratos en 4.999,75 y el precio sube 7 ticks en la misma vela: el tamaño movió el precio, como es lo normal.',
+        marks: [
+          { kind: 'bubble', bar: 5, price: 4999.75, size: 110, text: '110', tone: 'info' },
+          { kind: 'tag', bar: 5, at: 'high', text: '+7 ticks', tone: 'info' },
+        ],
+      },
+      {
+        show: 6,
+        caption:
+          'Eso no es absorción: hubo avance (más de 1 tick). Mucho tamaño con avance es empuje, no un vendedor que aguanta.',
+        marks: [
+          { kind: 'bubble', bar: 5, price: 4999.75, size: 110, tone: 'cancelled' },
+          { kind: 'tag', bar: 5, at: 'low', text: 'no es absorción', tone: 'cancelled' },
+        ],
+      },
+    ],
+  },
+]
+
 const ABSORCION_SCENES: Scene[] = [
   {
     id: 'absorcion',
@@ -1161,6 +1273,6 @@ export const LESSON_SCENES: Readonly<Record<string, readonly Scene[]>> = {
   '4.3': DOBLE_SUELO_SCENES,
   '5.2': SWEEP_SCENES,
   '11.2': PERFIL_SCENES,
-  '11.4': ABSORCION_SCENES,
+  '11.4': [...ABSORCION_SCENES, ...BURBUJA_SCENES],
   '11.6': DELTA_SCENES,
 }
