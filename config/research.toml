@@ -317,3 +317,42 @@ default_ic = "0.05"
 # deflactado del chequeo del CI (punto 10). No se llama `dsr_trials` a propósito: el chequeo
 # toma cada `dsr_trials` como el N de una regla.
 dsr_trials_base = 344
+
+
+# ── Programa 7 (#1013): BORRADOR, SIN CONGELAR. Nadie lee estas secciones. ──────────────────
+# docs/analysis/2026-11-programa-7-niveles-flujo-preregistro.md. Todo está comentado a propósito:
+# son valores PROPUESTOS, «a congelar por el dueño» (§12 del borrador). Al congelar cada hipótesis
+# se descomentan con los valores decididos, el α_j del libro y el dsr_trials que pida el CI.
+# Los niveles, el delta estimado, el agotamiento, la divergencia y la absorción son los del motor
+# (config/session_flow.toml, config/liquidity.toml [absorption], config/patterns.toml [pivots]) y
+# NO cambian acá.
+#
+# [rule_program7]
+# alpha = "0.0125"                     # α_j por hipótesis que vota, del libro al congelar (punto 1)
+# dsr_trials = 0                       # el N que pida tools/research/check_dsr_trials.py al congelar
+# dsr_min = "0.95"
+# cost_stress = "1.5"
+# second_half_from = "2021-01-01"
+#
+# [program7]
+# instruments = ["US500", "US100", "US30"]          # ES, NQ, YM de Databento (punto 2)
+# timeframe = "15m"                                 # punto 4
+# levels = ["on_high", "on_low", "pd_high", "pd_low", "pd_vah", "pd_val"]   # punto 3
+# voting = ["H7.3", "H7.1"]                         # H7.2 solo descriptiva (punto 1)
+# stop_buffer_atr = "0.1"                           # punto 5
+# min_stop_atr = "0.5"
+# max_stop_atr = "2"
+# target_r = "1.5"
+# max_hold_bars = 8
+# last_entry_minutes_before_close = 30
+# exit_minutes_before_close = 15
+# roll_exclusion_days = 5                           # F2, solo H7.3 (punto 9)
+# slot_volume_sessions = 20                         # F7, solo H7.3 (punto 9)
+# slot_min_relative_volume = "2"
+# wait_for_turn = false                             # H7.3 (punto 10)
+# newey_west_lags = 3                               # punto 11
+# min_trades = 100
+# min_instruments_positive = 2
+# raw_edge_horizon_bars = 8                         # σ_h del filtro de borde bruto (punto 13)
+# luck_simulations = 1000                           # punto 15
+# luck_seed = 20261125
