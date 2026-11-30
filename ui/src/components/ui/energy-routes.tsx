@@ -3,16 +3,17 @@
  * - Los pasos estrechos muestran datos reales del motor (`GET /api/v1/chokepoints`,
  *   `gateway_chokepoints.v1`, ADR 0022): buques tanque por día de IMF PortWatch y eventos de
  *   conflicto de GDELT en los países ribereños. Sin datos, la tabla dice "sin datos".
- * - Las rutas siguen siendo de EJEMPLO, marcadas como tales: no hay viajes reales (el AIS en vivo
- *   es la fase 2 y está apagado).
+ * - Los puntos verdes son buques tanque reales cerca de los pasos (`GET /api/v1/vessels`,
+ *   `gateway_vessels.v1`, AISStream, #1016): la última posición de cada uno en la última hora.
+ * - Las rutas siguen siendo de EJEMPLO, marcadas como tales: no son viajes reales.
  * La UI no calcula nada: muestra el último día que manda el motor, tal cual.
  */
 import { useState } from 'react'
 
 import { ExampleNotice } from '@/components/ui/data-honesty'
 import { RouteGlobe, type Place } from '@/components/ui/route-globe'
-import { useChokepoints } from '@/lib/chokepoints-api'
-import type { ChokepointData, GatewayChokepoints } from '@/lib/chokepoints-contracts'
+import { useChokepoints, useVessels } from '@/lib/chokepoints-api'
+import type { ChokepointData, GatewayChokepoints, VesselData } from '@/lib/chokepoints-contracts'
 import { dateTimeUtc, dateUtc, decimal } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -77,6 +78,19 @@ function hotspot(c: ChokepointData): Place {
     lon: c.lon,
     lat: c.lat,
     note: d ? `${int(d.n_tanker)} buques tanque el ${day(d.date)} (IMF PortWatch)` : NO_DATA,
+  }
+}
+
+function vesselPlace(v: VesselData): Place {
+  const speed = v.sog === null ? null : `${decimal(String(v.sog))} nudos`
+  const dest = v.destination ? `destino declarado ${v.destination}` : null
+  return {
+    name: v.name ?? `MMSI ${v.mmsi}`,
+    lon: v.lon,
+    lat: v.lat,
+    note: [`buque tanque · ${dateTimeUtc(v.available_at)}`, speed, dest]
+      .filter(Boolean)
+      .join(' · '),
   }
 }
 
@@ -146,6 +160,8 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
   const remote = useChokepoints()
   const data = remote.status === 'ok' ? remote.data : null
   const hotspots = data ? data.chokepoints.map(hotspot) : FALLBACK
+  const ships = useVessels()
+  const vessels = ships.status === 'ok' ? ships.data.vessels.map(vesselPlace) : []
   return (
     <section aria-labelledby="energy-routes-title" className="grid gap-3" data-energy-routes>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -179,9 +195,9 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
         </div>
       </div>
       <ExampleNotice>
-        Las rutas son de ejemplo, inventadas para mostrar el globo: no son viajes reales. Los buques
-        en vivo (AIS) todavía no están conectados. Las cifras de los pasos estrechos, en cambio, son
-        datos reales del motor.
+        Las rutas son de ejemplo, inventadas para mostrar el globo: no son viajes reales. Los puntos
+        verdes (buques tanque por AIS) y las cifras de los pasos estrechos, en cambio, son datos
+        reales del motor.
       </ExampleNotice>
       <Status remote={remote} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
@@ -190,6 +206,7 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
             hub={hub.hub}
             places={hub.places}
             hotspots={hotspots}
+            vessels={vessels}
             motion={motion}
             label={`Globo con rutas de ejemplo desde ${hub.hub.name}, que no son viajes reales, y los pasos estrechos de energía`}
           />
@@ -211,6 +228,12 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
                 ◇
               </span>{' '}
               paso estrecho
+            </span>
+            <span>
+              <span aria-hidden className="text-[var(--chart-up)]">
+                •
+              </span>{' '}
+              buque tanque (AIS)
             </span>
           </p>
         </div>
@@ -243,7 +266,12 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
         sin distinguir crudo, GNL ni GLP. GDELT no guarda coordenadas: un evento cuenta si pasó en
         un país ribereño del paso, aunque sea lejos del agua. Son contexto con incertidumbre, no una
         señal de compra o venta.
-        {data ? ` Fuentes: ${data.sources.transits}; ${data.sources.conflict}.` : null}
+        {ships.status === 'ok'
+          ? ` Buques: ${ships.data.vessels.length} buques tanque vistos en los últimos ${ships.data.window_minutes} minutos cerca de los pasos (la última posición de cada uno, al ${dateTimeUtc(ships.data.as_of)}). El AIS tiene huecos y no ve buques con el equipo apagado.`
+          : ' Buques: sin conexión con el gateway.'}
+        {data
+          ? ` Fuentes: ${data.sources.transits}; ${data.sources.conflict}${ships.status === 'ok' ? `; ${ships.data.source}` : ''}.`
+          : null}
       </p>
     </section>
   )
