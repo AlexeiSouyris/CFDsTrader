@@ -17,6 +17,8 @@
 //!   del CFD con IG y las del instrumento derivado con futuros o IBKR (`US100.FUT`, #282, #865).
 //! - `GET /api/v1/instruments` → `contracts/gateway_instruments.v1`: los instrumentos del
 //!   catálogo, los timeframes y los valores por defecto de la vista.
+//! - `GET /api/v1/pine` (#944) → `contracts/pine_export.v1`: la misma vista (mismos parámetros)
+//!   escrita como script de Pine para TradingView, con los valores adentro (ver [`pine`]).
 //!
 //! En 15m con las velas de IG, la vista trae además el bloque opcional `analysis` (#501): las
 //! herramientas de análisis tal como las arma `cfds_backtest::analysis` (el mismo bloque de
@@ -51,6 +53,7 @@ pub mod ops;
 pub mod ops_store;
 pub mod paper;
 pub mod paper_runner;
+pub mod pine;
 pub mod series_cache;
 pub mod status;
 pub mod ui;
@@ -103,6 +106,8 @@ pub struct GatewayConfig {
     pub d1: Window,
     /// `[view.auto]` (#628): la fuente automática.
     pub auto: AutoSource,
+    /// `[pine]` (#944): topes del script de Pine.
+    pub pine: pine::PineConfig,
 }
 
 /// La fuente automática de la vista (#628): IG y, si en la ventana hay menos de `min_candles`
@@ -216,6 +221,7 @@ struct RawConfig {
     /// `[ui]`: lo lee [`ui::UiConfig`] (#878).
     #[allow(dead_code)]
     ui: toml::Table,
+    pine: pine::RawPine,
 }
 
 #[derive(Deserialize)]
@@ -287,6 +293,7 @@ impl GatewayConfig {
             h1: w(raw.windows.h1),
             d1: w(raw.windows.d1),
             auto: AutoSource::from_raw(raw.view.auto)?,
+            pine: pine::PineConfig::from_raw(raw.pine)?,
         })
     }
 }
@@ -797,7 +804,7 @@ pub async fn respond<S: LiquiditySource>(
     query: Option<&str>,
     now: DateTime<Utc>,
 ) -> Reply {
-    let known = ["/api/v1/liquidity", "/api/v1/instruments"];
+    let known = ["/api/v1/liquidity", "/api/v1/instruments", "/api/v1/pine"];
     if !known.contains(&path) {
         return text(404, "ruta desconocida");
     }
@@ -859,6 +866,12 @@ pub async fn respond<S: LiquiditySource>(
         Ok(mut view) => {
             // `generated_at` es cuándo se armó la respuesta, aunque se lea el pasado.
             view.generated_at = utc(now);
+            if path == "/api/v1/pine" {
+                return json(
+                    &pine::pine_export(&view, &config.pine),
+                    &format!("el script de Pine de {id}"),
+                );
+            }
             json(&view, &format!("la vista de {id}"))
         }
         Err(e) => {

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/pine_export.v1.schema.json",
+  "title": "Pine export v1",
+  "description": "Respuesta de GET /api/v1/pine del gateway (#944): la vista de liquidez (los mismos parámetros que GET /api/v1/liquidity) escrita como un indicador de Pine v6 para TradingView, con los valores ya calculados por el motor adentro. Es una foto con su fecha de generación: Pine no lee datos de afuera. Solo informativo: no envía órdenes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "instrument_id",
+    "timeframe",
+    "source",
+    "generated_at",
+    "as_of",
+    "pine_version",
+    "filename",
+    "counts",
+    "truncated",
+    "script"
+  ],
+  "properties": {
+    "instrument_id": {
+      "type": "string",
+      "pattern": "^[A-Z0-9][A-Z0-9._-]{0,31}$"
+    },
+    "timeframe": {
+      "enum": ["15m", "1h", "1d"]
+    },
+    "source": {
+      "description": "Fuente de las velas de la vista que se escribió (la real, también con source=auto).",
+      "enum": ["ig", "futures", "ibkr"]
+    },
+    "generated_at": {
+      "description": "Cuándo se armó el script, en UTC. Va también en el encabezado del script.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "as_of": {
+      "description": "Cierre de la última vela de la vista, en UTC; null sin velas.",
+      "type": ["string", "null"],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "pine_version": {
+      "const": 6
+    },
+    "filename": {
+      "description": "Nombre sugerido para guardar el script.",
+      "type": "string",
+      "pattern": "^cfdstrader_[A-Z0-9._-]+_(15m|1h|1d)_[0-9TZ_]+\\.pine$"
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["liquidity_levels", "support_resistance", "pivots", "signals"],
+      "properties": {
+        "liquidity_levels": { "type": "integer", "minimum": 0 },
+        "support_resistance": { "type": "integer", "minimum": 0 },
+        "pivots": { "type": "integer", "minimum": 0 },
+        "signals": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "truncated": {
+      "description": "true si quedaron niveles o etiquetas afuera por los topes de [pine] de config/gateway.toml.",
+      "type": "boolean"
+    },
+    "script": {
+      "description": "El script de Pine, empieza con //@version=6.",
+      "type": "string",
+      "pattern": "^//@version=6\\n"
+    }
+  }
+}
