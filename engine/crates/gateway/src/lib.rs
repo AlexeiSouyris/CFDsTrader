@@ -58,6 +58,7 @@ pub mod series_cache;
 pub mod status;
 pub mod tradingview;
 pub mod ui;
+pub mod vessels;
 pub mod walk_forward;
 
 use std::future::Future;
@@ -205,6 +206,9 @@ struct RawConfig {
     /// `[chokepoints]`: lo lee [`chokepoints::ChokepointsConfig`] (#998).
     #[allow(dead_code)]
     chokepoints: toml::Table,
+    /// `[vessels]`: lo lee [`vessels::VesselsConfig`] (#1016).
+    #[allow(dead_code)]
+    vessels: toml::Table,
     /// `[ops]`: lo lee [`status::StatusConfig`] (#314).
     #[allow(dead_code)]
     ops: toml::Table,

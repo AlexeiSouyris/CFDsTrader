@@ -90,18 +90,28 @@ lon = 1.45
 lat = 51.0
 countries = ["UK", "FR"]
 
-# Fase 2 (ADR 0022 §1 y §3): buques tanque en vivo con AISStream.io. Solo corre con
-# AISSTREAM_API_KEY en el .env del Mac mini; sin clave no hace nada. **No guarda nada**: AISStream
-# no publica términos de uso, y hasta tener por escrito su permiso para guardar una muestra, el
-# comando solo cuenta en memoria y muestra un resumen.
+# Fase 2 (ADR 0022 §1 y §3, #1016): buques tanque en vivo con AISStream.io. Corre como servicio
+# launchd (com.cfdstrader.ais) con AISSTREAM_API_KEY del .env del Mac mini; sin clave no hace nada.
+# Guarda desde el permiso de AISStream registrado en el ADR 0022 («Permiso de AISStream»).
 [ais]
 url = "wss://stream.aisstream.io/v0/stream"
-# Medio lado, en grados, de la caja alrededor de cada paso (lat y lon).
-box_half_deg = 1.0
+# Radio, en km, alrededor del centro de cada paso. Un paso puede tener su propio `radius_km`.
+radius_km = 60.0
 # Una posición por buque cada tantos minutos, como mucho.
 sample_minutes = 15
 # Tipos AIS de buque tanque (80 a 89). No separan crudo, GNL ni GLP.
 ship_type_min = 80
 ship_type_max = 89
-# Tope de una corrida de prueba, en segundos.
+# Tope de una corrida de prueba (`ais --seconds`), en segundos.
 max_run_secs = 600
+# Servicio (`ais --serve`): cada cuántos segundos se guarda lo juntado.
+flush_secs = 30
+# Días que se guardan; lo más viejo se borra cada `purge_every_minutes`.
+retention_days = 90
+purge_every_minutes = 60
+# Tope de disco de la tabla vessel_positions (datos + índices), en MB. Pasado el tope, deja de
+# guardar (sigue conectado) y lo dice en el log, hasta que la retención libere lugar.
+max_table_mb = 2048
+# Reconexión ante un corte: espera creciente entre estos dos valores, en segundos.
+reconnect_min_secs = 5
+reconnect_max_secs = 300

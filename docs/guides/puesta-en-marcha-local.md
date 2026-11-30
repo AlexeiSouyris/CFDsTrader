@@ -149,6 +149,15 @@ PYTHONPATH=RUTA/intelligence/src
 
 Antes, `mkdir -p "RUTA/logs"`. La carpeta `logs/` no se commitea.
 
+**Servicio de buques tanque (AISStream, ADR 0022 fase 2, #1016).** No va en `cron`: corre siempre como LaunchAgent y se reconecta solo. Con `AISSTREAM_API_KEY` en el `.env`:
+
+```bash
+infra/scripts/install_ais_service.sh            # instala y arranca com.cfdstrader.ais
+infra/scripts/install_ais_service.sh --remove   # lo saca
+```
+
+Log en `logs/ais.log`. Radio, muestreo, retención y tope de disco en `[ais]` de `config/chokepoints.toml`.
+
 **Velas en vivo (`ig_live --once`, #124).** Cómo funciona cada corrida del `cron`:
 
 - **Qué pide:** retoma desde la última vela guardada en la base y pide solo las velas de 15m y 1h que cerraron desde entonces, en horario de sesión. Si la última vela guardada es de hace más de `live.startup_lookback_hours` (24 h), no va más atrás: los huecos viejos se completan con `ig_backfill`.

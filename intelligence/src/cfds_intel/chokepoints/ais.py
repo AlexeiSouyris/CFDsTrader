@@ -1,4 +1,4 @@
-"""Buques tanque en vivo con AISStream.io, fase 2 del ADR 0022 (#1000). **No guarda nada.**
+"""Buques tanque en vivo con AISStream.io, fase 2 del ADR 0022 (#1000, #1016).
 
 Formato según https://aisstream.io/documentation (leída el 30-11-2026): WebSocket
 `wss://stream.aisstream.io/v0/stream` con `permessage-deflate`; dentro de 3 segundos se manda una
@@ -8,12 +8,13 @@ cuerpo en `Message[MessageType]`. El tipo de buque solo viene en `ShipStaticData
 una posición se usa recién cuando ya se vio el `ShipStaticData` de ese MMSI con tipo 80 a 89.
 
 La documentación no da una hora completa del mensaje: la hora es la de recepción (`available_at`).
-La clave nunca se imprime (`[REDACTED]`). AISStream no publica términos de uso: hasta tener por
-escrito su permiso para guardar una muestra, este módulo solo cuenta en memoria.
+La clave nunca se imprime (`[REDACTED]`). Guarda (con `serve`) desde el permiso de AISStream
+registrado en el ADR 0022; la prueba corta (`run`) solo cuenta en memoria.
 """
 
 import asyncio
 import json
+import math
 from collections.abc import Callable, Mapping
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
@@ -33,24 +34,44 @@ def redact(text: str, key: str | None) -> str:
     return text.replace(key, "[REDACTED]") if key else text
 
 
+KM_PER_DEG = 111.32
+EARTH_KM = 6371.0
+
+
+def _box(c: Chokepoint, radius_km: float) -> list[list[float]]:
+    """La caja [lat, lon] que contiene el círculo del paso (AISStream solo acepta cajas)."""
+    dlat = radius_km / KM_PER_DEG
+    dlon = radius_km / (KM_PER_DEG * max(math.cos(math.radians(c.lat)), 0.01))
+    return [
+        [round(max(c.lat - dlat, -90), 4), round(max(c.lon - dlon, -180), 4)],
+        [round(min(c.lat + dlat, 90), 4), round(min(c.lon + dlon, 180), 4)],
+    ]
+
+
+def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Distancia de gran círculo (haversine)."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * EARTH_KM * math.asin(min(1.0, math.sqrt(a)))
+
+
 def subscription(cfg: ChokepointsConfig, key: str) -> str:
     """El mensaje de suscripción: una caja por paso, solo posiciones y datos estáticos."""
-    h = cfg.ais.box_half_deg
-    boxes = [
-        [[round(c.lat - h, 4), round(c.lon - h, 4)], [round(c.lat + h, 4), round(c.lon + h, 4)]]
-        for c in cfg.chokepoints
-    ]
+    boxes = [_box(c, cfg.ais.radius_of(c)) for c in cfg.chokepoints]
     return json.dumps(
         {"APIKey": key, "BoundingBoxes": boxes, "FilterMessageTypes": list(MESSAGE_TYPES)}
     )
 
 
 def zone_of(cfg: ChokepointsConfig, lat: float, lon: float) -> Chokepoint | None:
-    h = cfg.ais.box_half_deg
+    """El paso más cercano cuyo radio contiene la posición, o None."""
+    best: tuple[float, Chokepoint] | None = None
     for c in cfg.chokepoints:
-        if abs(lat - c.lat) <= h and abs(lon - c.lon) <= h:
-            return c
-    return None
+        d = distance_km(lat, lon, c.lat, c.lon)
+        if d <= cfg.ais.radius_of(c) and (best is None or d < best[0]):
+            best = (d, c)
+    return best[1] if best else None
 
 
 @dataclass(frozen=True)
@@ -108,7 +129,8 @@ class Tracker:
     cfg: ChokepointsConfig
     statics: dict[str, Static] = field(default_factory=dict)
     last_kept: dict[str, datetime] = field(default_factory=dict)
-    kept: list[VesselPosition] = field(default_factory=list)
+    pending: list[VesselPosition] = field(default_factory=list)
+    vessels: dict[str, set[str]] = field(default_factory=dict)
     seen: int = 0
 
     def feed(self, raw: bytes | str, received_at: datetime) -> VesselPosition | None:
@@ -183,15 +205,18 @@ class Tracker:
             available_at=at,
         )
         self.last_kept[mmsi] = at
-        self.kept.append(pos)
+        self.pending.append(pos)
+        self.vessels.setdefault(zone.id, set()).add(mmsi)
         return pos
+
+    def drain(self) -> list[VesselPosition]:
+        """Lo juntado desde la última vez, para guardarlo."""
+        out, self.pending = self.pending, []
+        return out
 
     def summary(self) -> dict[str, int]:
         """Buques tanque distintos por paso (solo para mostrar al final de la prueba)."""
-        out: dict[str, set[str]] = {c.id: set() for c in self.cfg.chokepoints}
-        for p in self.kept:
-            out[p.chokepoint_id].add(p.mmsi)
-        return {k: len(v) for k, v in out.items()}
+        return {c.id: len(self.vessels.get(c.id, ())) for c in self.cfg.chokepoints}
 
 
 async def run(

@@ -5,6 +5,8 @@ CFDS_DATA_MACHINE=1 DATABASE_URL=... uv run python -m cfds_intel.chokepoints por
 CFDS_DATA_MACHINE=1 DATABASE_URL=... uv run python -m cfds_intel.chokepoints portwatch --backfill
 CFDS_DATA_MACHINE=1 DATABASE_URL=... uv run python -m cfds_intel.chokepoints conflict
 CFDS_DATA_MACHINE=1 AISSTREAM_API_KEY=... uv run python -m cfds_intel.chokepoints ais [--seconds N]
+CFDS_DATA_MACHINE=1 AISSTREAM_API_KEY=... DATABASE_URL=... uv run python -m cfds_intel.chokepoints \
+    ais --serve
 ```
 - `portwatch`: vuelve a leer los últimos `days_back` días (desde el 1 de enero de ese año) y
   guarda los días nuevos y las revisiones. Para el cron, una vez por día: PortWatch publica los
@@ -14,9 +16,10 @@ CFDS_DATA_MACHINE=1 AISSTREAM_API_KEY=... uv run python -m cfds_intel.chokepoint
   `window_days` en los países ribereños de cada paso y guarda una fila por paso. Para el cron,
   después de cada ciclo de GDELT.
 - `ais` (fase 2, ADR 0022): escucha AISStream N segundos (60 por omisión, tope `max_run_secs`) en
-  cajas alrededor de cada paso y muestra cuántos buques tanque distintos vio por paso. **No guarda
-  nada** ni toca la base: falta el permiso escrito de AISStream para guardar una muestra. Sin
-  `AISSTREAM_API_KEY` no se conecta: dice que está apagado y sale con 0.
+  el radio de cada paso y muestra cuántos buques tanque distintos vio por paso, sin guardar nada.
+  Sin `AISSTREAM_API_KEY` no se conecta: dice que está apagado y sale con 0.
+- `ais --serve` (#1016): corre siempre (launchd `com.cfdstrader.ais`), se reconecta solo y guarda
+  en `vessel_positions` con retención y tope de disco de `config/chokepoints.toml`.
 
 Sin pedir nada con clave. Solo guarda en la máquina de datos (`CFDS_DATA_MACHINE=1`). Si
 PortWatch falla o responde algo raro, no guarda nada y sale con 1. Fuentes: International
@@ -38,13 +41,15 @@ from cfds_intel.chokepoints.ais import Connect as AisConnect
 from cfds_intel.chokepoints.config import ChokepointsConfig, load_config
 from cfds_intel.chokepoints.conflict import count_conflict, insert_counts
 from cfds_intel.chokepoints.portwatch import Opener, PortWatchError, fetch_days
+from cfds_intel.chokepoints.service import DbSink, serve
 from cfds_intel.chokepoints.store import insert_days, latest_figures, plan_rows
 from cfds_intel.net import https_get
 
 ROOT = Path(__file__).resolve().parents[4]
 CONFIG = ROOT / "config" / "chokepoints.toml"
 USAGE = (
-    "uso: python -m cfds_intel.chokepoints {portwatch [--backfill] | conflict | ais [--seconds N]}"
+    "uso: python -m cfds_intel.chokepoints "
+    "{portwatch [--backfill] | conflict | ais [--seconds N | --serve]}"
 )
 
 Connect = Callable[[], psycopg.Connection]
@@ -146,10 +151,31 @@ def main(
         return 1
 
 
-def _main_ais(args: list[str], env: dict[str, str], ws_connect: AisConnect) -> int:
+def _main_ais(
+    args: list[str],
+    env: dict[str, str],
+    ws_connect: AisConnect,
+    db_connect: Connect = lambda: psycopg.connect(os.environ["DATABASE_URL"], autocommit=True),
+) -> int:
     key = env.get("AISSTREAM_API_KEY", "").strip() or None
     try:
         cfg = load_config(CONFIG.read_text())
+        if args == ["ais", "--serve"]:
+            if key is None:
+                print("ais: apagado, falta AISSTREAM_API_KEY en el .env (ADR 0022, fase 2)")
+                return 0
+            sink = DbSink(cfg, db_connect, lambda m: print(m, flush=True))
+            asyncio.run(
+                serve(
+                    cfg,
+                    key,
+                    ws_connect,
+                    sink,
+                    lambda: datetime.now(UTC),
+                    log=lambda m: print(m, flush=True),
+                )
+            )
+            return 0
         seconds = _seconds(args, cfg.ais.max_run_secs)
         if seconds is None:
             print(USAGE, file=sys.stderr)
