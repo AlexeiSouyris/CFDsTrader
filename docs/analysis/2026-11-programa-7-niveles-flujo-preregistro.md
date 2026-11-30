@@ -4,6 +4,8 @@
 >
 > **Mientras sea borrador no se corre nada** con estas reglas: ni backtests ni ningún P/L. El 30-11-2026 el dueño autorizó solo el filtro de borde bruto y el conteo previo (§13). No hay `.sha256`, no hay fila en el libro del presupuesto global y no hay secciones activas en `config/`. Las secciones propuestas de `config/research.toml` están **comentadas** (nadie las lee). Las elecciones están en la tabla de §12 (en **PENDIENTE** las que el dueño todavía no decidió), con el valor recomendado y por qué. Congelar cada hipótesis pide la aprobación explícita del dueño, citada con sus palabras y la fecha (modo de un solo constructor, `CLAUDE.md`).
 >
+> **Filtro y conteo (30-11-2026, [`2026-11-programa-7-filtro-y-conteo.md`](2026-11-programa-7-filtro-y-conteo.md)):** H7.1 y H7.2 **no pasan el filtro de borde bruto** (borde bruto 1,18 y 1,19 veces el costo; pide 2) y H7.3 **no tiene muestra** (0 operaciones). Ninguna se congela ni paga; cerrar el programa lo decide el dueño.
+>
 > Para escribir esto **no se consultó la base de datos**: los tamaños de muestra de §8 son estimaciones gruesas con los rangos de datos ya documentados (`config/databento.toml`, `config/data_split.toml`, programa 5 §7), no conteos.
 >
 > Método y formato: los pre-registros del programa 5 (`2026-11-programa-5-fvg-preregistro.md`) y del programa 6 (`2026-11-programa-6-tendencia-preregistro.md`), y la regla del presupuesto global (`2026-11-regla-presupuesto-global.md`). Origen de las ideas: #967 (videos del dueño, lecciones 11.5 a 11.7) y #916 (detector de absorción, lección 11.4).
