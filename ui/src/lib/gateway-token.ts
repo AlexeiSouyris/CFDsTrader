@@ -5,14 +5,20 @@
  * variable `CFDS_GATEWAY_TOKEN` al arrancar Vite y no entra en el bundle ni en el repo.
  *
  * Solo se agrega a las escrituras (`POST /api/v1/paper/*`, desde #769 `POST /api/v1/academy/*` y
- * desde #778 `POST /api/v1/lab/*` y `DELETE /api/v1/lab/jobs/{id}`) que vienen de la misma UI
+ * desde #778 `POST /api/v1/lab/*` y `DELETE /api/v1/lab/jobs/{id}`; desde #965
+ * `POST /api/v1/backtest/replay`) que vienen de la misma UI
  * (cabecera `Origin` igual al host del servidor de Vite). Otra web abierta en el navegador no recibe
  * el token.
  */
 export const TOKEN_HEADER = 'x-cfds-token'
 
 /** Prefijos de las rutas del gateway que escriben con `POST` y el token (`paper::write_guard`). */
-const POST_WRITE_PREFIXES = ['/api/v1/paper/', '/api/v1/academy/', '/api/v1/lab/']
+const POST_WRITE_PREFIXES = [
+  '/api/v1/paper/',
+  '/api/v1/academy/',
+  '/api/v1/lab/',
+  '/api/v1/backtest/',
+]
 
 /** `true` si es una escritura que lleva el token: los POST de paper, de la Academia y del
  * laboratorio, y cancelar un trabajo del laboratorio (`DELETE /api/v1/lab/jobs/{id}`, #778). */

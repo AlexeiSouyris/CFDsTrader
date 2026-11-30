@@ -18,6 +18,7 @@ import { VarianceSimulator } from '@/components/ui/lab-variance'
 import { Segmented } from '@/components/ui/segmented'
 import { ToolLock } from '@/components/ui/tool-lock'
 import { useToolLock } from '@/lib/academy-locks'
+import { sendSpecToReplay } from '@/lib/backtest-replay-api'
 import type {
   BlockSchema,
   LabJobEvent,
@@ -696,6 +697,15 @@ function Builder({ cat }: { cat: StrategyCatalog }) {
               Válida para el motor · spec <code>{validation.spec_sha256?.slice(0, 12)}</code> ·
               familia <code>{validation.family_sha256?.slice(0, 12)}</code>
             </p>
+          )}
+          {validation?.valid && built.spec && (
+            <a
+              href="#backtest"
+              className="w-max font-semibold underline-offset-4 hover:underline"
+              onClick={() => built.spec && sendSpecToReplay(built.spec)}
+            >
+              Verla vela a vela en Backtest →
+            </a>
           )}
           {validation && !validation.valid && (
             <p className="text-down">

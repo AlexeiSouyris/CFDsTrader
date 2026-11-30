@@ -117,6 +117,17 @@ Apartado propio en la barra lateral, entre **Inicio** y **Terminal** (#872). Las
   - la tabla de **sensibilidad** de los parámetros. Si un parámetro "cambia de signo", aparece resaltado: el resultado depende mucho de ese valor;
   - el tramo [fuera de muestra](../GLOSARIO.md#datos-fuera-de-muestra), aparte y sin retocar.
   - Si no hay reporte, lo dice. Hoy DE40 todavía no tiene datos suficientes para generarlo.
+- **Backtest visual: vela por vela** (#965), arriba de las corridas. Mirás cómo opera una estrategia sobre la historia guardada, como si fuera en vivo:
+  1. Elegí la **estrategia**: la confluencia del motor, o la que mandaste desde el Laboratorio con "Verla vela a vela en Backtest" (después de validarla).
+  2. Elegí el **instrumento** y el tramo (**Desde** y **Hasta**). Solo se puede el período de investigación: las fechas llegan como mucho hasta el inicio del [fuera de muestra](../GLOSARIO.md#datos-fuera-de-muestra), y un tramo puede durar hasta 92 días. Si te pasás, el motor lo rechaza y dice por qué.
+  3. "Correr el backtest". El motor lo corre con sus reglas de siempre (riesgo, stop obligatorio y costos) y manda el resultado.
+  4. El gráfico arranca en la primera vela y nunca muestra una vela posterior. Con **Reproducir** avanza solo (elegís la velocidad); con **Vela ▶** o las flechas del teclado, de a una; con **Operación siguiente ⏭** salta a la próxima señal.
+  - Las líneas de los indicadores se van dibujando: la SMA de la estrategia o las medias de la spec, y de fondo la tendencia de 1 h.
+  - ▲ es una entrada larga y ▼ una corta. Mientras la operación está abierta se ven la entrada, el **stop** (sube cuando el motor lo mueve) y el **objetivo**. Cada salida dice por qué salió.
+  - Abajo, el capital realizado con costos y la lista de operaciones que ya pasaron, con su costo ([spread](../GLOSARIO.md#spread), [slippage](../GLOSARIO.md#slippage-deslizamiento), comisión y [financiación](../GLOSARIO.md#swap--financiación-overnight)) y su resultado en R.
+  - Si tenés activado "reducir movimiento" en el sistema, no hay reproducción automática: se avanza paso a paso.
+  - Hoy usa las velas de futuros guardadas (CME y Eurex). Las de IG y las de IBKR todavía son todas del fuera de muestra, así que no se pueden reproducir.
+  - **Mirar no es medir:** esta reproducción no se guarda ni cuenta como prueba. Para medir una idea, el Laboratorio.
 
 ### Performance
 

@@ -38,11 +38,17 @@ const REQUESTS: Record<string, unknown[]> = {
   ],
 }
 
+/** El `$id` del contrato de una ruta; con `#/$defs/…`, esa parte del contrato (#965). */
+function schemaId(name: string): string {
+  const [file, fragment] = name.split('#')
+  const schema = JSON.parse(readFileSync(CONTRACTS + file, 'utf8')) as { $id: string }
+  return fragment ? `${schema.$id}#${fragment}` : schema.$id
+}
+
 for (const route of ROUTES.filter((r) => r.method === 'POST')) {
   for (const [i, request] of (REQUESTS[route.path] ?? [undefined]).entries()) {
     test(`POST ${route.path} #${i + 1} cumple ${route.schema}`, () => {
-      const schema = JSON.parse(readFileSync(CONTRACTS + route.schema, 'utf8')) as { $id: string }
-      const validate = ajv.getSchema(schema.$id)!
+      const validate = ajv.getSchema(schemaId(route.schema))!
       const ok = validate(route.body(new URLSearchParams(), request))
       expect(ok, JSON.stringify(validate.errors, null, 1)).toBe(true)
     })
@@ -52,8 +58,7 @@ for (const route of ROUTES.filter((r) => r.method === 'POST')) {
 for (const route of ROUTES.filter((r) => r.method !== 'POST')) {
   for (const query of QUERIES[route.path] ?? ['']) {
     test(`${route.path}${query ? `?${query}` : ''} cumple ${route.schema}`, () => {
-      const schema = JSON.parse(readFileSync(CONTRACTS + route.schema, 'utf8')) as { $id: string }
-      const validate = ajv.getSchema(schema.$id)
+      const validate = ajv.getSchema(schemaId(route.schema))
       expect(validate, `no se cargó ${route.schema}`).toBeTruthy()
       const body = route.body(new URLSearchParams(query))
       const items = route.array ? (body as unknown[]) : body === null ? [] : [body]

@@ -24,6 +24,15 @@ export type ChartLine = { price: string; label: string; tone: 'mark' | 'order' }
 export type ChartPoint = { index: number; price: string; label: string }
 /** El fondo de la columna de una vela, con un tono (por ejemplo, la tendencia que mandó el motor). */
 export type ChartBand = { index: number; tone: 'up' | 'down' | 'neutral' }
+/** Una línea de indicador que mandó el motor: un valor por vela (alineado con `bars`), `null` sin valor. */
+export type ChartSeries = { id: string; label: string; values: (string | null)[] }
+
+const SERIES_COLORS = [
+  'var(--chart-line)',
+  'var(--chart-signal)',
+  'var(--info)',
+  'var(--muted-foreground)',
+]
 
 const BAND_FILL: Record<ChartBand['tone'], string> = {
   up: 'var(--chart-up)',
@@ -38,6 +47,9 @@ export function ReplayChart({
   lines = [],
   points = [],
   bands = [],
+  series = [],
+  label = barLabel,
+  dayLabel = (b: ReplayBar) => `d${b.day}`,
   onPick,
 }: {
   bars: ReplayBar[]
@@ -48,6 +60,12 @@ export function ReplayChart({
   points?: ChartPoint[]
   /** fondos de columna detrás de las velas */
   bands?: ChartBand[]
+  /** líneas de indicadores (#965), alineadas con `bars` */
+  series?: ChartSeries[]
+  /** rótulo de una vela (por defecto «dN HH:MM», sin la fecha real) */
+  label?: (bar: ReplayBar) => string
+  /** rótulo del día en el eje (por defecto «dN») */
+  dayLabel?: (bar: ReplayBar) => string
   /** tocar el gráfico: el precio bajo el puntero y la vela de esa columna */
   onPick?: (p: { price: string; bar: ReplayBar }) => void
 }) {
@@ -56,8 +74,14 @@ export function ReplayChart({
   const last = bars.at(-1)
   const plotW = width - AXIS_W
   const plotH = height - AXIS_H
-  const lows = shown.map((b) => Number(b.low))
-  const highs = shown.map((b) => Number(b.high))
+  const from = bars.length - shown.length
+  const visible = series.map((sr) => sr.values.slice(from, bars.length))
+  const seriesValues = visible
+    .flat()
+    .filter((v): v is string => v !== null)
+    .map(Number)
+  const lows = [...shown.map((b) => Number(b.low)), ...seriesValues]
+  const highs = [...shown.map((b) => Number(b.high)), ...seriesValues]
   const lo0 = Math.min(...lows)
   const hi0 = Math.max(...highs)
   const pad = (hi0 - lo0) * 0.06 || 1
@@ -82,7 +106,7 @@ export function ReplayChart({
     <figure className="grid min-w-0 content-start gap-1.5 self-start">
       <figcaption aria-live="polite" className="font-mono text-[12px]">
         {last
-          ? `${barLabel(last)} UTC · A ${decimal(last.open, digits)} · M ${decimal(last.high, digits)} · m ${decimal(last.low, digits)} · C ${decimal(last.close, digits)}`
+          ? `${label(last)} UTC · A ${decimal(last.open, digits)} · M ${decimal(last.high, digits)} · m ${decimal(last.low, digits)} · C ${decimal(last.close, digits)}`
           : 'Sin velas todavía'}
       </figcaption>
       <div ref={boxRef} className="min-w-0 overflow-hidden border border-border bg-card">
@@ -90,7 +114,7 @@ export function ReplayChart({
           width={width}
           height={height}
           role="img"
-          aria-label={`Velas del replay: ${shown.length} a la vista de ${bars.length} recibidas del motor${last ? `, la última del ${barLabel(last)} UTC` : ''}.`}
+          aria-label={`Velas del replay: ${shown.length} a la vista de ${bars.length} recibidas del motor${last ? `, la última del ${label(last)} UTC` : ''}.`}
           className={onPick ? 'block cursor-crosshair' : 'block'}
           onClick={pick}
         >
@@ -152,11 +176,35 @@ export function ReplayChart({
                     textAnchor={i === 0 ? 'start' : 'middle'}
                     className="fill-muted-foreground font-mono text-[10px]"
                   >
-                    {i === 0 || shown[i - every].day !== b.day ? `d${b.day} ${b.time}` : b.time}
+                    {i === 0 || shown[i - every].day !== b.day
+                      ? `${dayLabel(b)} ${b.time}`
+                      : b.time}
                   </text>
                 )}
               </g>
             )
+          })}
+          {visible.map((vals, k) => {
+            const path = vals
+              .map((v, i) => (v === null ? null : `${x(i).toFixed(1)},${y(Number(v)).toFixed(1)}`))
+              .reduce<string[]>((segs, p, i) => {
+                if (p === null) return segs
+                segs.push(`${i === 0 || vals[i - 1] === null ? 'M' : 'L'}${p}`)
+                return segs
+              }, [])
+              .join('')
+            return path ? (
+              <path
+                key={series[k].id}
+                data-series={series[k].id}
+                d={path}
+                fill="none"
+                stroke={SERIES_COLORS[k % SERIES_COLORS.length]}
+                strokeWidth={1.4}
+              >
+                <title>{series[k].label}</title>
+              </path>
+            ) : null
           })}
           {lines.map((l, k) => (
             <g key={`l${k}`} className={l.tone === 'mark' ? 'text-info' : 'text-foreground'}>
