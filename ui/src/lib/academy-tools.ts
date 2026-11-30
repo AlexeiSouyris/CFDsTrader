@@ -10,6 +10,7 @@
  * | `GET /api/v1/academy/tools/edge_filter?sigma=&cost=[&ic=]` | `academy_tool_edge_filter.v1` | 10.2 |
  * | `GET /api/v1/academy/tools/atr?instrument=&period=` | `academy_tool_atr.v1` | 6.1 |
  * | `GET /api/v1/academy/tools/trend_r016` | `academy_tool_trend.v1` | 10.5 |
+ * | `GET /api/v1/academy/tools/fvg_placebo` | `academy_tool_fvg_placebo.v1` | 5.4 |
  *
  * La UI no hace cuentas (CLAUDE.md §1): manda los números como texto decimal y muestra lo que
  * vuelve. Decimales siempre como texto.
@@ -200,3 +201,24 @@ export type TrendReport = {
 
 export const fetchTrendR016 = (signal?: AbortSignal) =>
   request<TrendReport>(`${BASE}/trend_r016`, { signal })
+
+/** `academy_tool_fvg_placebo.v1#/properties/series/items` (en ATR). */
+export type FvgSeries = {
+  timeframe: string
+  votes: boolean
+  mean: string
+  band_low: string
+  band_high: string
+  months: { month: string; d: string }[]
+  years: { year: number; mean: string; months: number }[]
+}
+
+/** `academy_tool_fvg_placebo.v1`. */
+export type FvgReport = {
+  result_ids: [string, string]
+  source: string
+  series: FvgSeries[]
+}
+
+export const fetchFvgPlacebo = (signal?: AbortSignal) =>
+  request<FvgReport>(`${BASE}/fvg_placebo`, { signal })

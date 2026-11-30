@@ -22,6 +22,7 @@ Todas con una conexión de solo lectura (`default_transaction_read_only=on`), ve
 | 2 | 25-11-2026 14:24:30 | `programa_5 h51` | `3f03e3c` | H5.1 corregida: la que vale |
 | 3 | 25-11-2026 14:25:01 | `programa_5 h52 --escenario-financiacion EUR=../docs/analysis/2026-11-eur-eonia-estr.csv` | `3f03e3c` | H5.2, escenario EUR |
 | 4 | 25-11-2026 14:25:19 | `programa_5 h52 --escenario-financiacion USD=../docs/analysis/2026-11-usd-effr-sofr.csv` | `3f03e3c` | H5.2, escenario USD |
+| 5 | 30-11-2026 11:42:49 | `programa_5 h51 --serie-mensual ../docs/analysis/2026-11-programa-5-h51-serie-mensual.csv` | el de «programa_5 h51 --serie-mensual» (#925) | **reproducción** de la corrida 2 para exportar la serie mensual `D̄_m` (lección 5.4): mismas cifras que R035 y R036 (15 m: −0,02332 ATR, t −1,795, p 0,96270, mitades −0,01134 / −0,04295, 45.251 / 41.000 eventos; 1 h: −0,06287, t −2,165). No es una prueba nueva: no agrega fila al registro |
 
 Antes de calcular reacciones, cada corrida imprimió las cantidades (§10 del pre-registro). Los eventos reales coinciden exactamente con el conteo previo (§7 y §13.2 del pre-registro).
 

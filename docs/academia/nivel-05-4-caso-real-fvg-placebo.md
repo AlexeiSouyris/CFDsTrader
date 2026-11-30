@@ -59,8 +59,12 @@ antes de creerla.
 
 ## Interactivo
 
-**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: el gráfico de la diferencia **real − placebo** mes por mes, con su promedio y su banda: se ve que
-cambia de signo de un año a otro, sin una tendencia.
+Arriba de este texto, en **Interactivo**, está la diferencia **real − placebo** mes por mes (en
+ATR), con su promedio, una banda de ± 2 errores estándar y el promedio de cada año, en 15 m (la
+prueba que vota, R035) y en 1 h (descriptiva, R036). Se ve que cambia de signo de un año a otro,
+sin una tendencia, y que el promedio queda apenas por debajo de cero. Es la serie que exportó la
+corrida del programa 5 (`docs/analysis/2026-11-programa-5-h51-serie-mensual.csv`), con las mismas
+cifras que el informe.
 
 ## Ejercicio
 

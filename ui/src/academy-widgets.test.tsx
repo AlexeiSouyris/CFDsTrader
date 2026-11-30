@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AtrPeriod } from '@/components/academy-widgets/atr-period'
 import { DailyVolTable } from '@/components/academy-widgets/daily-vol'
+import { FvgPlacebo } from '@/components/academy-widgets/fvg-placebo'
 import { LosingStreak } from '@/components/academy-widgets/losing-streak'
 import { PreRegistration } from '@/components/academy-widgets/pre-registration'
 import { RConverter } from '@/components/academy-widgets/r-converter'
@@ -19,6 +20,7 @@ import type {
   AtrSeries,
   DailyVol,
   EdgeFilter,
+  FvgReport,
   RMeasures,
   Streak,
   TrendReport,
@@ -78,9 +80,9 @@ async function settle() {
 }
 
 describe('registro', () => {
-  it('5.2, 6.1, 6.3, 7.1, 7.4, 10.2 y 10.5 tienen widget', () => {
+  it('las ocho lecciones de la tanda tienen widget', () => {
     expect(Object.keys(LESSON_WIDGETS)).toEqual(
-      expect.arrayContaining(['5.2', '6.1', '6.3', '7.1', '7.4', '10.2', '10.5']),
+      expect.arrayContaining(['5.2', '5.4', '6.1', '6.3', '7.1', '7.4', '10.2', '10.5']),
     )
   })
 })
@@ -399,5 +401,47 @@ describe('replay de sweeps y estructura (5.2)', () => {
     expect(screen.getByText(/Último evento confirmado: CHoCH bajista en la vela 46/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Empezar de nuevo' }))
     expect(container.querySelectorAll('[data-event]')).toHaveLength(0)
+  })
+})
+
+const FVG: FvgReport = {
+  result_ids: ['R035', 'R036'],
+  source: 'docs/analysis/2026-11-programa-5-h51-serie-mensual.csv',
+  series: [
+    {
+      timeframe: '15m',
+      votes: true,
+      mean: '-0.0233',
+      band_low: '-0.049',
+      band_high: '0.0027',
+      months: [
+        { month: '2013-02', d: '0.07' },
+        { month: '2013-03', d: '-0.003' },
+      ],
+      years: [{ year: 2013, mean: '0.0335', months: 2 }],
+    },
+    {
+      timeframe: '1h',
+      votes: false,
+      mean: '-0.0629',
+      band_low: '-0.12',
+      band_high: '-0.005',
+      months: [{ month: '2013-02', d: '-0.1' }],
+      years: [{ year: 2013, mean: '-0.1', months: 1 }],
+    },
+  ],
+}
+
+describe('FVG frente al placebo (5.4)', () => {
+  it('muestra la serie del motor y cambia de timeframe', async () => {
+    fetchMock.mockImplementation(() => ok(FVG))
+    const { container } = render(<FvgPlacebo />)
+    await settle()
+    expect(String(fetchMock.mock.calls[0]![0])).toBe('/api/v1/academy/tools/fvg_placebo')
+    expect(screen.getByText('−0,0233 ATR')).toBeTruthy()
+    expect(screen.getByText('2013: +0,033')).toBeTruthy()
+    expect(container.querySelector('[data-band]')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '1h (descriptivo)' }))
+    expect(screen.getByText('−0,0629 ATR')).toBeTruthy()
   })
 })
