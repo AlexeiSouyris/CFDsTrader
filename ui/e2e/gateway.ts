@@ -404,46 +404,6 @@ export const ROUTES: MockRoute[] = [
       ],
     }),
   },
-  // Pasos estrechos (ADR 0022, #999): cifras inventadas con la forma del contrato (no son datos
-  // reales). Ormuz con días y conteo; Bab el-Mandeb sin datos.
-  {
-    path: '/api/v1/chokepoints',
-    schema: 'gateway_chokepoints.v1.schema.json',
-    body: () => ({
-      as_of: '2026-11-30T18:00:00Z',
-      sources: {
-        transits:
-          'International Monetary Fund, PortWatch, Daily Chokepoint Transit Calls and Trade Volume Estimates',
-        conflict: 'The GDELT Project',
-      },
-      chokepoints: [
-        {
-          chokepoint_id: 'chokepoint6',
-          name: 'Estrecho de Ormuz',
-          lon: 56.4,
-          lat: 26.6,
-          days: [
-            {
-              date: '2026-11-20',
-              n_tanker: 41,
-              n_total: 102,
-              capacity_tanker: 3210000,
-              available_at: '2026-11-25T15:00:00Z',
-            },
-          ],
-          conflict: { computed_at: '2026-11-30T17:56:00Z', window_days: 7, n_events: 12 },
-        },
-        {
-          chokepoint_id: 'chokepoint4',
-          name: 'Bab el-Mandeb',
-          lon: 43.4,
-          lat: 12.6,
-          days: [],
-          conflict: null,
-        },
-      ],
-    }),
-  },
   { path: '/api/v1/journal', schema: 'gateway_journal.v1.schema.json', body: () => journal },
   // las notas del Diario (#923): una nota de ejemplo, no de una persona real
   {
