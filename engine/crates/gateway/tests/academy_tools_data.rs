@@ -17,6 +17,7 @@ use serde_json::Value;
 const RESEARCH: &str = include_str!("../../../../config/research.toml");
 const INDICATORS: &str = include_str!("../../../../config/indicators.toml");
 const REGISTRO: &str = include_str!("../../../../docs/analysis/registro-de-resultados.md");
+const RONDA2: &str = include_str!("../../../../docs/analysis/2026-11-ronda2-retornos-eur.csv");
 
 fn contracts() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../contracts")
@@ -97,7 +98,7 @@ impl DailyStore for Fake {
 }
 
 fn deps() -> AcademyDataDeps {
-    AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO).unwrap()
+    AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO, RONDA2).unwrap()
 }
 
 fn today() -> NaiveDate {
@@ -159,7 +160,7 @@ fn ledger_is_read_from_the_registro() {
     assert_eq!(deps().ledger.unwrap().1, dec!(0.0475));
     // un libro ilegible no frena el arranque: solo la ruta falla
     assert!(
-        AcademyDataDeps::from_config(RESEARCH, INDICATORS, "x")
+        AcademyDataDeps::from_config(RESEARCH, INDICATORS, "x", RONDA2)
             .unwrap()
             .ledger
             .is_err()
@@ -303,4 +304,26 @@ async fn atr_uses_only_closed_candles_and_the_chosen_period() {
         let r = get(&fake(0), "/api/v1/academy/tools/atr", Some(q)).await;
         assert_eq!(r.status, 400, "{q}");
     }
+}
+
+#[tokio::test]
+async fn trend_r016_matches_contract() {
+    let r = get(&fake(0), "/api/v1/academy/tools/trend_r016", None).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    let v = validate("academy_tool_trend.v1.schema.json", &r.body);
+    assert_eq!(v["result_id"], "R016");
+    assert_eq!(v["series"][0]["id"], "cartera");
+    assert_eq!(v["series"][0]["months"].as_array().unwrap().len(), 153);
+    // un CSV ilegible no frena el arranque: solo la ruta falla
+    let d = AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO, "x").unwrap();
+    let r = respond_academy_data(
+        &fake(0),
+        &d,
+        "GET",
+        "/api/v1/academy/tools/trend_r016",
+        None,
+        now(),
+    )
+    .await;
+    assert_eq!(r.status, 500);
 }

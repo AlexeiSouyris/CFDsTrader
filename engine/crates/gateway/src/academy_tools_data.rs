@@ -6,6 +6,7 @@
 //! | `GET /api/v1/academy/tools/alpha_budget` | `academy_tool_alpha_budget.v1` | 10.2 |
 //! | `GET /api/v1/academy/tools/edge_filter?sigma=&cost=[&ic=]` | `academy_tool_edge_filter.v1` | 10.2 |
 //! | `GET /api/v1/academy/tools/atr?instrument=&period=` | `academy_tool_atr.v1` | 6.1 |
+//! | `GET /api/v1/academy/tools/trend_r016` | `academy_tool_trend.v1` | 10.5 |
 //!
 //! - `daily_vol`: los últimos días de `daily_indicators` y `daily_vol_terciles` (lo que escribe el
 //!   ejemplo `daily_indicators` de `cfds-ingest`), con los parámetros de `config/indicators.toml`.
@@ -31,7 +32,13 @@ use serde::Serialize;
 use crate::{Reply, param};
 
 const PREFIX: &str = "/api/v1/academy/tools/";
-const ROUTES: [&str; 4] = ["daily_vol", "alpha_budget", "edge_filter", "atr"];
+const ROUTES: [&str; 5] = [
+    "daily_vol",
+    "alpha_budget",
+    "edge_filter",
+    "atr",
+    "trend_r016",
+];
 /// Velas de 15 m que se muestran y las que se cargan (el resto es el calentamiento del ATR).
 pub const ATR_SHOW: usize = 96;
 pub const ATR_LOAD: usize = 600;
@@ -72,6 +79,8 @@ pub struct AcademyDataDeps {
     /// solo `alpha_budget` responde 500 con el motivo en el log.
     pub ledger: Result<(Vec<LedgerRow>, Decimal), String>,
     pub daily: DailyConfig,
+    /// R016 mes a mes ([`crate::academy_trend`]). Como el libro: si no se lee, solo esa ruta falla.
+    pub trend: Result<crate::academy_trend::TrendReport, String>,
 }
 
 /// `"4,7500 %"` → `0.047500`.
@@ -127,20 +136,30 @@ pub fn parse_ledger(md: &str) -> Result<Vec<LedgerRow>, String> {
 }
 
 impl AcademyDataDeps {
-    pub fn from_config(research: &str, indicators: &str, registro: &str) -> Result<Self, String> {
+    pub fn from_config(
+        research: &str,
+        indicators: &str,
+        registro: &str,
+        trend_csv: &str,
+    ) -> Result<Self, String> {
         let budget = ResearchConfig::from_toml(research)?.alpha_budget;
         let ledger = parse_ledger(registro).and_then(|rows| {
             let last = rows.last().map(|r| r.wealth_after.as_str()).unwrap_or("");
             let w = percent_text(last).ok_or_else(|| format!("W del libro ilegible: {last:?}"))?;
             Ok((rows, w))
         });
-        if let Err(e) = &ledger {
+        let trend = crate::academy_trend::trend_report(trend_csv);
+        for e in [ledger.as_ref().err(), trend.as_ref().err()]
+            .into_iter()
+            .flatten()
+        {
             eprintln!("gateway: herramientas de la Academia: {e}");
         }
         Ok(Self {
             budget,
             ledger,
             daily: DailyConfig::from_toml(indicators)?,
+            trend,
         })
     }
 }
@@ -376,6 +395,10 @@ pub async fn respond_academy_data<S: DailyStore + M15Store>(
                 Err(e) => internal(&e),
             }
         }
+        "trend_r016" => match &deps.trend {
+            Ok(r) => json(r),
+            Err(e) => internal(e),
+        },
         "alpha_budget" => {
             let (ledger, wealth) = match &deps.ledger {
                 Ok((rows, w)) => (rows.as_slice(), *w),

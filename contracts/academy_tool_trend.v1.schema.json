@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/academy_tool_trend.v1.schema.json",
+  "title": "Academy tool trend v1",
+  "description": "La prueba R016 para la lección 10.5 de la Academia (#925): respuesta de GET /api/v1/academy/tools/trend_r016. Tendencia de 12 meses (familia A de la ronda 2) frente a comprar y mantener, mes por mes, en EUR, con los retornos que guardó la corrida en docs/analysis/2026-11-ronda2-retornos-eur.csv (el gateway lo lee al compilar; no vuelve a correr nada). La primera serie es la cartera de igual peso (promedio de los índices, como en R016); después cada índice. Retornos en fracción (0.01 = 1 %), como texto decimal con signo; *_cum es el crecimiento acumulado Π(1 + r) − 1 hasta ese mes. trend_stressed es la tendencia con los costos × 1,5.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["result_id", "source", "currency", "series"],
+  "properties": {
+    "result_id": { "description": "La fila de docs/analysis/registro-de-resultados.csv.", "const": "R016" },
+    "source": { "type": "string" },
+    "currency": { "const": "EUR" },
+    "series": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "trend_mean", "trend_stressed_mean", "hold_mean", "months"],
+        "properties": {
+          "id": { "description": "cartera, o el id del índice.", "type": "string", "pattern": "^(cartera|[A-Z0-9][A-Z0-9._-]{0,31})$" },
+          "trend_mean": { "description": "Retorno medio por mes de la tendencia.", "$ref": "#/$defs/signed" },
+          "trend_stressed_mean": { "$ref": "#/$defs/signed" },
+          "hold_mean": { "description": "Retorno medio por mes de comprar y mantener.", "$ref": "#/$defs/signed" },
+          "months": {
+            "description": "En orden.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["month", "trend", "trend_stressed", "hold", "trend_cum", "trend_stressed_cum", "hold_cum"],
+              "properties": {
+                "month": { "type": "string", "pattern": "^\\d{4}-\\d{2}$" },
+                "trend": { "$ref": "#/$defs/signed" },
+                "trend_stressed": { "$ref": "#/$defs/signed" },
+                "hold": { "$ref": "#/$defs/signed" },
+                "trend_cum": { "$ref": "#/$defs/signed" },
+                "trend_stressed_cum": { "$ref": "#/$defs/signed" },
+                "hold_cum": { "$ref": "#/$defs/signed" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "signed": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" }
+  }
+}

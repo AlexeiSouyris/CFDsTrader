@@ -10,6 +10,7 @@ import { DailyVolTable } from '@/components/academy-widgets/daily-vol'
 import { LosingStreak } from '@/components/academy-widgets/losing-streak'
 import { PreRegistration } from '@/components/academy-widgets/pre-registration'
 import { RConverter } from '@/components/academy-widgets/r-converter'
+import { TrendR016 } from '@/components/academy-widgets/trend-r016'
 import { ENGINE_DEBOUNCE_MS } from '@/components/academy-widgets/use-engine'
 import { LESSON_WIDGETS } from '@/components/ui/lesson-widgets'
 import type {
@@ -19,6 +20,7 @@ import type {
   EdgeFilter,
   RMeasures,
   Streak,
+  TrendReport,
 } from '@/lib/academy-tools'
 import { clearRemoteCache } from '@/lib/liquidity-api'
 
@@ -75,9 +77,9 @@ async function settle() {
 }
 
 describe('registro', () => {
-  it('6.1, 6.3, 7.1, 7.4 y 10.2 tienen widget', () => {
+  it('6.1, 6.3, 7.1, 7.4, 10.2 y 10.5 tienen widget', () => {
     expect(Object.keys(LESSON_WIDGETS)).toEqual(
-      expect.arrayContaining(['6.1', '6.3', '7.1', '7.4', '10.2']),
+      expect.arrayContaining(['6.1', '6.3', '7.1', '7.4', '10.2', '10.5']),
     )
   })
 })
@@ -291,5 +293,52 @@ describe('ATR con período (6.1)', () => {
     expect(String(fetchMock.mock.calls.at(-1)![0])).toBe(
       '/api/v1/academy/tools/atr?instrument=US500&period=30',
     )
+  })
+})
+
+const month = (m: string, t: string, cum: string) => ({
+  month: m,
+  trend: t,
+  trend_stressed: t,
+  hold: '0.01',
+  trend_cum: cum,
+  trend_stressed_cum: cum,
+  hold_cum: '0.0201',
+})
+
+const TREND: TrendReport = {
+  result_id: 'R016',
+  source: 'docs/analysis/2026-11-ronda2-retornos-eur.csv',
+  currency: 'EUR',
+  series: [
+    {
+      id: 'cartera',
+      trend_mean: '0.0008',
+      trend_stressed_mean: '0.0007',
+      hold_mean: '0.011',
+      months: [month('2013-02', '0.01', '0.01'), month('2013-03', '-0.02', '-0.0102')],
+    },
+    {
+      id: 'US500',
+      trend_mean: '-0.001',
+      trend_stressed_mean: '-0.002',
+      hold_mean: '0.012',
+      months: [month('2013-02', '0.02', '0.02')],
+    },
+  ],
+}
+
+describe('R016 (10.5)', () => {
+  it('muestra la cartera y cambia de serie sin pedir otra vez', async () => {
+    fetchMock.mockImplementation((url: string) =>
+      ok(String(url).startsWith('/api/v1/instruments') ? INSTRUMENTS : TREND),
+    )
+    const { container } = render(<TrendR016 />)
+    await settle()
+    expect(screen.getByText('+0,080 %')).toBeTruthy()
+    expect(container.querySelectorAll('rect')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'S&P 500' }))
+    expect(screen.getByText('−0,100 %')).toBeTruthy()
+    expect(fetchMock.mock.calls.filter((c) => String(c[0]).includes('trend_r016'))).toHaveLength(1)
   })
 })

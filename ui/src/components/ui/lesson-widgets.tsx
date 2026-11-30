@@ -40,4 +40,7 @@ export const LESSON_WIDGETS: Readonly<Record<string, Widget>> = {
       default: m.PreRegistration,
     })),
   ),
+  '10.5': lazy(() =>
+    import('@/components/academy-widgets/trend-r016').then((m) => ({ default: m.TrendR016 })),
+  ),
 }
