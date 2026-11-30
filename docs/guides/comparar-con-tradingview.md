@@ -63,6 +63,7 @@ Si preferís un indicador incorporado de TradingView (por ejemplo «Moving Avera
 La [guía oficial](https://www.tradingview.com/support/solutions/43000537255-how-to-export-chart-data/) dice: en la barra de arriba, abrí el menú desplegable del diseño del gráfico (la flecha al lado del nombre del diseño) y elegí **Download chart data…**. Según la versión, también puede decir **Export chart data…** o, en español, «Descargar» o «Exportar datos del gráfico». Después elegí el gráfico y tocá **Download**.
 
 - **Formato de hora:** si el cuadro te deja elegir, elegí **UNIX**. La herramienta también acepta ISO 8601 con zona (`2026-11-24T08:00:00Z`), pero rechaza una hora sin zona porque no sabría si es UTC. La guía oficial no documenta estas opciones, así que si no aparecen, exportá como venga y la herramienta te avisa si la hora no sirve.
+- La última vela del gráfico puede estar todavía abierta. Nosotros solo usamos velas cerradas, así que esa vela puede salir distinta: ignorala, o exportá con el mercado cerrado.
 - Guardá el archivo fuera del repo, por ejemplo `~/cfds-golden/de40_15m.csv`.
 
 Abrí el CSV con un editor de texto. La primera línea tiene que tener `time`, `open`, `high`, `low` y `close`, y las columnas `sma50`, `ema10` y `atr14`.
