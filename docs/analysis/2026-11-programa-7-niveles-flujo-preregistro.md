@@ -2,7 +2,9 @@
 
 > **Estado: BORRADOR, sin congelar** (Issue #1013). Escrito por un agente de IA (Claude Code) el 30-11-2026. Pedido del dueño, 30-11-2026, en #1013 (multiple choice): a «¿cuáles registro como hipótesis para investigar?» respondió «todo lo que vos sugieras».
 >
-> **Mientras sea borrador no se corre nada:** ni el filtro de borde bruto, ni conteos, ni backtests. No hay `.sha256`, no hay fila en el libro del presupuesto global y no hay secciones activas en `config/`. Las secciones propuestas de `config/research.toml` están **comentadas** (nadie las lee). Todas las elecciones están en la tabla de §12 en **PENDIENTE**, con el valor recomendado y por qué. Congelar cada hipótesis pide la aprobación explícita del dueño, citada con sus palabras y la fecha (modo de un solo constructor, `CLAUDE.md`).
+> **Mientras sea borrador no se corre nada** con estas reglas: ni backtests ni ningún P/L. El 30-11-2026 el dueño autorizó solo el filtro de borde bruto y el conteo previo (§13). No hay `.sha256`, no hay fila en el libro del presupuesto global y no hay secciones activas en `config/`. Las secciones propuestas de `config/research.toml` están **comentadas** (nadie las lee). Las elecciones están en la tabla de §12 (en **PENDIENTE** las que el dueño todavía no decidió), con el valor recomendado y por qué. Congelar cada hipótesis pide la aprobación explícita del dueño, citada con sus palabras y la fecha (modo de un solo constructor, `CLAUDE.md`).
+>
+> **Filtro y conteo (30-11-2026, [`2026-11-programa-7-filtro-y-conteo.md`](2026-11-programa-7-filtro-y-conteo.md)):** H7.1 y H7.2 **no pasan el filtro de borde bruto** (borde bruto 1,18 y 1,19 veces el costo; pide 2) y H7.3 **no tiene muestra** (0 operaciones). Ninguna se congela ni paga; cerrar el programa lo decide el dueño.
 >
 > Para escribir esto **no se consultó la base de datos**: los tamaños de muestra de §8 son estimaciones gruesas con los rangos de datos ya documentados (`config/databento.toml`, `config/data_split.toml`, programa 5 §7), no conteos.
 >
@@ -249,7 +251,7 @@ Cuenta como prueba nueva, con su costo en el presupuesto: cambiar los niveles, l
 
 | # | Punto | Valor recomendado | Por qué | Estado |
 |---|---|---|---|---|
-| 1 | Qué hipótesis votan y cuánto apuestan | **H7.3 y H7.1** con **1,25 %** cada una (en ese orden), solo si pasan el filtro y el conteo; **H7.2 sin voto** | El presupuesto alcanza para ~4 hipótesis en todo el proyecto (§1); H7.2 es la más débil (§9) | PENDIENTE |
+| 1 | Qué hipótesis votan y cuánto apuestan | **H7.3 y H7.1** con **1,25 %** cada una (en ese orden), solo si pasan el filtro y el conteo; **H7.2 sin voto** | El presupuesto alcanza para ~4 hipótesis en todo el proyecto (§1); H7.2 es la más débil (§9) | APROBADO (30-11-2026, #1013): «H7.3 y H7.1; H7.2 solo descriptiva» |
 | 2 | Instrumentos | **ES, NQ, YM** (US500, US100, US30), juntos | Son los que tienen tick en `[session_levels]` y volumen real desde 2011 | PENDIENTE |
 | 3 | Niveles | Los **seis** de §3.2 (overnight, día anterior, VAH y VAL) | Los que nombra #1013; POC, ORB e IB fuera (se superponen con lo ya probado o nacen dentro de la sesión) | PENDIENTE |
 | 4 | Timeframe | **15 m** | Es el del ATR del toque (`[flow]`) y de la lección 11.7; 5 m tendría más costos por R | PENDIENTE |
@@ -257,15 +259,27 @@ Cuenta como prueba nueva, con su costo en el presupuesto: cambiar los niveles, l
 | 6 | "Cerca de un nivel" en H7.2 | La vela de **P2 toca** un nivel (toque del motor) | No agrega un parámetro de distancia | PENDIENTE |
 | 7 | Niveles de H7.3 | Solo los seis de §3.2, **sin** pivotes | Mismos niveles que H7.1: se comparan entre sí | PENDIENTE |
 | 8 | Costos | **CFD de IG vota** (§3.6), × 1,5 vota; futuros solo descriptivo | El vehículo del proyecto es el CFD | PENDIENTE |
-| 9 | Filtros de volumen de H7.3 | **F2** (sin la semana del vencimiento) y **F7** (volumen ≥ 2 × la mediana de la misma franja en 20 sesiones) además del detector | Sin F7, en la mañana casi toda vela pasa la condición 1 (§6) | PENDIENTE |
+| 9 | Filtros de volumen de H7.3 | **F2** (sin la semana del vencimiento) y **F7** (volumen ≥ 2 × la mediana de la misma franja en 20 sesiones) además del detector | Sin F7, en la mañana casi toda vela pasa la condición 1 (§6) | APROBADO (30-11-2026, #1013): «Sí, los dos» |
 | 10 | Esperar el giro en H7.3 | **No**: entrada en `t + 1`; el giro como descriptivo | Una decisión menos y sin demora | PENDIENTE |
 | 11 | Estadística y criterios | §6.1: serie mensual conjunta, t Newey-West 3 rezagos, + estrés × 1,5, + control, + mitades, + 2 de 3 instrumentos, ≥ 100 operaciones por instrumento | Igual que el programa 5 | PENDIENTE |
-| 12 | Conteo previo | **Autorizar** contar eventos y operaciones (sin P/L ni resultados) antes de congelar | No pagar presupuesto por una hipótesis sin muestra (programa 5, punto 16) | PENDIENTE |
-| 13 | Filtro de borde bruto | **Autorizar** calcular σ_h de 8 velas (§7), IC = 0,05, por hipótesis con los tres instrumentos ponderados por su muestra | La regla lo exige antes de congelar; no usa la señal y no gasta | PENDIENTE |
+| 12 | Conteo previo | **Autorizar** contar eventos y operaciones (sin P/L ni resultados) antes de congelar | No pagar presupuesto por una hipótesis sin muestra (programa 5, punto 16) | APROBADO (30-11-2026, #1013): «Sí, calculá filtro y conteo» |
+| 13 | Filtro de borde bruto | **Autorizar** calcular σ_h de 8 velas (§7), IC = 0,05, por hipótesis con los tres instrumentos ponderados por su muestra | La regla lo exige antes de congelar; no usa la señal y no gasta | APROBADO (30-11-2026, #1013): «Sí, calculá filtro y conteo» |
 | 14 | Placebo | **Ninguno**: el control sin flujo (§3.5) hace de comparación, sin voto | El placebo del programa 5 ya mostró que el toque solo no rebota; lo nuevo es el flujo | PENDIENTE |
 | 15 | Generador y semilla | SplitMix64, semilla **20261125** | La de los programas 4 y 5 | PENDIENTE |
 
-## 13. Referencias
+## 13. Decisiones del dueño (30-11-2026)
+
+Multiple choice en la conversación con su agente, registrado por el dueño en #1013 el 30-11-2026. **No congela nada ni paga presupuesto:** el dueño decide congelar después de ver el filtro y el conteo.
+
+| Pregunta | Respuesta del dueño (textual) | Qué fija |
+|---|---|---|
+| ¿Se calculan el filtro de borde bruto y el conteo previo? | «Sí, calculá filtro y conteo» | Puntos 12 y 13: σ_h de 8 velas con IC = 0,05 fijo y conteo de eventos y operaciones **sin P/L** |
+| ¿Qué hipótesis votan? | «H7.3 y H7.1; H7.2 solo descriptiva» | Punto 1: votan H7.3 y H7.1 (si pasan el filtro y el conteo); **H7.2 no vota y no gasta** |
+| ¿H7.3 lleva los filtros F7 y F2? | «Sí, los dos» | Punto 9: F7 (volumen ≥ 2 × la mediana de la misma franja de 15 m en las 20 sesiones anteriores) y F2 (sin la semana del vencimiento), además del detector |
+
+Siguen **PENDIENTE** los puntos 2 a 8, 10, 11, 14 y 15.
+
+## 14. Referencias
 
 - #1013 (este pedido), #967 (videos y lecciones 11.5–11.7), #916 y #1009 (detector de absorción y sus valores aprobados), #979 (valores de la lección 11.7).
 - `engine/crates/liquidity/src/session_flow.rs`, `absorption.rs`, `profile.rs`; `config/session_flow.toml`; `config/liquidity.toml` `[absorption]`; `config/patterns.toml` `[pivots]`.
