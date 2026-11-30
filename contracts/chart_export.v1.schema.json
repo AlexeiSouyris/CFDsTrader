@@ -312,6 +312,11 @@
                 }
               }
             },
+            "trend_1h": {
+              "description": "Opcional (agregado sin romper v1, #925, lección 4.3): una por vela de candles (mismo orden), la tendencia de la última vela de 1h cerrada (config/indicators.toml [trend], 1h armadas con las de 15m), la misma que usan BOS y CHoCH; null sin una vela de 1h cerrada o en su calentamiento.",
+              "type": "array",
+              "items": { "oneOf": [{ "enum": ["up", "down", "neutral"] }, { "type": "null" }] }
+            },
             "structure": {
               "description": "Rupturas de estructura (cfds_liquidity::structure_breaks): el cierre de index cruza el último pivote de 15m confirmado (pivot_index). BOS si la tendencia de la última vela de 1h cerrada (config/indicators.toml [trend]) va a favor; CHoCH si va en contra; con tendencia neutral no hay ninguna.",
               "type": "array",

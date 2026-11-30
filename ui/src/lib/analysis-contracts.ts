@@ -104,7 +104,14 @@ export type ChartLayers = {
     level: Decimal
     pivot_index: number
   }[]
+  /**
+   * opcional (#925): una por vela de `candles`, la tendencia de la última vela de 1h cerrada; null
+   * sin una cerrada o en su calentamiento
+   */
+  trend_1h?: (TrendTone | null)[]
 }
+
+export type TrendTone = 'up' | 'down' | 'neutral'
 
 export type SrLevel = { kind: 'support' | 'resistance'; price: Decimal; touches: number }
 
