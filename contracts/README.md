@@ -15,6 +15,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 <!-- indice-de-contratos:inicio (generado por `python3 tools/docs_index.py`; no editar a mano) -->
 | Contrato | Título | Qué es (primera oración de `description`) |
 |---|---|---|
+| [`academy_candle_spread.v1`](academy_candle_spread.v1.schema.json) | Academy candle spread v1 | Respuesta de POST /api/v1/academy/widgets/candle_spread (#925, interactivo de la lección 2.1) |
 | [`academy_catalog.v1`](academy_catalog.v1.schema.json) | Academy catalog v1 | El catálogo de la Academia (docs/design/2026-11-academia.md §4 y §5.5, #717) |
 | [`academy_event.v1`](academy_event.v1.schema.json) | Academy event v1 | Un evento de progreso de la Academia (docs/design/2026-11-academia.md §4.2, #717), tal como se guarda en academy_events (solo agregar |
 | [`academy_lesson_doc.v1`](academy_lesson_doc.v1.schema.json) | Academy lesson doc v1 | El texto de una lección de la Academia (docs/design/2026-11-academia.md §2, #798) |
@@ -545,6 +546,7 @@ Cálculos de ejemplo para los interactivos de las lecciones, en `cfds_academy::w
 | Contrato | Dónde | Qué es |
 |---|---|---|
 | `academy_position_pnl.v1` | `POST /api/v1/academy/widgets/position_pnl` (pedido en `$defs/request`) | Lección 1.2: el resultado de una posición de ejemplo (largo o corto) cerrada a un precio, antes de costos: puntos a favor y `points × size`. |
+| `academy_candle_spread.v1` | `POST /api/v1/academy/widgets/candle_spread` (pedido en `$defs/request`) | Lección 2.1: una vela real de 15 minutos sorteada con una semilla **solo dentro del período de investigación** (las velas de los futuros, como el replay) con el spread típico del catálogo, el spread como % del rango de la vela y, con un stop, el spread en R. |
 
 #### Replay de exámenes (#720)
 

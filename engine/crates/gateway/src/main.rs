@@ -39,6 +39,7 @@ use cfds_gateway::academy_tools::{is_academy_tools_route, respond_academy_tools}
 use cfds_gateway::academy_tools_data::{
     AcademyDataDeps, is_academy_data_route, respond_academy_data,
 };
+use cfds_gateway::academy_widgets::{is_widget_route, respond_widgets};
 use cfds_gateway::context::{ContextConfig, is_context_route, respond_context};
 use cfds_gateway::emotions::{is_emotions_route, respond_emotions};
 use cfds_gateway::energy::{EnergyConfig, is_energy_route, respond_energy};
@@ -276,6 +277,34 @@ async fn replay_reply(state: &State, req: Request<Incoming>) -> Reply {
     .await
 }
 
+async fn widget_reply(state: &State, req: Request<Incoming>) -> Reply {
+    let max = state.academy_routes.max_body_bytes;
+    let (method, path, token, content_type, body) = match read_request(state, req, max).await {
+        Ok(r) => r,
+        Err(reply) => return reply,
+    };
+    let bars = PgBars {
+        store: &state.source.store,
+        source: &state.academy_cfg.replay.futures_source,
+    };
+    respond_widgets(
+        &bars,
+        &state.replay_deps,
+        &state.academy_cfg,
+        &state.academy_routes,
+        state.token.as_deref(),
+        HttpIn {
+            method: &method,
+            path: &path,
+            token: token.as_deref(),
+            content_type: content_type.as_deref(),
+            body: &body,
+        },
+        chrono::Utc::now(),
+    )
+    .await
+}
+
 async fn lab_reply(state: &State, req: Request<Incoming>) -> Reply {
     let max = state.lab.routes.body_cap(req.uri().path());
     let (method, path, token, content_type, body) = match read_request(state, req, max).await {
@@ -463,6 +492,8 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             req.uri().path(),
             req.uri().query(),
         )
+    } else if is_widget_route(req.uri().path()) {
+        widget_reply(&state, req).await
     } else if is_academy_route(req.uri().path()) {
         academy_reply(&state, req).await
     } else if is_status_route(req.uri().path()) {

@@ -464,6 +464,12 @@ export const ROUTES: MockRoute[] = [
     body: positionPnl,
   },
   {
+    path: '/api/v1/academy/widgets/candle_spread',
+    method: 'POST',
+    schema: 'academy_candle_spread.v1.schema.json',
+    body: candleSpread,
+  },
+  {
     path: '/api/v1/academy/events',
     method: 'POST',
     schema: 'academy_event.v1.schema.json',
@@ -483,6 +489,30 @@ function positionPnl(_query: URLSearchParams, request?: unknown): unknown {
   const move = Number(req.exit) - Number(req.entry)
   const points = req.side === 'long' ? move : -move
   return { ...req, points: String(points), result: String(points * Number(req.size)) }
+}
+
+/** `academy_candle_spread.v1` (#925): una vela de ejemplo fija; el sorteo y las cuentas son del motor. */
+function candleSpread(_query: URLSearchParams, request?: unknown): unknown {
+  const req = (request ?? {}) as Record<string, string | null | undefined>
+  const stop = req.stop_points ?? null
+  return {
+    instrument_id: req.instrument_id ?? 'US500',
+    instruments: ['US500', 'US100', 'US30'],
+    seed: req.seed ?? '42',
+    timeframe: '15m',
+    candle: {
+      start: '2019-03-12T15:30:00Z',
+      open: '2800.25',
+      high: '2803.5',
+      low: '2799',
+      close: '2802',
+    },
+    spread_points: '0.9',
+    range_points: '4.5',
+    spread_pct_of_range: '20',
+    stop_points: stop,
+    spread_r: stop === null ? null : '0.23',
+  }
 }
 
 /** `academy_event.v1`: el evento como lo guardaría el motor (lección completada o desbloqueo a mano). */

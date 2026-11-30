@@ -79,3 +79,20 @@ for (const mobile of [false, true]) {
     expect(unmocked).toEqual([])
   })
 }
+
+for (const mobile of [false, true]) {
+  test(`2.1: spread sobre una vela${mobile ? ' (375 px)' : ''}`, async ({ page }) => {
+    if (mobile) await page.setViewportSize(MOBILE)
+    const { unmocked, errors } = await openView(page, 'academia', 'dark', async (p) => {
+      await p.route('**/api/v1/academy/lessons/*/doc', (r) => r.fulfill({ json: academyLessonDoc }))
+    })
+    const map = page.getByRole('navigation', { name: 'Mapa de niveles' })
+    await map.getByRole('button', { name: /^2\.1/ }).click()
+    const widget = page.locator('[data-widget="spread"]')
+    await expect(widget.locator('[data-spread-band]')).toBeVisible()
+    await expect(widget.getByText('0,23 R con un stop de 4 puntos')).toBeVisible()
+    await checks(page, '[data-widget="spread"]', mobile)
+    expect(errors).toEqual([])
+    expect(unmocked).toEqual([])
+  })
+}

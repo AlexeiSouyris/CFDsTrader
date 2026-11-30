@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/academy_candle_spread.v1.schema.json",
+  "title": "Academy candle spread v1",
+  "description": "Respuesta de POST /api/v1/academy/widgets/candle_spread (#925, interactivo de la lección 2.1): una vela real de 15 minutos con el spread típico del CFD al lado, para ver cuánto de la vela es costo. Lo arma el motor (cfds_academy::widgets::candle_spread): sortea con la semilla un día del período de investigación del instrumento y una vela cerrada de ese día (nunca el fuera de muestra de config/data_split.toml, con la misma guardia que el replay). Las velas son las de los futuros guardadas (como el replay) y el spread es el típico del catálogo (config/instruments.toml), que es el de la sesión regular: fuera de ella suele ser mayor. Solo enseña: no guarda nada. La UI lo muestra y no hace la cuenta (CLAUDE.md §1).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["instrument_id", "instruments", "seed", "timeframe", "candle", "spread_points", "range_points", "spread_pct_of_range", "stop_points", "spread_r"],
+  "properties": {
+    "instrument_id": { "$ref": "#/$defs/instrument_id" },
+    "instruments": { "description": "Los instrumentos que se pueden pedir ([replay] instruments de config/academy.toml).", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/instrument_id" } },
+    "seed": { "description": "Semilla del sorteo (u64 como texto): con la misma semilla y los mismos datos, la misma vela.", "$ref": "#/$defs/seed" },
+    "timeframe": { "const": "15m" },
+    "candle": {
+      "description": "La vela sorteada: inicio en UTC y precios del futuro.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "open", "high", "low", "close"],
+      "properties": {
+        "start": { "type": "string", "format": "date-time" },
+        "open": { "$ref": "#/$defs/decimal" },
+        "high": { "$ref": "#/$defs/decimal" },
+        "low": { "$ref": "#/$defs/decimal" },
+        "close": { "$ref": "#/$defs/decimal" }
+      }
+    },
+    "spread_points": { "description": "Spread típico del CFD en puntos (catálogo).", "$ref": "#/$defs/decimal" },
+    "range_points": { "description": "Máximo − mínimo de la vela, en puntos.", "$ref": "#/$defs/decimal" },
+    "spread_pct_of_range": { "description": "spread ÷ rango × 100, redondeado a 2 decimales; null si la vela no se movió.", "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+    "stop_points": { "description": "La distancia del stop pedida, o null.", "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+    "spread_r": { "description": "spread ÷ stop, redondeado a 2 decimales: cuánto del riesgo (1 R) se paga de spread. null sin stop.", "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] }
+  },
+  "$defs": {
+    "instrument_id": { "type": "string", "pattern": "^[A-Z0-9][A-Z0-9._-]{0,31}$" },
+    "seed": { "type": "string", "pattern": "^\\d{1,20}$" },
+    "decimal": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
+    "request": {
+      "description": "El pedido: un instrumento del replay de la Academia ([replay] instruments de config/academy.toml; si falta, el primero), la semilla (si falta, la pone el gateway) y, opcional, la distancia del stop en puntos (> 0).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "instrument_id": { "description": "Sin instrumento (o null), el primero del replay.", "oneOf": [{ "$ref": "#/$defs/instrument_id" }, { "type": "null" }] },
+        "seed": { "oneOf": [{ "$ref": "#/$defs/seed" }, { "type": "null" }] },
+        "stop_points": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] }
+      }
+    }
+  }
+}
