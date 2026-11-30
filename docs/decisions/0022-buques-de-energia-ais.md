@@ -1,99 +1,135 @@
-# 0022 – Posiciones AIS de buques de energía (petroleros, metaneros, GLP)
+# 0022 – Buques de energía y pasos estrechos: IMF PortWatch y AIS
 
 - **Estado:** propuesta
 - **Fecha:** 2026-11-30
 - **Aprobada por:** pendiente. Mientras el dueño construya solo, la aprueba el dueño (`CLAUDE.md`, modo de un solo constructor). **Nada de este ADR habilita dinero real ni órdenes reales.**
 - **Issue:** #902. Globo de la UI: #903.
-- **Relacionados:** [ADR 0003](0003-modelo-adaptativo-y-contexto.md) §C (el contexto se mide antes de sumar al puntaje), [ADR 0021](0021-eia-energia-semanal.md) (energía semanal de la EIA, hermano), épica #707.
+- **Relacionados:** [ADR 0003](0003-modelo-adaptativo-y-contexto.md) §C (el contexto se mide antes de sumar al puntaje), [ADR 0020](0020-gdelt-eventos-y-noticias-globales.md) (eventos de GDELT, que ya se guardan), [ADR 0021](0021-eia-energia-semanal.md) (energía semanal de la EIA), épica #707.
 
 ## Contexto
 
-Pedido del dueño (30-11-2026): «si llegas a conseguir los buques de energia en vivo. Quiero que uses este UI para ponerlos.» El UI es un globo de rutas (#903) en la pestaña Energía.
+Pedidos del dueño del 30-11-2026, textuales:
 
-Las posiciones de buques salen del **AIS** (Automatic Identification System). Cada buque emite su MMSI, posición, rumbo y velocidad. Cada tanto emite también sus datos fijos: nombre, IMO, tipo, calado y destino declarado. Hay que elegir una fuente **gratuita**, leer sus términos y fijar desde cuándo vale cada dato.
+> «si llegas a conseguir los buques de energia en vivo. Quiero que uses este UI para ponerlos.»
 
-Como todo el contexto (ADR 0003 §C), estos datos **se registran y se muestran, pero no suman al puntaje** hasta validarse con un estudio propio pre-registrado.
+> «mientras busca a ver si encontras una panera de agregar buques de petroleo en tiempo real y eso. Lo que sea gratis aunque tenga restraso. Y fijate si ya existe este sistema y si lo podemos copiar de alguien. [...] La idea es poder ver los problemas macroeconomicos y poder actuar con cautela o con certeza de lo que sea que este pasando. Tipo poder ver el estrecho de hormuz y puntos calientes en el mapa que sean super importantes.»
+
+El UI es un globo de rutas (#903) en la pestaña Energía. Este ADR elige las fuentes **gratuitas** (con o sin retraso), lee sus términos y fija desde cuándo vale cada dato.
+
+Una aclaración sobre «certeza»: ninguna de estas fuentes da certeza. Dan **conteos con retraso y huecos**. La terminal los muestra como contexto, con su hora y sus límites, nunca como señal sin validar (ADR 0003 §C, `CLAUDE.md` §5).
 
 ### Lo que se comprobó el 30-11-2026
 
-Lectura de las páginas oficiales. **No se creó ninguna cuenta ni clave, no se aceptaron términos y no se llamó a ninguna API.**
+Lectura de las páginas oficiales, con el navegador cuando la página solo carga con JavaScript. **No se creó ninguna cuenta ni clave, no se aceptaron términos y no se descargó ningún archivo de datos.** Las consultas de prueba a PortWatch fueron de metadatos (descripción y campos del conjunto).
+
+#### Conteos diarios por paso estrecho: IMF PortWatch
+
+| Punto | Dato | Fuente |
+|---|---|---|
+| Qué es | "Daily transit calls and estimates of transit trade volumes (in metric tons) for 28 chokepoints around the world." Hecho por el FMI con la Universidad de Oxford a partir de señales AIS | Ítem `Daily_Chokepoints_Data` (id `3da2b9ca97684916b75c4013f95d18ab`) en ArcGIS; [Data & Methodology](https://portwatch.imf.org/pages/data-and-methodology) |
+| Campos | `date`, `portid`, `portname`, `n_tanker`, `n_total`, `capacity_tanker` y lo mismo para contenedores, granel seco, carga general y ro-ro | Metadatos del servicio `Daily_Chokepoints_Data/FeatureServer/0` |
+| Tránsito | Un tránsito cuenta cuando el buque cruza el límite del paso; uno que dura varios días cuenta una vez, con 48 horas antes de volver a contar el mismo buque | Descripción del ítem |
+| Volumen | Estimado: la carga del buque (por su calado y medidas) por su porte bruto. **Es una estimación del FMI**, no un dato aduanero | Ídem |
+| Frecuencia | "Updated Weekly, Tuesdays 9 AM ET" | Data & Methodology |
+| Revisiones | Sí, y frecuentes: por ejemplo, en agosto y julio de 2026 se revisaron las series por buques nuevos y más controles de AIS falso; en marzo de 2026 se cambió el límite de Ormuz (`chokepoint6`) | Data & Methodology |
+| Huecos conocidos | De marzo a julio de 2024 bajó la cobertura AIS en el Bósforo y el sudeste asiático; se completó en octubre de 2024 | Ídem |
+| Descarga | Sin registro. Descarga del conjunto entero en CSV desde ArcGIS Hub (`https://hub.arcgis.com/api/download/v1/items/3da2b9ca97684916b75c4013f95d18ab/csv?redirect=true&layers=0`, responde con redirección). El servicio de consultas `https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query` existe, pero el 30-11-2026 respondió `400 Invalid URL` a todas las consultas de prueba | Página del conjunto en PortWatch; prueba con `curl` |
+| Licencia | El ítem remite a los términos del FMI. Para "published statistical data" del FMI rigen términos especiales: reutilización libre con cita "Source: International Monetary Fund, Database Name, <<link to the dataset>>", sin alterar los datos y diciendo si se transformaron. El texto general limita la descarga "systematic" del contenido, pero los datos estadísticos tienen ese régimen propio | [Copyright and Usage del FMI](https://www.imf.org/en/about/copyright-and-terms) |
+| Otros conjuntos | Actividad diaria de 2065 puertos (misma frecuencia) y "Disruptions" (desastres de GDACS y tensiones geopolíticas cruzados con puertos y pasos) | Data & Methodology |
+
+#### Posiciones de buques en vivo (AIS)
 
 | Fuente | Registro | Términos | Límites | Cobertura | Tipo de buque | Fuente leída |
 |---|---|---|---|---|---|---|
-| **AISStream.io** | Clave gratis: "Sign in with GitHub and create an API key in Account." | **No hay página de términos de uso.** Solo una política de privacidad (datos personales del usuario). El repositorio de modelos es MIT, pero eso cubre el código, no los datos. | 3 conexiones por IP y 3 por cuenta, 1 cambio de suscripción por segundo, hasta 200 MMSI en el filtro, "no SLA or uptime guarantee". Desde septiembre de 2026, límite de ancho de banda por usuario en conexiones sin comprimir. | Mundial ("global network" de estaciones AIS) | Sí: el mensaje `ShipStaticData` trae `Type`, `Name`, `ImoNumber`, `Destination`, `MaximumStaticDraught`, `Eta` | [inicio](https://aisstream.io/), [documentación](https://aisstream.io/documentation), [privacidad](https://aisstream.io/privacypolicy), [modelos](https://github.com/aisstream/ais-message-models) (`docs/ShipStaticData.md`) |
-| **Digitraffic (Fintraffic, Finlandia)** | No pide clave. Registrar la aplicación es opcional, para que avisen si hay exceso. Se pide el encabezado `Digitraffic-User` (sube el cupo) y `Accept-Encoding: gzip` (obligatorio; sin él responde 406). | "Fintraffic's open data is licensed under the Creative Commons 4.0 By license." Cita: "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY." | Sin el encabezado: 60 pedidos por minuto por IP; MQTT: 5 conexiones por minuto por IP; 429 al pasarse. | Aguas de Finlandia (incluye el golfo de Finlandia, paso de los petroleros que salen de Primorsk y Ust-Luga) | Sí: `type`, `name`, `destination`, `imo`, `draught`, `eta` | [tráfico marítimo](https://www.digitraffic.fi/en/marine-traffic/), [términos](https://www.digitraffic.fi/en/terms-of-service/), [instrucciones](https://www.digitraffic.fi/en/support/instructions/) |
-| **AISHub** | Hay que **aportar un receptor AIS propio** (≥10 buques y 90 % de disponibilidad en 7 días) | No se pueden pasar los datos crudos a otros. Mostrar exige citar "Data: AISHub contributors". | 1 pedido por minuto | Mundial, comunitaria | Sí (`TYPE` 80–89 = buque tanque) | [inicio](https://www.aishub.net/), [términos](https://www.aishub.net/terms), [API](https://www.aishub.net/api) |
-| **Autoridad Marítima de Dinamarca (DMA)** | En vivo: **pago** (abono anual). Histórico: gratis | El receptor responde por el uso; prohibido combinar datos para identificar personas | — | Aguas danesas | No confirmado | [AIS data](https://www.dma.dk/safety-at-sea/navigational-information/ais-data), [política](https://www.dma.dk/safety-at-sea/navigational-information/ais-data/ais-data-management-policy) |
-| **NOAA / BOEM MarineCadastre** | — | No verificado (la página solo carga con JavaScript) | — | EE. UU., histórico | — | [vessel traffic](https://hub.marinecadastre.gov/pages/vesseltraffic) |
-| **Kystverket (Noruega)** | — | No verificado (la página respondió 404) | — | — | — | — |
-| **EIA / IEA** | — | La EIA no publica posiciones de buques en su portada ni en Open Data; publica análisis de los pasos estrechos (chokepoints) | — | — | — | [EIA](https://www.eia.gov/) |
+| **AISStream.io** | Clave gratis: "Sign in with GitHub and create an API key in Account." | **No hay página de términos de uso.** Solo una política de privacidad. El repositorio de modelos es MIT, pero eso cubre el código, no los datos | 3 conexiones por IP y 3 por cuenta, 1 cambio de suscripción por segundo, hasta 200 MMSI en el filtro, "no SLA or uptime guarantee". Desde septiembre de 2026, límite de ancho de banda por usuario en conexiones sin comprimir. "Direct browser connections are not permitted" | Mundial, estaciones en tierra | Sí: `ShipStaticData` trae `Type`, `Name`, `ImoNumber`, `Destination`, `MaximumStaticDraught`, `Eta` | [inicio](https://aisstream.io/), [documentación](https://aisstream.io/documentation), [privacidad](https://aisstream.io/privacypolicy), [modelos](https://github.com/aisstream/ais-message-models) |
+| **Digitraffic (Fintraffic, Finlandia)** | No pide clave. Registrar la aplicación es opcional. Se pide el encabezado `Digitraffic-User` y `Accept-Encoding: gzip` (sin él responde 406) | "Fintraffic's open data is licensed under the Creative Commons 4.0 By license." Cita: "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY." | Sin el encabezado: 60 pedidos por minuto por IP; MQTT: 5 conexiones por minuto por IP | Aguas de Finlandia (incluye el golfo de Finlandia, paso de los petroleros que salen de Primorsk y Ust-Luga) | Sí | [tráfico marítimo](https://www.digitraffic.fi/en/marine-traffic/), [términos](https://www.digitraffic.fi/en/terms-of-service/), [instrucciones](https://www.digitraffic.fi/en/support/instructions/) |
+| **Global Fishing Watch** | Cuenta y clave; aceptar términos | "noncommercial use only" bajo CC BY-NC 4.0; cita "Powered by Global Fishing Watch."; la clave no va en una web pública | 50 000 pedidos por día, 1 500 000 por mes | Mundial, AIS por satélite y tierra; "AIS vessel presence" de todos los tipos | Sí | [APIs](https://globalfishingwatch.org/our-apis/), [licencia y límites](https://globalfishingwatch.org/our-apis/documentation/docs/license-rate-limits) |
+| **AISHub** | Hay que **aportar un receptor AIS propio** | No se pueden pasar los datos crudos a otros; mostrar exige "Data: AISHub contributors" | 1 pedido por minuto | Mundial, comunitaria | Sí | [términos](https://www.aishub.net/terms), [API](https://www.aishub.net/api) |
+| **Autoridad Marítima de Dinamarca** | En vivo: **pago**. Histórico: gratis | Prohibido combinar datos para identificar personas | — | Aguas danesas | No confirmado | [AIS data](https://www.dma.dk/safety-at-sea/navigational-information/ais-data) |
+| **EMODnet** (densidad de rutas) | — | "Data are free and free of any restrictions" | — | Aguas de la UE, **mensual** (rutas por km² por mes) | No aplica | [Human Activities](https://emodnet.ec.europa.eu/en/human-activities) |
+| **NOAA / MarineCadastre**, **Kystverket** | — | No verificados (página solo con JavaScript, 403 y 404) | — | — | — | — |
+| **EIA / IEA** | — | La EIA no publica posiciones de buques; publica análisis de los pasos estrechos | — | — | — | [EIA](https://www.eia.gov/) |
 
-### Lo que el AIS **no** dice
+#### Lo que estas fuentes **no** dicen
 
-- **El tipo AIS no separa crudo, GNL y GLP.** Los códigos 80–89 significan "buque tanque", con 81–84 por categoría de carga peligrosa. Para separar un metanero de un petrolero hace falta un registro de buques, y los buenos son pagos. Este ADR **no infiere** la carga por el nombre ni por el tamaño: muestra "buque tanque" y el destino declarado.
-- **El destino es texto libre** que escribe la tripulación. Puede estar vacío, mal escrito o desactualizado.
-- **Huecos en mar abierto.** Las redes gratuitas usan estaciones en tierra: cubren costas, puertos y pasos estrechos, no el medio del océano.
-- **Buques que apagan el AIS** (la "flota oscura") no aparecen. La falta de un buque no prueba nada.
+- **El tipo AIS no separa crudo, GNL y GLP.** Los códigos 80–89 son "buque tanque". PortWatch tampoco: su categoría es `tanker`. Separar un metanero de un petrolero pide un registro de buques, y los buenos son pagos. Este ADR **no infiere** la carga.
+- **El destino AIS es texto libre** que escribe la tripulación.
+- **Huecos en mar abierto** (redes en tierra) y **buques con el AIS apagado** (la "flota oscura"). La falta de un buque no prueba nada.
+- **PortWatch llega con una semana de atraso y se revisa.** Un valor de la semana pasada puede cambiar.
+
+### Proyectos que ya hacen esto (¿se puede copiar?)
+
+Búsqueda en GitHub del 30-11-2026:
+
+- **[koala73/worldmonitor](https://github.com/koala73/worldmonitor)** (unas 91 000 estrellas, activo). Tablero de inteligencia global con pasos estrechos, rastreador de Ormuz y buques. Usa justo **IMF PortWatch** (conteos semanales por paso) y **AISStream** (conteo en vivo por un relé WebSocket del lado del servidor). Su licencia es **AGPL-3.0**: copiar su código obligaría a publicar el nuestro con la misma licencia si se sirve en red. **No se copia código.** Sirve como confirmación de que la combinación PortWatch + AISStream funciona y de la forma de pedir los datos.
+- Otros: [Virgile-Roumens/tankers-tracker](https://github.com/Virgile-Roumens/tankers-tracker) y [Kzamd2014/tracker](https://github.com/Kzamd2014/tracker) (petroleros en Ormuz con AIS), [abd2467/chokepoint-rerouting](https://github.com/abd2467/chokepoint-rerouting) (PortWatch). Todos chicos y **sin licencia**: sin licencia no se puede reutilizar nada.
+- **No se scrapean** MarineTraffic, VesselFinder ni sitios parecidos.
+
+Conclusión: no hay un sistema con licencia compatible (MIT, Apache o BSD) que convenga copiar. Se construye propio, en las capas del proyecto, con las mismas fuentes públicas.
 
 ## Decisión (propuesta)
 
-### 1. Fuente
+### 1. Fuentes, por fases
 
-- **Principal: AISStream.io**, porque es la única gratuita y mundial sin aportar un receptor. **Condición:** al registrarse, el dueño confirma que el uso previsto (guardar una muestra y mostrarla en una terminal privada de estudio) está permitido. Como no hay términos publicados, lo más seguro es preguntarles por escrito antes de guardar nada (ver "Pendiente del dueño").
-- **Secundaria, sin clave: Digitraffic** para el golfo de Finlandia (CC BY 4.0, con cita). Sirve para probar la tubería sin registro y cubre una ruta real de exportación de crudo.
-- **Descartadas por ahora:** AISHub (pide un receptor propio), DMA en vivo (pago), MarineCadastre (histórico de EE. UU., términos sin verificar), Kystverket (sin verificar).
+- **Fase 1, sin registro: IMF PortWatch.** Conteos diarios de buques tanque (`n_tanker`) y volumen estimado (`capacity_tanker`) en los pasos estrechos de energía. Semanal, con atraso. Es la base de los "puntos calientes".
+- **Fase 1, ya guardado: eventos de GDELT** (ADR 0020, tabla `gdelt_events`) cerca de cada paso, como capa de "tensión": cuántos eventos de conflicto (códigos CAMEO de conflicto) hubo en un radio configurado en los últimos días. Lo calcula Python, con su propio estudio antes de usarlo para algo más que mostrarlo.
+- **Fase 2, con clave del dueño: AISStream.io** para buques tanque en vivo dentro de zonas chicas alrededor de los pasos. **Condición:** confirmar por escrito que se puede guardar una muestra (no hay términos publicados).
+- **Opcional sin clave: Digitraffic** (golfo de Finlandia) para probar la tubería AIS sin registro.
+- **Descartadas por ahora:** Global Fishing Watch (pide cuenta y es no comercial; queda como alternativa si AISStream no sirve), AISHub (receptor propio), DMA en vivo (pago), EMODnet (mensual, solo UE), NOAA y Kystverket (sin verificar).
 
-### 2. Qué se guarda
+### 2. Pasos estrechos (capa fija del globo)
 
-- Solo buques con `Type` entre **80 y 89** (buques tanque).
-- Solo dentro de **zonas configuradas** en `config/` (puertos de carga y pasos estrechos: por ejemplo Ormuz, Bab el-Mandeb, Suez, Malaca, Gibraltar, el Bósforo, los estrechos daneses, el golfo de Finlandia y la costa del golfo de México). AISStream exige de todos modos una lista de rectángulos (`BoundingBoxes`).
-- Por buque y zona, **una posición cada N minutos** (N en `config/`, propuesta 15). Campos: MMSI, IMO, nombre, tipo, latitud, longitud, velocidad, rumbo, calado declarado, destino declarado, hora AIS y hora de recepción.
-- **Tamaño:** se mide en la prueba chica antes de dejarlo corriendo. Cota superior: buques en zona × (60 / N) × 24 filas por día. Si pasa lo razonable, se sube N o se achican las zonas.
+Ormuz, Bab el-Mandeb, Suez y el oleoducto SUMED, Malaca, Panamá, el Bósforo, el cabo de Buena Esperanza y Dover. La lista, sus nombres en PortWatch (`portname` y `portid`) y el radio de cada zona van en `config/`, validados al arrancar.
 
-### 3. Hora de disponibilidad, sin mirar el futuro (`CLAUDE.md` §5b)
+### 3. Qué se guarda
 
-- `available_at` = **hora UTC en que nuestro proceso recibió el mensaje**. Nunca la hora AIS: un mensaje puede llegar tarde o repetido.
-- Se guarda también la hora AIS (`observed_at`) para ver el atraso. Si el atraso supera un umbral configurable, el dato se marca como viejo.
-- No hay revisiones: un mensaje recibido no cambia. Un dato fijo nuevo (calado, destino) es una fila nueva con su propia `available_at`.
-- Un backtest que use estos datos en la vela `t` solo ve filas con `available_at` ≤ cierre de `t`.
+- **PortWatch:** por paso y día, `n_tanker`, `n_total`, `capacity_tanker`, la fecha del dato y la hora de descarga. Unas 28 × 365 filas por año: chico.
+- **GDELT:** nada nuevo; el conteo se calcula sobre `gdelt_events`.
+- **AIS (fase 2):** solo `Type` entre 80 y 89, solo dentro de las zonas, una posición por buque cada N minutos (N en `config/`, propuesta 15). Campos: MMSI, IMO, nombre, tipo, posición, velocidad, rumbo, calado y destino declarados, hora AIS y hora de recepción. El tamaño se mide en una prueba chica antes de dejarlo corriendo.
 
-### 4. Privacidad
+### 4. Hora de disponibilidad, sin mirar el futuro (`CLAUDE.md` §5b)
 
-- MMSI, IMO, nombre y destino son **datos públicos de navegación** que el buque emite para la seguridad marítima.
-- **No se guarda nada de personas:** ni tripulación, ni indicativo de llamada combinado con otras fuentes para identificar a alguien, ni datos de embarcaciones de recreo (quedan fuera porque no son tipo 80–89).
-- No se publica nada hacia afuera: la terminal es privada.
+- **PortWatch:** `available_at` = la hora en que **nuestra descarga** vio la fila por primera vez. Nunca la fecha del día del dato: el día 10 se publica recién el martes siguiente o más tarde. Una revisión es una fila nueva con su propia `available_at`; la vieja no se toca.
+- **GDELT:** la regla del ADR 0020.
+- **AIS:** `available_at` = hora UTC de recepción; la hora AIS se guarda como `observed_at`.
+- Un backtest en la vela `t` solo ve filas con `available_at` ≤ cierre de `t`.
 
-### 5. Para qué sirve en el estudio
+### 5. Privacidad
 
-- **Contexto del mercado de energía:** cuántos buques tanque hay en cada zona, cuántos esperan frente a un puerto de carga y qué destinos declaran. Se muestra en el globo de la pestaña Energía (#903) junto a los inventarios de la EIA (ADR 0021).
-- **Nunca una señal sin validar.** Cualquier uso en el puntaje pide su propio estudio pre-registrado, con su fila en el presupuesto global de error (`docs/analysis/registro-de-resultados.md`).
-- La UI no calcula nada: muestra lo que entrega el motor.
+MMSI, IMO, nombre y destino son datos públicos de navegación. **No se guarda nada de personas** (ni tripulación, ni embarcaciones de recreo, que no son tipo 80–89). La terminal es privada; no se publica nada.
 
-### 6. Cómo se construye (después de aprobar, no antes)
+### 6. Para qué sirve en el estudio
 
-1. Contrato en `contracts/` (posición y datos fijos del buque, con `available_at` y `observed_at`).
-2. Ingesta en `intelligence/` (Python), con zonas, tipos y N en `config/`, validados al arrancar. Clave en `.env` como `AISSTREAM_API_KEY`, documentada con un valor falso en `.env.example`. La conexión es por WebSocket desde el servidor: AISStream dice "Direct browser connections are not permitted".
-3. Tabla en PostgreSQL y ruta de lectura en el gateway.
-4. El globo cambia de "ejemplo" a los datos reales solo cuando la ruta responde.
+- **Contexto del mercado de energía:** cuántos buques tanque pasaron por Ormuz esta semana frente a su promedio, si hay eventos de conflicto cerca, y, en vivo, cuántos hay en la zona. Se muestra en el globo de la pestaña Energía (#903) junto a la EIA (ADR 0021), con la hora de cada dato.
+- **Probabilidades e incertidumbre, nunca certezas.** Ningún texto dice "va a subir el petróleo". Una caída de tránsitos se muestra como dato con su atraso.
+- **Nunca una señal sin validar.** Cualquier uso en el puntaje pide su propio estudio pre-registrado, con su fila en el presupuesto global de error.
+- La UI no calcula nada: comparaciones como "frente a su promedio" las calcula Python o el motor.
+
+### 7. Cómo se construye (después de aprobar, no antes)
+
+1. Contratos en `contracts/` (paso estrecho por día; posición de buque).
+2. Ingesta de PortWatch en `intelligence/` (Python), semanal, después del martes 9 AM ET, con la descarga CSV del conjunto. Cita: "Source: International Monetary Fund, PortWatch, Daily Chokepoint Transit Calls and Trade Volume Estimates".
+3. Conteo de GDELT por zona en `intelligence/`.
+4. Ruta de lectura en el gateway; el globo cambia de "ejemplo" a datos reales solo cuando la ruta responde.
+5. Fase 2 (AISStream) con la clave en `.env` como `AISSTREAM_API_KEY` y un valor falso en `.env.example`; conexión WebSocket desde el servidor, nunca desde el navegador. Corre solo en el Mac mini.
 
 ## Alternativas consideradas
 
-- **Pagar un proveedor comercial** (MarineTraffic, Kpler, Vortexa): separan crudo, GNL y GLP y cubren el mar abierto por satélite. Se descarta por ahora: el proyecto paga solo si hace falta y con el OK del dueño.
-- **AISHub con un receptor propio:** un receptor en tierra cuesta poco, pero solo vería la costa cercana al Mac mini. No sirve para rutas de energía.
-- **Solo Digitraffic:** gratis y sin registro, pero solo cubre Finlandia.
-- **No hacer nada en vivo y mostrar solo rutas de ejemplo:** es el estado actual del globo hasta que se apruebe este ADR.
+- **Copiar WorldMonitor:** licencia AGPL-3.0, incompatible con mantener el proyecto privado si se sirve en red. Se descarta copiar código; se usa como referencia de qué fuentes funcionan.
+- **Pagar un proveedor** (Kpler, Vortexa, MarineTraffic): separan crudo y GNL y ven el mar abierto. Se descarta por ahora: se paga solo si hace falta y con el OK del dueño.
+- **Solo AIS en vivo, sin PortWatch:** más inmediato, pero pide clave, no tiene términos publicados y deja huecos. PortWatch da la serie larga y comparable.
+- **Solo rutas de ejemplo:** es el estado actual del globo hasta que se apruebe este ADR.
 
 ## Riesgos y consecuencias
 
-- **Términos sin publicar (AISStream).** Si no permiten guardar, se muestra solo en vivo sin guardar, o se usa solo Digitraffic. No se guarda nada hasta tener la respuesta por escrito.
-- **Servicio sin garantía.** AISStream no promete disponibilidad. El globo debe decir "sin datos" cuando falla, nunca inventar.
-- **Datos incompletos por diseño** (huecos en mar abierto, AIS apagado, destino libre). La UI lo dice al lado del globo.
-- **Cupo:** 3 conexiones por cuenta alcanzan para una ingesta. Corre solo en el Mac mini (`docs/guides/trabajo-en-paralelo.md`).
+- **PortWatch revisa y se atrasa.** Se guarda cada versión con su `available_at`.
+- **La API de consultas de PortWatch falló el 30-11-2026** (`400 Invalid URL`). La ingesta usa la descarga CSV y avisa si falla; no inventa.
+- **Términos de AISStream sin publicar.** No se guarda nada de AIS hasta tener la respuesta por escrito.
+- **Datos incompletos por diseño.** La UI lo dice al lado del globo.
 
 ## Pendiente del dueño al aprobar
 
-1. Entrar a <https://aisstream.io/>, **Sign in with GitHub**, y leer lo que muestre el registro. Si aparecen términos, aceptarlos es decisión del dueño.
-2. Como no hay términos publicados, escribirles (el contacto está en su sitio) y preguntar si se puede **guardar una muestra** de posiciones de buques tanque para uso privado de estudio. Guardar la respuesta en el Issue #902.
-3. En **Account**, crear la clave y ponerla en el `.env` del Mac mini como `AISSTREAM_API_KEY`. Nunca en el repo ni en un Issue.
-4. Aprobar o cambiar: las zonas, N = 15 minutos y el uso de Digitraffic como secundaria.
-5. Dejar el OK en #902 con sus palabras y la fecha.
+1. Aprobar la **fase 1** (PortWatch y el conteo de GDELT): no pide registro ni clave.
+2. Para la **fase 2**: entrar a <https://aisstream.io/>, **Sign in with GitHub**, leer lo que muestre el registro (aceptarlo es decisión del dueño), escribirles para confirmar que se puede guardar una muestra para uso privado de estudio, crear la clave en **Account** y ponerla en el `.env` del Mac mini como `AISSTREAM_API_KEY`. Nunca en el repo ni en un Issue.
+3. Aprobar o cambiar la lista de pasos estrechos, los radios y N = 15 minutos.
+4. Dejar el OK en #902 con sus palabras y la fecha.
