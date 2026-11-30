@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/gateway_chokepoints.v1.schema.json",
+  "title": "Gateway chokepoints v1",
+  "description": "Respuesta de GET /api/v1/chokepoints del gateway (ADR 0022, #998): los pasos estrechos de energía de config/chokepoints.toml con sus últimos días de IMF PortWatch y el último conteo de conflicto de GDELT, para el globo de la terminal. Solo lectura. Sale solo lo disponible hasta la hora del pedido (available_at y computed_at ≤ as_of); de cada día, la última versión. Las cifras son de las fuentes tal cual; el gateway no calcula promedios ni cambios. Es contexto, no una señal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["as_of", "sources", "chokepoints"],
+  "$defs": {
+    "utc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+    "day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+  },
+  "properties": {
+    "as_of": { "description": "Hora del pedido, en UTC.", "$ref": "#/$defs/utc" },
+    "sources": {
+      "description": "Citas que la UI muestra tal cual.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["transits", "conflict"],
+      "properties": {
+        "transits": { "const": "International Monetary Fund, PortWatch, Daily Chokepoint Transit Calls and Trade Volume Estimates" },
+        "conflict": { "const": "The GDELT Project" }
+      }
+    },
+    "chokepoints": {
+      "description": "Una entrada por paso de config/chokepoints.toml, en ese orden, aunque no tenga datos.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["chokepoint_id", "name", "lon", "lat", "days", "conflict"],
+        "properties": {
+          "chokepoint_id": { "type": "string", "pattern": "^chokepoint[0-9]{1,3}$" },
+          "name": { "description": "Nombre en español (config/chokepoints.toml).", "type": "string", "minLength": 1 },
+          "lon": { "description": "Longitud para el globo, en grados (config). Solo para dibujar.", "type": "number", "minimum": -180, "maximum": 180 },
+          "lat": { "description": "Latitud para el globo, en grados (config). Solo para dibujar.", "type": "number", "minimum": -90, "maximum": 90 },
+          "days": {
+            "description": "Los últimos días de PortWatch (hasta [chokepoints] days de config/gateway.toml), del más viejo al más nuevo. Vacío si no hay.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["date", "n_tanker", "n_total", "capacity_tanker", "available_at"],
+              "properties": {
+                "date": { "$ref": "#/$defs/day" },
+                "n_tanker": { "type": "integer", "minimum": 0 },
+                "n_total": { "type": "integer", "minimum": 0 },
+                "capacity_tanker": { "description": "Toneladas métricas.", "type": "integer", "minimum": 0 },
+                "available_at": { "$ref": "#/$defs/utc" }
+              }
+            }
+          },
+          "conflict": {
+            "description": "El último conteo de GDELT del paso; null si no hay.",
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["computed_at", "window_days", "n_events"],
+                "properties": {
+                  "computed_at": { "$ref": "#/$defs/utc" },
+                  "window_days": { "type": "integer", "minimum": 1, "maximum": 90 },
+                  "n_events": { "type": "integer", "minimum": 0 }
+                }
+              },
+              { "type": "null" }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
