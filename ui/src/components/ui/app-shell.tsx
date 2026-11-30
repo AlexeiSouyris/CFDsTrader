@@ -8,6 +8,7 @@
  */
 import {
   Bell,
+  ChevronDown,
   Clock3,
   Ellipsis,
   House,
@@ -44,8 +45,9 @@ import type { InstrumentInfo } from '@/lib/liquidity-contracts'
 import { useDismiss } from '@/lib/floating'
 import { focusInstrument, focusTimeframe, OPEN_SEARCH_EVENT } from '@/lib/terminal-focus'
 import { useChartTools } from '@/lib/use-chart-tools'
+import { useCollapsedGroups } from '@/lib/nav-collapse'
 import { cn } from '@/lib/utils'
-import { ViewsMenu, type MenuGroup } from '@/components/ui/views-menu'
+import { ViewsMenu, type NavGroupView } from '@/components/ui/views-menu'
 
 export type ShellView = {
   id: string
@@ -61,9 +63,8 @@ type Popover = 'notices' | 'settings' | 'keys' | null
 export function AppShell({
   brand = 'CFDsTrader',
   views,
-  nav = views,
-  bar = nav,
-  menu,
+  groups,
+  bar = views,
   home = views[0].id,
   tabs = [],
   active,
@@ -80,12 +81,13 @@ export function AppShell({
 }: {
   brand?: string
   views: ShellView[]
-  /** las secciones de la barra lateral y la del celular (las demás vistas, en la paleta) */
-  nav?: ShellView[]
+  /**
+   * El menú por grupos (#992): la barra lateral, "Todas las vistas" (lo abre "Más") y el orden de la
+   * paleta. Sin grupos, la barra lateral lista todas las vistas.
+   */
+  groups?: NavGroupView[]
   /** las de la barra de abajo del celular (#618): pocas, para que entren sin desplazarse */
   bar?: ShellView[]
-  /** "Todas las vistas" (#618): cada sección con las vistas de adentro; lo abre "Más" */
-  menu?: MenuGroup[]
   /** la sección de la vista abierta: la que se marca en la navegación */
   section?: string
   /** la vista de inicio: a la que lleva el logo */
@@ -110,7 +112,14 @@ export function AppShell({
   const [searching, setSearching] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   // sin menú, "Más" abre la paleta (que también lista las vistas)
-  const openMore = () => (menu ? setMenuOpen(true) : setSearching(true))
+  const menu = groups ?? [{ id: 'todas', items: views.map((view) => ({ view, children: [] })) }]
+  const openMore = () => (groups ? setMenuOpen(true) : setSearching(true))
+  // el título del grupo de cada vista, para la paleta (#992)
+  const groupTitle = Object.fromEntries(
+    menu.flatMap((g) =>
+      g.title ? g.items.flatMap((i) => [i.view, ...i.children].map((v) => [v.id, g.title!])) : [],
+    ),
+  )
   const [seen, setSeen] = useState(false)
   const current = heading ?? views.find((v) => v.id === active) ?? views[0]
   const homeLabel = views.find((v) => v.id === home)?.label ?? home
@@ -334,14 +343,13 @@ export function AppShell({
       </header>
 
       <div className="relative flex min-w-0 flex-1">
-        <Dock
-          views={nav}
+        <SideNav
+          groups={menu}
           active={active}
           section={section}
           fkeys={fkeys}
           onSelect={onSelect}
-          onMore={menu ? openMore : undefined}
-          side
+          onMore={groups ? openMore : undefined}
         />
         <main
           id="contenido"
@@ -387,9 +395,9 @@ export function AppShell({
         onMore={openMore}
       />
 
-      {menuOpen && menu && (
+      {menuOpen && groups && (
         <ViewsMenu
-          groups={menu}
+          groups={groups}
           active={active}
           section={section}
           onClose={() => setMenuOpen(false)}
@@ -408,6 +416,7 @@ export function AppShell({
       {searching && (
         <CommandPalette
           views={views}
+          groupTitle={groupTitle}
           fkeys={fkeys}
           active={active}
           theme={theme}
@@ -580,6 +589,186 @@ function SettingsGroup({
   )
 }
 
+/** Un enlace a una vista: con su hash (entra en el historial); un clic normal no recarga. */
+function ViewLink({
+  view: { id, label, icon: Icon },
+  active,
+  section,
+  fkey,
+  sub = false,
+  onSelect,
+}: {
+  view: ShellView
+  active: string
+  section: string
+  fkey?: string
+  /** una vista de adentro (Multigráfico bajo Gráficos): más chica y corrida */
+  sub?: boolean
+  onSelect: (id: string) => void
+}) {
+  const on = id === active || (!sub && id === section)
+  return (
+    <a
+      href={`#${id}`}
+      aria-current={id === active ? 'page' : on ? 'true' : undefined}
+      aria-keyshortcuts={fkey}
+      title={fkey ? `${label} (${fkey})` : label}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return
+        e.preventDefault()
+        onSelect(id)
+      }}
+      className={cn(
+        'flex items-center rounded-sm border-l-2 font-bold',
+        sub
+          ? 'ml-4 min-h-7 gap-2 px-2 text-[10.5px]'
+          : 'min-h-9 gap-2.5 px-2 text-[11px] lg:px-2.5',
+        on
+          ? 'border-primary bg-surface text-foreground'
+          : 'border-transparent text-muted-foreground hover:bg-surface hover:text-foreground',
+      )}
+    >
+      {!sub && (
+        <Icon className={cn('size-[16px] shrink-0', on && 'text-primary')} aria-hidden="true" />
+      )}
+      {/* el nombre es el texto visible (WCAG 2.5.3); entre 768 y 1024 px, solo para el lector */}
+      <span className="min-w-0 flex-1 items-center lg:flex">
+        <span className="sr-only truncate lg:not-sr-only">{label}</span>
+        {fkey && (
+          <kbd
+            aria-hidden
+            className="ml-auto hidden text-[10px] font-normal text-muted-foreground lg:inline"
+          >
+            {fkey}
+          </kbd>
+        )}
+      </span>
+    </a>
+  )
+}
+
+/**
+ * La barra lateral por grupos (#992): Inicio solo arriba y cada grupo con su título, plegable. Lo
+ * plegado se recuerda en este navegador (`lib/nav-collapse.ts`); el grupo de la vista abierta se ve
+ * siempre abierto. Entre 768 y 1024 px la barra es de íconos: los títulos pasan a ser una línea y
+ * los grupos se ven todos.
+ */
+function SideNav({
+  groups,
+  active,
+  section,
+  fkeys,
+  onSelect,
+  onMore,
+}: {
+  groups: NavGroupView[]
+  active: string
+  section: string
+  fkeys: Readonly<Record<string, string>>
+  onSelect: (id: string) => void
+  /** abre "Todas las vistas" (#618) */
+  onMore?: () => void
+}) {
+  const current = groups.find((g) => g.items.some((i) => i.view.id === section))?.id
+  const { isOpen, toggle } = useCollapsedGroups(current)
+  const base = useId()
+  return (
+    <nav
+      aria-label="Accesos"
+      className="sticky top-[45px] hidden h-[calc(100svh-45px-29px)] w-12 shrink-0 flex-col gap-0.5 self-start overflow-y-auto border-r border-border bg-card p-1 md:flex lg:w-44"
+    >
+      {groups.map((g) => {
+        const open = isOpen(g.id)
+        const listId = `${base}-${g.id}`
+        return (
+          <div
+            key={g.id}
+            data-nav-group={g.id}
+            className="grid gap-0.5"
+            {...(g.title ? { role: 'group', 'aria-labelledby': `${listId}-title` } : {})}
+          >
+            {g.title && (
+              <>
+                <span aria-hidden className="mx-1 my-1 h-px bg-border lg:hidden" />
+                <button
+                  type="button"
+                  id={`${listId}-title`}
+                  aria-expanded={open}
+                  aria-controls={listId}
+                  title={
+                    g.id === current
+                      ? 'El grupo de la vista abierta queda abierto'
+                      : open
+                        ? `Plegar ${g.title}`
+                        : `Desplegar ${g.title}`
+                  }
+                  onClick={() => toggle(g.id)}
+                  className="mt-2 hidden min-h-7 items-center justify-between gap-1 rounded-sm px-2.5 text-[10px] font-bold tracking-[0.06em] whitespace-nowrap text-muted-foreground uppercase hover:bg-surface hover:text-foreground lg:flex"
+                >
+                  {g.title}
+                  <ChevronDown
+                    className={cn('size-3.5 shrink-0 transition-transform', !open && '-rotate-90')}
+                    aria-hidden="true"
+                  />
+                </button>
+              </>
+            )}
+            {/* plegado: se esconde solo en la barra ancha (en la de íconos no hay títulos) */}
+            <ul
+              id={listId}
+              data-collapsed={!open || undefined}
+              className={cn('grid gap-0.5', !open && 'lg:hidden')}
+            >
+              {g.items.map(({ view, children }) => (
+                <li key={view.id} className="grid gap-0.5">
+                  <ViewLink
+                    view={view}
+                    active={active}
+                    section={section}
+                    fkey={fkeys[view.id]}
+                    onSelect={onSelect}
+                  />
+                  {children.length > 0 && (
+                    <ul className="hidden gap-0.5 lg:grid">
+                      {children.map((c) => (
+                        <li key={c.id}>
+                          <ViewLink
+                            view={c}
+                            active={active}
+                            section={section}
+                            sub
+                            onSelect={onSelect}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })}
+      {onMore && (
+        <>
+          <span aria-hidden className="mx-1 my-1 h-px bg-border" />
+          <button
+            type="button"
+            aria-label="Más vistas"
+            title="Todas las vistas"
+            onClick={onMore}
+            className="flex min-h-9 w-full shrink-0 items-center gap-2 rounded-sm px-2.5 text-[11px] font-bold text-muted-foreground hover:bg-surface hover:text-foreground"
+          >
+            <Ellipsis className="size-[16px]" aria-hidden="true" />
+            <span className="hidden lg:inline">Más vistas</span>
+          </button>
+        </>
+      )}
+    </nav>
+  )
+}
+
+/** La barra de abajo del celular (#618): las pestañas principales y "Más", sin desplazarse. */
 function Dock({
   views,
   active,
@@ -587,7 +776,6 @@ function Dock({
   fkeys = {},
   onSelect,
   onMore,
-  side = false,
 }: {
   views: ShellView[]
   active: string
@@ -596,95 +784,55 @@ function Dock({
   fkeys?: Readonly<Record<string, string>>
   onSelect: (id: string) => void
   /** abre "Todas las vistas" (#618) */
-  onMore?: () => void
-  side?: boolean
+  onMore: () => void
 }) {
-  // la vista abierta no está en esta barra (por ejemplo Noticias en la de abajo): se marca "Más"
+  // la vista abierta no está en esta barra (por ejemplo Noticias): se marca "Más"
   const elsewhere = !views.some((v) => v.id === section)
-  const more = onMore && (
-    <button
-      type="button"
-      aria-label={elsewhere ? 'Más vistas (la abierta está ahí)' : 'Más vistas'}
-      title="Todas las vistas"
-      onClick={onMore}
-      className={cn(
-        'flex min-h-9 shrink-0 items-center gap-2 text-[11px] font-bold',
-        side
-          ? 'w-full rounded-sm px-2.5 text-muted-foreground hover:bg-surface hover:text-foreground'
-          : 'min-w-[56px] flex-col justify-center gap-0.5 px-2 py-1',
-        elsewhere && (side ? 'text-primary' : 'border-t-2 border-primary text-primary'),
-      )}
-    >
-      <Ellipsis className="size-[16px]" aria-hidden="true" />
-      <span className={cn(side && 'hidden lg:inline')}>{side ? 'Más vistas' : 'Más'}</span>
-    </button>
-  )
-
-  const links = (
-    <nav
-      aria-label={side ? 'Accesos' : 'Vistas'}
-      className={cn(
-        'flex',
-        side
-          ? 'sticky top-[45px] hidden h-[calc(100svh-45px-29px)] w-12 shrink-0 flex-col gap-0.5 self-start overflow-y-auto border-r border-border bg-card p-1 md:flex lg:w-44'
-          : 'min-w-0 flex-1 justify-between',
-      )}
-    >
-      {views.map(({ id, label, short, icon: Icon }) => {
-        const on = id === section
-        const key = fkeys[id]
-        return (
-          <a
-            key={id}
-            href={`#${id}`}
-            aria-current={id === active ? 'page' : on ? 'true' : undefined}
-            aria-keyshortcuts={key}
-            title={side ? (key ? `${label} (${key})` : label) : undefined}
-            onClick={(e) => {
-              if (e.metaKey || e.ctrlKey || e.shiftKey) return
-              e.preventDefault()
-              onSelect(id)
-            }}
-            className={cn(
-              'flex min-h-9 items-center text-[11px] font-bold',
-              side
-                ? 'gap-2.5 rounded-sm border-l-2 px-2 lg:px-2.5'
-                : 'min-w-0 flex-1 flex-col justify-center gap-0.5 border-t-2 px-1 py-1 whitespace-nowrap',
-              on
-                ? 'border-primary bg-surface text-foreground'
-                : 'border-transparent text-muted-foreground hover:bg-surface hover:text-foreground',
-            )}
-          >
-            <Icon className={cn('size-[16px] shrink-0', on && 'text-primary')} aria-hidden="true" />
-            {side ? (
-              // el nombre es el texto visible (WCAG 2.5.3); entre 768 y 1024 px, solo para el lector
-              <span className="min-w-0 flex-1 items-center lg:flex">
-                <span className="sr-only truncate lg:not-sr-only">{label}</span>
-                {key && (
-                  <kbd
-                    aria-hidden
-                    className="ml-auto hidden text-[10px] font-normal text-muted-foreground lg:inline"
-                  >
-                    {key}
-                  </kbd>
-                )}
-              </span>
-            ) : (
-              <span>{short}</span>
-            )}
-          </a>
-        )
-      })}
-      {side && more && <span aria-hidden className="mx-1 my-1 h-px bg-border" />}
-      {side && more}
-    </nav>
-  )
-  if (side) return links
-  // en el celular: las pestañas principales y "Más", sin desplazarse (#618)
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 flex items-stretch border-t border-rule bg-card px-1 pb-[env(safe-area-inset-bottom)] md:hidden">
-      {links}
-      {more}
+      <nav aria-label="Vistas" className="flex min-w-0 flex-1 justify-between">
+        {views.map(({ id, short, icon: Icon }) => {
+          const on = id === section
+          return (
+            <a
+              key={id}
+              href={`#${id}`}
+              aria-current={id === active ? 'page' : on ? 'true' : undefined}
+              aria-keyshortcuts={fkeys[id]}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey) return
+                e.preventDefault()
+                onSelect(id)
+              }}
+              className={cn(
+                'flex min-h-9 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-t-2 px-1 py-1 text-[11px] font-bold whitespace-nowrap',
+                on
+                  ? 'border-primary bg-surface text-foreground'
+                  : 'border-transparent text-muted-foreground hover:bg-surface hover:text-foreground',
+              )}
+            >
+              <Icon
+                className={cn('size-[16px] shrink-0', on && 'text-primary')}
+                aria-hidden="true"
+              />
+              <span>{short}</span>
+            </a>
+          )
+        })}
+      </nav>
+      <button
+        type="button"
+        aria-label={elsewhere ? 'Más vistas (la abierta está ahí)' : 'Más vistas'}
+        title="Todas las vistas"
+        onClick={onMore}
+        className={cn(
+          'flex min-h-9 min-w-[56px] shrink-0 flex-col items-center justify-center gap-0.5 px-2 py-1 text-[11px] font-bold',
+          elsewhere && 'border-t-2 border-primary text-primary',
+        )}
+      >
+        <Ellipsis className="size-[16px]" aria-hidden="true" />
+        <span>Más</span>
+      </button>
     </div>
   )
 }
@@ -769,6 +917,7 @@ const CHART_VIEWS = ['graficos', 'multigrafico']
 
 function CommandPalette({
   views,
+  groupTitle,
   fkeys,
   active: view,
   theme,
@@ -778,6 +927,8 @@ function CommandPalette({
   onSelect,
 }: {
   views: ShellView[]
+  /** el grupo del menú de cada vista (#992): se muestra y se busca */
+  groupTitle: Readonly<Record<string, string>>
   fkeys: Readonly<Record<string, string>>
   /** la vista abierta: en Gráficos y Multigráfico el timeframe se aplica ahí mismo */
   active: string
@@ -852,8 +1003,8 @@ function CommandPalette({
       key: `view:${v.id}`,
       group: 'Vistas' as const,
       label: v.label,
-      detail: v.description,
-      text: `${v.label} ${v.description}`,
+      detail: groupTitle[v.id] ? `${groupTitle[v.id]} · ${v.description}` : v.description,
+      text: `${v.label} ${groupTitle[v.id] ?? ''} ${v.description}`,
       icon: v.icon,
       hotkey: fkeys[v.id],
       run: () => onSelect(v.id),

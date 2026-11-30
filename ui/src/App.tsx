@@ -20,21 +20,13 @@ import { introOnStart, introPreview, markIntroSeen } from '@/lib/intro-pref'
 import { loginIntroWanted, preloadLoginIntro } from '@/lib/login-intro'
 import { whenIdle } from '@/lib/lazy-view'
 import { useTabSwipe } from '@/lib/use-tab-swipe'
-import {
-  BAR_VIEWS,
-  FKEYS,
-  HOME_VIEW,
-  MAIN_TABS,
-  MENU_GROUPS,
-  NAV_SECTIONS,
-  sectionOf,
-  VIEWS,
-} from '@/views/nav'
+import { BAR_VIEWS, FKEYS, HOME_VIEW, MAIN_TABS, NAV_GROUPS, sectionOf, VIEWS } from '@/views/nav'
 import {
   AcademyView,
   BacktestView,
   ChartsView,
   CompetitionView,
+  EnergyView,
   FundView,
   GlossaryView,
   HomeView,
@@ -86,9 +78,12 @@ const systemTheme = (): Theme =>
 const order = (id: string) => VIEWS.findIndex((v) => v.id === id)
 const TABS = MAIN_TABS.map((id) => VIEWS.find((v) => v.id === id)!)
 const byId = (id: string) => VIEWS.find((v) => v.id === id)!
-const NAV = NAV_SECTIONS.map(byId)
 const BAR = BAR_VIEWS.map(byId)
-const MENU = MENU_GROUPS.map((g) => ({ view: byId(g.id), children: g.children.map(byId) }))
+const GROUPS = NAV_GROUPS.map((g) => ({
+  id: g.id,
+  title: g.title,
+  items: g.items.map((i) => ({ view: byId(i.id), children: i.children.map(byId) })),
+}))
 const navTo = (id: string) => (prev: { view: string; dir: number }) => ({
   view: id,
   dir: Math.sign(order(id) - order(prev.view)),
@@ -223,9 +218,8 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
         {stage === 'app' && (
           <AppShell
             views={VIEWS}
-            nav={NAV}
+            groups={GROUPS}
             bar={BAR}
-            menu={MENU}
             section={sectionOf(view)}
             home={HOME_VIEW}
             tabs={TABS}
@@ -261,6 +255,7 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
                   {view === 'multigrafico' && <MultichartView />}
                   {view === 'liquidez' && <LiquidityView />}
                   {view === 'noticias' && <NewsView />}
+                  {view === 'energia' && <EnergyView />}
                   {view === 'operaciones' && <JournalView />}
                   {view === 'fondo' && <FundView />}
                   {view === 'competencia' && <CompetitionView />}

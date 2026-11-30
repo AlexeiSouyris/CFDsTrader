@@ -1,8 +1,9 @@
 /**
- * "Todas las vistas" (#618): cada sección del mapa con las vistas que viven adentro (Panel en
- * Inicio, Multigráfico en Gráficos, Performance, Propuestas, Liquidez y Glosario en Investigación).
- * Lo abre "Más" en la barra de abajo del celular y en la barra lateral: así cualquier vista queda a
- * dos toques. Es un diálogo modal (`showModal`): Esc o un toque afuera lo cierran y el foco vuelve
+ * "Todas las vistas" (#618): los mismos grupos y el mismo orden que la barra lateral (#992): Inicio
+ * arriba y después Aprender, Operar (simulación), Analizar y Mercado, cada sección con las vistas
+ * que viven adentro (Panel en Inicio, Multigráfico en Gráficos, Performance y Propuestas en
+ * Investigación). Lo abre "Más" en la barra de abajo del celular y en la barra lateral: así
+ * cualquier vista queda a dos toques. Es un diálogo modal (`showModal`): Esc o un toque afuera lo cierran y el foco vuelve
  * al botón. No sube el teclado, a diferencia de la paleta (que se abre desde acá con "Buscar").
  */
 import { Search, X } from 'lucide-react'
@@ -12,6 +13,8 @@ import type { ShellView } from '@/components/ui/app-shell'
 import { cn } from '@/lib/utils'
 
 export type MenuGroup = { view: ShellView; children: ShellView[] }
+/** Un grupo del menú (#992): sin título, el de Inicio. */
+export type NavGroupView = { id: string; title?: string; items: MenuGroup[] }
 
 export function ViewsMenu({
   groups,
@@ -21,7 +24,7 @@ export function ViewsMenu({
   onSearch,
   onClose,
 }: {
-  groups: MenuGroup[]
+  groups: NavGroupView[]
   active: string
   section: string
   onSelect: (id: string) => void
@@ -99,20 +102,36 @@ export function ViewsMenu({
         </button>
       </header>
       <nav aria-label="Todas las vistas">
-        <ul className="grid gap-1">
-          {groups.map((g) => (
-            <li key={g.view.id}>
-              {link(g.view, false)}
-              {g.children.length > 0 && (
-                <ul className="mt-0.5 grid gap-0.5">
-                  {g.children.map((c) => (
-                    <li key={c.id}>{link(c, true)}</li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
+        {groups.map((group) => (
+          <section
+            key={group.id}
+            aria-labelledby={group.title ? `views-menu-${group.id}` : undefined}
+            className="mt-2 first:mt-0"
+          >
+            {group.title && (
+              <h3
+                id={`views-menu-${group.id}`}
+                className="mb-1 border-t border-border px-2.5 pt-2 text-[10px] font-bold tracking-[0.1em] text-muted-foreground uppercase"
+              >
+                {group.title}
+              </h3>
+            )}
+            <ul className="grid gap-1">
+              {group.items.map((g) => (
+                <li key={g.view.id}>
+                  {link(g.view, false)}
+                  {g.children.length > 0 && (
+                    <ul className="mt-0.5 grid gap-0.5">
+                      {g.children.map((c) => (
+                        <li key={c.id}>{link(c, true)}</li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </nav>
       <button
         type="button"

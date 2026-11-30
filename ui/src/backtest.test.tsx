@@ -1,5 +1,5 @@
 /**
- * Backtest (#872): apartado propio entre Inicio y Terminal, con las corridas que manda el motor. Las
+ * Backtest (#872): apartado propio (desde #992, el primero del grupo Analizar), con las corridas que manda el motor. Las
  * corridas se mudaron de Performance sin duplicarse.
  */
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
 import { BACKTEST_RUNS } from '@/mocks'
 import { BacktestView } from '@/views/backtest'
-import { NAV_SECTIONS, VIEWS } from '@/views/nav'
+import { NAV_GROUPS, NAV_SECTIONS, VIEWS } from '@/views/nav'
 import { PerformanceView } from '@/views/performance'
 
 afterEach(() => {
@@ -23,27 +23,20 @@ const offline = () =>
     vi.fn(async () => new Response('', { status: 503 })),
   )
 
-describe('Backtest en la navegación (#872)', () => {
-  it('va justo después de Inicio y antes de Terminal', () => {
-    expect(NAV_SECTIONS.slice(0, 3)).toEqual(['inicio', 'backtest', 'terminal'])
-    expect(VIEWS.slice(0, 3).map((v) => v.id)).toEqual(['inicio', 'backtest', 'terminal'])
+describe('Backtest en la navegación (#872, #992)', () => {
+  it('abre el grupo Analizar (el dueño lo pasó ahí en #992)', () => {
+    const analyze = NAV_GROUPS.find((g) => g.id === 'analizar')!
+    expect(analyze.items[0].id).toBe('backtest')
+    expect(NAV_SECTIONS).toContain('backtest')
     expect(VIEWS.find((v) => v.id === 'backtest')?.label).toBe('Backtest')
   })
 
-  it('la barra lateral muestra Inicio, Backtest y Terminal en ese orden, y #backtest la abre', () => {
+  it('la barra lateral lo muestra en Analizar y #backtest lo abre', () => {
     offline()
     render(<App initialStage="app" />)
-    // la barra lateral (la del celular lleva solo las pestañas principales y "Más")
     const nav = screen.getByRole('navigation', { name: 'Accesos' })
-    const labels = within(nav)
-      .getAllByRole('link')
-      .map((a) => a.textContent ?? '')
-    const at = (label: string) => labels.findIndex((t) => t.includes(label))
-    expect(at('Inicio')).toBeGreaterThanOrEqual(0)
-    expect(at('Backtest')).toBe(at('Inicio') + 1)
-    expect(at('Terminal')).toBe(at('Backtest') + 1)
-
-    fireEvent.click(within(nav).getByRole('link', { name: /Backtest/ }))
+    const group = within(nav).getByRole('group', { name: 'Analizar' })
+    fireEvent.click(within(group).getByRole('link', { name: /Backtest/ }))
     expect(location.hash).toBe('#backtest')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Backtest')
   })
