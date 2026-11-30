@@ -47,8 +47,12 @@ ui_deps() {
 }
 
 if [ "$MODE" = prod ]; then
-  # El gateway lee ui/dist al arrancar: la UI tiene que estar compilada antes.
-  if [ ! -f "$ROOT/ui/dist/index.html" ]; then
+  # El gateway lee ui/dist al arrancar: la UI tiene que estar compilada antes. Se recompila si
+  # falta o si quedó vieja (algún fuente más nuevo que dist/index.html, por ejemplo tras un
+  # `git pull`, #949).
+  DIST="$ROOT/ui/dist/index.html"
+  if [ ! -f "$DIST" ] || [ -n "$(find "$ROOT/ui/src" "$ROOT/ui/public" "$ROOT/ui/index.html" \
+    "$ROOT/ui/package-lock.json" "$ROOT/ui/vite.config.ts" -newer "$DIST" -print -quit 2>/dev/null)" ]; then
     echo "▶ compilando la UI…"
     (cd "$ROOT/ui" && ui_deps && npm run build)
   fi
