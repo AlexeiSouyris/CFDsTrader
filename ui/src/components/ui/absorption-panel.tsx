@@ -22,9 +22,9 @@ export function AbsorptionNote({ volume, params }: { volume: boolean; params?: A
       className="grid gap-1 text-[12px]"
     >
       <p>
-        <strong>Educativo y provisorio: no es una señal de operar.</strong> Una aproximación desde
-        velas (sin delta ni libro): mucho volumen, poco avance y un nivel del motor. Los umbrales
-        son una propuesta que el dueño todavía no aprobó, y nadie los probó como ventaja.{' '}
+        <strong>Educativo: no es una señal de operar.</strong> Una aproximación desde velas (sin
+        delta ni libro): mucho volumen, poco avance y un nivel del motor. Los umbrales son una
+        propuesta que el dueño todavía no aprobó, y nadie los probó como ventaja.{' '}
         <a
           href="#academia"
           onClick={() => focusLesson('11.4')}

@@ -78,8 +78,8 @@ min_body_ratio = "0.7"
 window_bars = 20
 
 # --- Absorción aproximada desde velas (#916; lección 11.4 de la Academia). ---
-# VALORES PROVISORIOS Y EDUCATIVOS, propuestos en el Issue #916 y en la lección 11.4: el dueño
-# todavía no los aprobó y nadie los probó como ventaja (no hay fila del registro de resultados).
+# VALORES EDUCATIVOS aprobados por el dueño el 30-11-2026 (#1009), propuestos en el Issue #916 y en
+# la lección 11.4. Nadie los probó como ventaja (no hay fila del registro de resultados).
 # NO es una señal ni una estrategia: no suma al puntaje, no toca el riesgo, el paper ni las órdenes.
 # Si alguien la quiere probar, va como hipótesis pre-registrada (presupuesto global, CLAUDE.md §5b).
 # Solo con volumen real (futuros de Databento o IBKR); el CFD de IG no trae volumen: «sin datos».

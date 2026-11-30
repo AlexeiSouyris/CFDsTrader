@@ -32,8 +32,8 @@ operó, no quién agredió.
    tolerancia (lección 4.2).
 
 Las 20 velas son la misma ventana que usa el motor para el volumen de la barrida (lección 5.2).
-Los umbrales **2** y **0,5** son una **propuesta de esta lección, provisoria**: el dueño todavía
-no los aprobó y nadie los probó como ventaja. El motor ya la calcula (Issue #916): en
+Los umbrales **2** y **0,5** los **aprobó el dueño el 30-11-2026** (#1009) como valores de esta
+lección; nadie los probó como ventaja. El motor ya la calcula (Issue #916): en
 **Liquidez**, con velas de 15 m de **futuros**, la capa **«Absorción aproximada»** (se abre al
 aprobar esta lección) marca la vela recién al **cierre** (nunca la vela en curso), y la marca no
 cambia después. Los niveles son los del motor: el mapa de liquidez, los niveles de sesión
@@ -139,7 +139,7 @@ grandes, los datos que hacen falta y lo que la absorción no dice. Aprobás con 
 ## Desbloquea
 
 Abre la capa **«Absorción aproximada»** de Liquidez (15 m, solo con futuros): la definición de la
-sección 3 calculada por el motor, con valores provisorios. La de trades grandes no existe: sin
+sección 3 calculada por el motor, con los valores que aprobó el dueño. La de trades grandes no existe: sin
 trades uno por uno el motor no la puede buscar.
 
 ## Cifras y fuentes
@@ -148,11 +148,11 @@ trades uno por uno el motor no la puede buscar.
 |---|---|---|---|
 | Velas de la mediana del volumen (la misma ventana que la barrida) | 20 (`20`) | `config/liquidity.toml` `sweep_volume.median_bars` | A |
 | Velas del ATR | 14 (`14`) | `config/patterns.toml` `candles.atr_period` | A |
-| Velas de la mediana del detector del motor (provisorio) | 20 (`20`) | `config/liquidity.toml` `absorption.median_bars` | A |
-| Volumen relativo mínimo del detector (provisorio) | 2 (`2`) | `config/liquidity.toml` `absorption.min_relative_volume` | A |
-| Rango máximo del detector, en ATR (provisorio) | 0,5 (`0.5`) | `config/liquidity.toml` `absorption.max_range_atr` | A |
+| Velas de la mediana del detector del motor (aprobado por el dueño, #1009) | 20 (`20`) | `config/liquidity.toml` `absorption.median_bars` | A |
+| Volumen relativo mínimo del detector (aprobado por el dueño, #1009) | 2 (`2`) | `config/liquidity.toml` `absorption.min_relative_volume` | A |
+| Rango máximo del detector, en ATR (aprobado por el dueño, #1009) | 0,5 (`0.5`) | `config/liquidity.toml` `absorption.max_range_atr` | A |
 | Velas del ATR del detector | 14 (`14`) | `config/liquidity.toml` `absorption.atr_period` | A |
-| Tolerancia del toque del detector, en ATR (provisorio) | 0,1 (`0.1`) | `config/liquidity.toml` `absorption.touch_tolerance_atr` | A |
-| Velas del giro (contexto, provisorio) | 3 (`3`) | `config/liquidity.toml` `absorption.confirm_bars` | A |
+| Tolerancia del toque del detector, en ATR (aprobado por el dueño, #1009) | 0,1 (`0.1`) | `config/liquidity.toml` `absorption.touch_tolerance_atr` | A |
+| Velas del giro (contexto, aprobado por el dueño, #1009) | 3 (`3`) | `config/liquidity.toml` `absorption.confirm_bars` | A |
 | IG no da volumen ni libro | `IG no da volumen ni libro` | `docs/academia/nivel-11-1-flujo-de-ordenes.md` | A |
 | Porcentaje de respuestas correctas para aprobar (decisión del dueño del 30-11-2026, #947) | 90 % (`90`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |
