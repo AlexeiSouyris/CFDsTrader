@@ -174,6 +174,19 @@ future_days = 14
 # El rango from..to más largo que se acepta, en días (1..=3660).
 max_days = 400
 
+# «Lente Bruni» del gráfico (#968): GET /api/v1/bruni_lens. Educativa, no es una señal de operar:
+# muestra vela a vela las reglas medibles de Bruni que congeló el programa 4 (valores de
+# config/research.toml), que no pasaron (R029, R030, R033). Parámetros de VISTA, no de trading.
+[bruni_lens]
+# Solo donde se congelaron y probaron las reglas: US100 (con el NQ de Databento o el MNQ de IBKR).
+instruments = ["US100"]
+# Días de velas de 15 m que se muestran.
+show_days = 10
+# Días hacia atrás donde se busca el último vencimiento trimestral (más que un trimestre): la
+# estructura y el ATR se calculan desde ahí, igual que en la investigación (se reinician en cada
+# vencimiento). Así lo de una vela no cambia cuando la ventana avanza (sin repintado).
+lookback_days = 100
+
 # Academia (#719, docs/design/2026-11-academia.md): /api/v1/academy/*. El catálogo sale de
 # config/academy.toml. Las rutas POST (desbloqueo a mano, lección completada, examen) usan el mismo
 # token local que [paper] y escriben solo en academy_events (solo agregar).

@@ -33,6 +33,7 @@ pub mod academy;
 pub mod academy_replay;
 pub mod academy_widgets;
 pub mod backtest_replay;
+pub mod bruni_lens;
 pub mod context;
 pub mod emotions;
 pub mod energy;
@@ -226,6 +227,9 @@ struct RawConfig {
     /// `[tradingview]`: lo lee [`tradingview::TradingViewConfig`] (#944).
     #[allow(dead_code)]
     tradingview: toml::Table,
+    /// `[bruni_lens]`: lo lee [`bruni_lens::LensConfig`] (#968).
+    #[allow(dead_code)]
+    bruni_lens: toml::Table,
 }
 
 #[derive(Deserialize)]
