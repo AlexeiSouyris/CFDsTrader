@@ -1,0 +1,12 @@
+{
+  "notes": [
+    {
+      "id": "0f8fad5b-d9cb-469f-a165-70867728950e",
+      "followed_plan": "partly",
+      "what_happened": "Esperé el cierre de la vela, pero moví el stop cuando el precio se acercó.",
+      "what_to_change": "Dejar el stop donde lo puse en el plan.",
+      "written_at": "2026-11-30T18:04:05.123456Z"
+    }
+  ],
+  "limit": 100
+}

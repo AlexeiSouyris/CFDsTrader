@@ -107,7 +107,9 @@ describe('Diario con el diario de paper del motor (#616)', () => {
   it('sin gateway, avisa el error y no inventa filas', async () => {
     gateway(() => new Response('ruta desconocida', { status: 404 }))
     render(<JournalView />)
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    // las notas (#923) avisan su propio error: acá se mira el del libro de operaciones
+    const book = screen.getByRole('region', { name: 'Diario de operaciones' })
+    expect(await within(book).findByRole('alert')).toHaveTextContent(
       /No se pudo leer el diario del motor \(el gateway respondió 404\)/,
     )
     expect(screen.queryAllByRole('listitem')).toHaveLength(0)

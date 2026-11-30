@@ -71,7 +71,7 @@ Esta lección no tiene examen: es un hábito. Se completa al leerla y se practic
 
 ## Desbloquea
 
-- *(Todavía no está en la app.)* **Notas del Diario**: escribir una nota después de cada ejercicio.
+- **Notas del Diario**: escribir una nota después de cada ejercicio (en la vista Diario).
 
 ## Cifras y fuentes
 

@@ -13,6 +13,7 @@ use crate::curve::{CurveInvalid, RunCurve, RunDetail, RunTrade};
 use crate::learning::LearningReport;
 use crate::ml_features::MlFeatures;
 use crate::ml_label::{MlLabel, MlLabelRun};
+use crate::notes::{FollowedPlan, JournalNote, NoteDraft};
 use crate::votes::{ChangeStatus, StoredChange, Vote, VoteRules, changes_of, tally};
 use crate::walk_forward::WalkForwardReport;
 use crate::{BacktestRun, Outcome, OutcomeKind, Proposal, RunInvalid, Source};
@@ -35,6 +36,8 @@ pub enum JournalError {
     InvalidLabelRun,
     #[error("comparación paper vs backtest inválida: falta o no sirve {0}")]
     InvalidComparison(&'static str),
+    #[error("nota del diario guardada con otra forma (followed_plan desconocido)")]
+    InvalidNote,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1139,5 +1142,80 @@ impl PgJournal {
             });
         }
         Ok(out)
+    }
+}
+
+fn row_to_note(r: &PgRow) -> Result<JournalNote, JournalError> {
+    let plan: String = r.try_get("followed_plan")?;
+    Ok(JournalNote {
+        id: r.try_get("id")?,
+        followed_plan: FollowedPlan::parse(&plan).ok_or(JournalError::InvalidNote)?,
+        what_happened: r.try_get("what_happened")?,
+        what_to_change: r.try_get("what_to_change")?,
+        written_at: r.try_get("written_at")?,
+    })
+}
+
+/// Notas del Diario (`journal_note.v1`, #923). Solo agregar.
+impl PgJournal {
+    /// Guarda una nota ya validada ([`NoteDraft::validate`]) con la hora `now`, en su propia
+    /// transacción de escritura (el gateway abre la base en solo lectura). Idempotente: si ese id
+    /// ya estaba con el mismo contenido, devuelve la guardada y [`Recorded::Unchanged`]; con otro
+    /// contenido, [`JournalError::Conflict`].
+    pub async fn record_note(
+        &self,
+        draft: NoteDraft,
+        now: DateTime<Utc>,
+    ) -> Result<(JournalNote, Recorded), JournalError> {
+        let mut tx = self.pool.begin().await?;
+        sqlx::query("SET TRANSACTION READ WRITE")
+            .execute(&mut *tx)
+            .await?;
+        let note = draft.clone().at(now);
+        let inserted = sqlx::query(
+            "INSERT INTO journal_notes
+               (id, followed_plan, what_happened, what_to_change, written_at)
+             VALUES ($1, $2, $3, $4, $5)
+             ON CONFLICT (id) DO NOTHING",
+        )
+        .bind(&note.id)
+        .bind(note.followed_plan.as_str())
+        .bind(&note.what_happened)
+        .bind(&note.what_to_change)
+        .bind(note.written_at)
+        .execute(&mut *tx)
+        .await?
+        .rows_affected()
+            == 1;
+        if inserted {
+            tx.commit().await?;
+            return Ok((note, Recorded::Inserted));
+        }
+        let row = sqlx::query(
+            "SELECT id, followed_plan, what_happened, what_to_change, written_at
+             FROM journal_notes WHERE id = $1",
+        )
+        .bind(&draft.id)
+        .fetch_one(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        let stored = row_to_note(&row)?;
+        if stored.same_content(&draft) {
+            Ok((stored, Recorded::Unchanged))
+        } else {
+            Err(JournalError::Conflict { id: draft.id })
+        }
+    }
+
+    /// Las últimas `limit` notas, de la más nueva a la más vieja. Solo lectura.
+    pub async fn notes(&self, limit: i64) -> Result<Vec<JournalNote>, JournalError> {
+        let rows = sqlx::query(
+            "SELECT id, followed_plan, what_happened, what_to_change, written_at
+             FROM journal_notes ORDER BY written_at DESC, id DESC LIMIT $1",
+        )
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await?;
+        rows.iter().map(row_to_note).collect()
     }
 }

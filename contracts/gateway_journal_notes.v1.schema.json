@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/gateway_journal_notes.v1.schema.json",
+  "title": "Gateway journal notes v1",
+  "description": "Respuesta de GET /api/v1/journal/notes[?limit=<n>] del gateway (#923): las notas del Diario (journal_note.v1), de la más nueva a la más vieja, y el tope aplicado.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["notes", "limit"],
+  "properties": {
+    "notes": {
+      "description": "Hasta `limit` notas. Vacío si todavía no se escribió ninguna.",
+      "type": "array",
+      "items": { "$ref": "journal_note.v1.schema.json" }
+    },
+    "limit": {
+      "description": "El tope que se aplicó: si notes tiene esta cantidad, puede haber más viejas.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500
+    }
+  }
+}

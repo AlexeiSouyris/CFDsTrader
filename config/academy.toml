@@ -129,7 +129,7 @@ name = "Regla de medición"
 
 [[tools]]
 id = "tool.journal_notes"
-name = "Notas del Diario (todavía no está en la app)"
+name = "Notas del Diario"
 
 # Nivel 4 (#819).
 [[tools]]
