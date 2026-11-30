@@ -45,6 +45,8 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`change_vote.v1`](change_vote.v1.schema.json) | Change vote v1 | El voto de un miembro sobre una propuesta de cambio (change_proposal.v1, fase 8b, #327) |
 | [`change_vote_status.v1`](change_vote_status.v1.schema.json) | Change vote status v1 | Estado de una propuesta de cambio (change_proposal.v1) en un momento, contando sus votos (change_vote.v1) con las reglas de config/votes.toml (spec §1.2) |
 | [`chart_export.v1`](chart_export.v1.schema.json) | Chart export v1 | Lo que el motor exporta para la verificación visual y la comparación con una referencia (ROADMAP 3b, #81) |
+| [`chokepoint_conflict_count.v1`](chokepoint_conflict_count.v1.schema.json) | Chokepoint conflict count v1 | Cuántos eventos de conflicto de GDELT (tabla gdelt_events, ADR 0020) hubo cerca de un paso estrecho en una ventana de días, calculado por Python (ADR 0022 §1,… |
+| [`chokepoint_transit_day.v1`](chokepoint_transit_day.v1.schema.json) | Chokepoint transit day v1 | Un día de tránsitos por un paso estrecho según IMF PortWatch (Daily_Chokepoints_Data), tal como lo leyó la ingesta (ADR 0022 §3 y §4, #995) |
 | [`daily_candle.v1`](daily_candle.v1.schema.json) | Daily candle v1 | Vela diaria de un instrumento (#103), para los análogos v1 y las medidas propias de sentimiento (ADR 0004 y 0005) |
 | [`daily_drawdown.v1`](daily_drawdown.v1.schema.json) | Daily drawdown v1 | Caída desde el máximo de una vela diaria cerrada de un instrumento (#213, spec §9.1) |
 | [`daily_indicator.v1`](daily_indicator.v1.schema.json) | Daily indicator v1 | Indicadores de una vela diaria cerrada de un instrumento (#148, spec §13) |
@@ -62,6 +64,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`fvg_event.v1`](fvg_event.v1.schema.json) | FVG event v1 | Un fair value gap (definición de la spec §5.4) con su creación, toque, mitad, llenado, vencimiento y reacción, evaluado con velas cerradas hasta as_of (spec §5… |
 | [`fx_rate.v1`](fx_rate.v1.schema.json) | FX rate v1 | Un tipo de cambio diario de referencia, tal como lo publicó la fuente (ADR 0013 §4 |
 | [`gateway_calendar.v1`](gateway_calendar.v1.schema.json) | Gateway calendar v1 | Respuesta de GET /api/v1/calendar[?from=<UTC>][&to=<UTC>] del gateway (#600) |
+| [`gateway_chokepoints.v1`](gateway_chokepoints.v1.schema.json) | Gateway chokepoints v1 | Respuesta de GET /api/v1/chokepoints del gateway (ADR 0022, #998) |
 | [`gateway_energy.v1`](gateway_energy.v1.schema.json) | Gateway energy v1 | Respuesta de GET /api/v1/energy del gateway (#882) |
 | [`gateway_ibkr_bars.v1`](gateway_ibkr_bars.v1.schema.json) | Gateway IBKR bars v1 | Respuesta de GET /api/v1/ibkr/bars?instrument=<id>&timeframe=<tf>[&limit=<n>][&before=<UTC>] del gateway (#551) |
 | [`gateway_ibkr_watchlist.v1`](gateway_ibkr_watchlist.v1.schema.json) | Gateway IBKR watchlist v1 | Respuesta de GET /api/v1/ibkr/watchlist del gateway (#551) |
@@ -355,6 +358,19 @@ Los escribe el motor (`cfds-journal`, tablas `proposals` y `outcomes` de `infra/
 - **`released_at` null** = sin hora documentada (WPSR antes de agosto de 2011; WNGSR antes de la primera lectura del calendario): se muestra, no entra a ningún backtest.
 - Tablas de **solo agregar** (`infra/migrations/0056_eia.sql`, triggers). Claves naturales: `eia_releases (report, period_end, status, scheduled_at)` y `eia_weekly_values (series_id, period_end, vintage, value)`. Un solo `first` por serie y semana.
 - Cita: "Fuente: U.S. Energy Information Administration (<fecha de publicación>)", sin el logo. Lo que se calcule con estos valores es cálculo nuestro, no dato de la EIA.
+
+### Pasos estrechos de energía (ADR 0022, #995)
+
+| Contrato | Tabla o ruta | Contenido |
+|---|---|---|
+| `chokepoint_transit_day.v1` | `chokepoint_transit_days` | Un día de IMF PortWatch por paso: `chokepoint_id` (`portid`), `portname`, `date`, `n_tanker`, `n_total`, `capacity_tanker` (toneladas métricas), `available_at` (primera vez que nuestra descarga vio esa versión) y `source_url`. |
+| `chokepoint_conflict_count.v1` | `chokepoint_conflict_counts` | Eventos de conflicto de GDELT en los países ribereños de un paso en los últimos `window_days`: `computed_at`, `countries` (FIPS), `quad_classes` y `n_events`. |
+| `gateway_chokepoints.v1` | `GET /api/v1/chokepoints` | Los pasos de `config/chokepoints.toml` con sus últimos días de PortWatch y su último conteo de GDELT, para el globo de la pestaña Energía. |
+
+- Los escribe Python (`cfds_intel.chokepoints`); el gateway solo lee. La UI no calcula nada.
+- **Anti look-ahead:** un día de PortWatch vale desde `available_at`, nunca desde `date` (se publica los martes con atraso). Una revisión es una fila nueva; la vieja no se toca.
+- **"Cerca" en GDELT es por país**, no por radio: `gdelt_events` no guarda coordenadas (ADR 0020). Se dice así en la UI.
+- Citas: "International Monetary Fund, PortWatch, Daily Chokepoint Transit Calls and Trade Volume Estimates" y "The GDELT Project".
 
 ### Histórico de futuros (#247, ADR 0011 en propuesta)
 
