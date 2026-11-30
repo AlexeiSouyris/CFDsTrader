@@ -1,6 +1,8 @@
 # Programa 7: pre-registro (borrador). Niveles de sesión con flujo estimado y absorción (US500, US100, US30)
 
-> **Estado: BORRADOR, sin congelar** (Issue #1013). Escrito por un agente de IA (Claude Code) el 30-11-2026. Pedido del dueño, 30-11-2026, en #1013 (multiple choice): a «¿cuáles registro como hipótesis para investigar?» respondió «todo lo que vos sugieras».
+> **Estado: CERRADO sin congelar (30-11-2026).** Decisión del dueño (multiple choice): «Cerrar el programa 7». H7.1 y H7.2 descartadas por el filtro de borde bruto y H7.3 sin muestra; presupuesto intacto. Ver `2026-11-programa-7-filtro-y-conteo.md`.
+>
+> Antes: **BORRADOR, sin congelar** (Issue #1013). Escrito por un agente de IA (Claude Code) el 30-11-2026. Pedido del dueño, 30-11-2026, en #1013 (multiple choice): a «¿cuáles registro como hipótesis para investigar?» respondió «todo lo que vos sugieras».
 >
 > **Mientras sea borrador no se corre nada** con estas reglas: ni backtests ni ningún P/L. El 30-11-2026 el dueño autorizó solo el filtro de borde bruto y el conteo previo (§13). No hay `.sha256`, no hay fila en el libro del presupuesto global y no hay secciones activas en `config/`. Las secciones propuestas de `config/research.toml` están **comentadas** (nadie las lee). Las elecciones están en la tabla de §12 (en **PENDIENTE** las que el dueño todavía no decidió), con el valor recomendado y por qué. Congelar cada hipótesis pide la aprobación explícita del dueño, citada con sus palabras y la fecha (modo de un solo constructor, `CLAUDE.md`).
 >
