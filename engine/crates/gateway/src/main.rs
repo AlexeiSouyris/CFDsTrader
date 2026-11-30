@@ -109,7 +109,6 @@ const EIA: &str = include_str!("../../../../config/eia.toml");
 const LAB: &str = include_str!("../../../../config/lab.toml");
 const PROPSIM: &str = include_str!("../../../../config/propsim.toml");
 const RESEARCH: &str = include_str!("../../../../config/research.toml");
-const INDICATORS: &str = include_str!("../../../../config/indicators.toml");
 /// El libro del presupuesto global (#925, lección 10.2).
 const REGISTRO: &str = include_str!("../../../../docs/analysis/registro-de-resultados.md");
 
