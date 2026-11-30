@@ -101,8 +101,10 @@ solo preguntas.)
 
 ## Desbloquea
 
-- *(Todavía no está en la app.)* **Capa de soportes y resistencias** del motor.
-- *(Todavía no está en la app.)* **Patrones chartistas**: dobles techos y suelos marcados en su gatillo.
+- **Capa de soportes y resistencias** del motor (menú **Herramientas** del gráfico de 15 m): cada
+  nivel mientras está vigente, con sus toques.
+- **Patrones chartistas**: dobles techos y suelos marcados en su gatillo (DT y DS, con sus dos
+  extremos y el neckline).
 
 ## Cifras y fuentes
 

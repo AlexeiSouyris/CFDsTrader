@@ -90,6 +90,23 @@ export type ChartLayers = {
   atr: (Decimal | null)[]
   pivot_strength: number
   pivots: SwingPivot[]
+  /** soportes y resistencias vigentes: cada conjunto vale desde `from_index` hasta el siguiente */
+  levels: { from_index: number; levels: SrLevel[] }[]
+  /** gatillos de doble techo y doble suelo */
+  doubles: DoublePattern[]
+}
+
+export type SrLevel = { kind: 'support' | 'resistance'; price: Decimal; touches: number }
+
+export type DoublePattern = {
+  kind: 'top' | 'bottom'
+  /** vela del gatillo: el cierre cruza el neckline */
+  index: number
+  first_index: number
+  first_price: Decimal
+  second_index: number
+  second_price: Decimal
+  neckline: Decimal
 }
 
 export type VixRegime = 'calm' | 'normal' | 'elevated' | 'stress'

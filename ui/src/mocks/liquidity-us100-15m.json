@@ -10622,6 +10622,1619 @@
         "10.307748049307512410119965469"
       ],
       "atr_period": 14,
+      "doubles": [
+        {
+          "first_index": 9,
+          "first_price": "20004.3",
+          "index": 29,
+          "kind": "top",
+          "neckline": "19957.3",
+          "second_index": 25,
+          "second_price": "19972.3"
+        },
+        {
+          "first_index": 47,
+          "first_price": "19952.6",
+          "index": 68,
+          "kind": "top",
+          "neckline": "19922.2",
+          "second_index": 62,
+          "second_price": "19942.4"
+        },
+        {
+          "first_index": 47,
+          "first_price": "19952.6",
+          "index": 76,
+          "kind": "top",
+          "neckline": "19922.2",
+          "second_index": 62,
+          "second_price": "19942.4"
+        },
+        {
+          "first_index": 62,
+          "first_price": "19942.4",
+          "index": 77,
+          "kind": "top",
+          "neckline": "19915.5",
+          "second_index": 72,
+          "second_price": "19934.3"
+        },
+        {
+          "first_index": 102,
+          "first_price": "19832.8",
+          "index": 124,
+          "kind": "bottom",
+          "neckline": "19864.6",
+          "second_index": 113,
+          "second_price": "19847.2"
+        },
+        {
+          "first_index": 102,
+          "first_price": "19832.8",
+          "index": 130,
+          "kind": "bottom",
+          "neckline": "19864.6",
+          "second_index": 113,
+          "second_price": "19847.2"
+        },
+        {
+          "first_index": 102,
+          "first_price": "19832.8",
+          "index": 134,
+          "kind": "bottom",
+          "neckline": "19864.6",
+          "second_index": 113,
+          "second_price": "19847.2"
+        },
+        {
+          "first_index": 107,
+          "first_price": "19861.4",
+          "index": 138,
+          "kind": "top",
+          "neckline": "19847.2",
+          "second_index": 135,
+          "second_price": "19873.3"
+        },
+        {
+          "first_index": 81,
+          "first_price": "19911.7",
+          "index": 141,
+          "kind": "top",
+          "neckline": "19832.8",
+          "second_index": 135,
+          "second_price": "19873.3"
+        },
+        {
+          "first_index": 135,
+          "first_price": "19873.3",
+          "index": 149,
+          "kind": "top",
+          "neckline": "19825.5",
+          "second_index": 146,
+          "second_price": "19836.5"
+        },
+        {
+          "first_index": 133,
+          "first_price": "19856.3",
+          "index": 162,
+          "kind": "bottom",
+          "neckline": "19873.3",
+          "second_index": 159,
+          "second_price": "19853.6"
+        },
+        {
+          "first_index": 133,
+          "first_price": "19856.3",
+          "index": 167,
+          "kind": "bottom",
+          "neckline": "19873.3",
+          "second_index": 159,
+          "second_price": "19853.6"
+        },
+        {
+          "first_index": 123,
+          "first_price": "19852.4",
+          "index": 168,
+          "kind": "bottom",
+          "neckline": "19874.7",
+          "second_index": 159,
+          "second_price": "19853.6"
+        },
+        {
+          "first_index": 123,
+          "first_price": "19852.4",
+          "index": 170,
+          "kind": "bottom",
+          "neckline": "19874.7",
+          "second_index": 159,
+          "second_price": "19853.6"
+        },
+        {
+          "first_index": 149,
+          "first_price": "19816.7",
+          "index": 173,
+          "kind": "bottom",
+          "neckline": "19889.0",
+          "second_index": 167,
+          "second_price": "19864.9"
+        },
+        {
+          "first_index": 167,
+          "first_price": "19864.9",
+          "index": 186,
+          "kind": "bottom",
+          "neckline": "19916.4",
+          "second_index": 181,
+          "second_price": "19896.1"
+        },
+        {
+          "first_index": 177,
+          "first_price": "19916.4",
+          "index": 196,
+          "kind": "top",
+          "neckline": "19896.1",
+          "second_index": 188,
+          "second_price": "19930.9"
+        },
+        {
+          "first_index": 188,
+          "first_price": "19930.9",
+          "index": 207,
+          "kind": "top",
+          "neckline": "19874.0",
+          "second_index": 202,
+          "second_price": "19897.1"
+        },
+        {
+          "first_index": 163,
+          "first_price": "19889.0",
+          "index": 208,
+          "kind": "top",
+          "neckline": "19864.9",
+          "second_index": 202,
+          "second_price": "19897.1"
+        },
+        {
+          "first_index": 163,
+          "first_price": "19889.0",
+          "index": 212,
+          "kind": "top",
+          "neckline": "19864.9",
+          "second_index": 202,
+          "second_price": "19897.1"
+        },
+        {
+          "first_index": 201,
+          "first_price": "19874.0",
+          "index": 229,
+          "kind": "bottom",
+          "neckline": "19897.1",
+          "second_index": 225,
+          "second_price": "19873.9"
+        },
+        {
+          "first_index": 190,
+          "first_price": "19910.5",
+          "index": 230,
+          "kind": "bottom",
+          "neckline": "19927.6",
+          "second_index": 225,
+          "second_price": "19873.9"
+        },
+        {
+          "first_index": 181,
+          "first_price": "19896.1",
+          "index": 231,
+          "kind": "bottom",
+          "neckline": "19930.9",
+          "second_index": 225,
+          "second_price": "19873.9"
+        },
+        {
+          "first_index": 181,
+          "first_price": "19896.1",
+          "index": 233,
+          "kind": "bottom",
+          "neckline": "19930.9",
+          "second_index": 225,
+          "second_price": "19873.9"
+        },
+        {
+          "first_index": 251,
+          "first_price": "20006.7",
+          "index": 270,
+          "kind": "top",
+          "neckline": "19991.5",
+          "second_index": 264,
+          "second_price": "20016.1"
+        },
+        {
+          "first_index": 251,
+          "first_price": "20006.7",
+          "index": 275,
+          "kind": "top",
+          "neckline": "19991.5",
+          "second_index": 264,
+          "second_price": "20016.1"
+        }
+      ],
+      "levels": [
+        {
+          "from_index": 28,
+          "levels": [
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 44,
+          "levels": [
+            {
+              "kind": "resistance",
+              "price": "19985.425",
+              "touches": 4
+            }
+          ]
+        },
+        {
+          "from_index": 50,
+          "levels": [
+            {
+              "kind": "resistance",
+              "price": "19961.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 57,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19931.4",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19961.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 58,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19931.4",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19956.85",
+              "touches": 4
+            }
+          ]
+        },
+        {
+          "from_index": 65,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19931.4",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19953.96",
+              "touches": 5
+            }
+          ]
+        },
+        {
+          "from_index": 71,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19927.425",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19953.96",
+              "touches": 5
+            }
+          ]
+        },
+        {
+          "from_index": 75,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19927.425",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19950.683333333333333333333333",
+              "touches": 6
+            }
+          ]
+        },
+        {
+          "from_index": 84,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19927.425",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 85,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19910.45",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 90,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19904.18",
+              "touches": 5
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 97,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19899.3",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 105,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19862.266666666666666666666667",
+              "touches": 3
+            },
+            {
+              "kind": "support",
+              "price": "19910.45",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 110,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19862.266666666666666666666667",
+              "touches": 3
+            },
+            {
+              "kind": "support",
+              "price": "19910.45",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19950.683333333333333333333333",
+              "touches": 6
+            }
+          ]
+        },
+        {
+          "from_index": 116,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19858.5",
+              "touches": 4
+            },
+            {
+              "kind": "support",
+              "price": "19910.45",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19950.683333333333333333333333",
+              "touches": 6
+            }
+          ]
+        },
+        {
+          "from_index": 119,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19858.5",
+              "touches": 4
+            },
+            {
+              "kind": "support",
+              "price": "19910.45",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 124,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19858.5",
+              "touches": 4
+            },
+            {
+              "kind": "support",
+              "price": "19910.45",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19866.833333333333333333333333",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 126,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19857.28",
+              "touches": 5
+            },
+            {
+              "kind": "support",
+              "price": "19910.45",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19866.833333333333333333333333",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 128,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19857.28",
+              "touches": 5
+            },
+            {
+              "kind": "support",
+              "price": "19910.45",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19868.8",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 131,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19861.157142857142857142857143",
+              "touches": 7
+            },
+            {
+              "kind": "support",
+              "price": "19927.425",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19868.8",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 136,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19860.55",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19927.425",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19868.8",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 138,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19860.55",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19927.425",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19869.7",
+              "touches": 5
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 149,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19860.55",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19927.425",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.166666666666666666666667",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 152,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19842.95",
+              "touches": 6
+            },
+            {
+              "kind": "support",
+              "price": "19899.3",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.166666666666666666666667",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 154,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19842.95",
+              "touches": 6
+            },
+            {
+              "kind": "support",
+              "price": "19899.3",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 162,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19844.471428571428571428571429",
+              "touches": 7
+            },
+            {
+              "kind": "support",
+              "price": "19899.3",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19940.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19993.766666666666666666666667",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 166,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19844.471428571428571428571429",
+              "touches": 7
+            },
+            {
+              "kind": "support",
+              "price": "19899.3",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19911.666666666666666666666667",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19953.96",
+              "touches": 5
+            }
+          ]
+        },
+        {
+          "from_index": 170,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19844.471428571428571428571429",
+              "touches": 7
+            },
+            {
+              "kind": "support",
+              "price": "19877.075",
+              "touches": 4
+            },
+            {
+              "kind": "support",
+              "price": "19927.425",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19911.666666666666666666666667",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19953.96",
+              "touches": 5
+            }
+          ]
+        },
+        {
+          "from_index": 180,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19844.471428571428571428571429",
+              "touches": 7
+            },
+            {
+              "kind": "support",
+              "price": "19877.075",
+              "touches": 4
+            },
+            {
+              "kind": "support",
+              "price": "19927.425",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19918.7",
+              "touches": 5
+            },
+            {
+              "kind": "resistance",
+              "price": "19956.925",
+              "touches": 4
+            }
+          ]
+        },
+        {
+          "from_index": 184,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19844.471428571428571428571429",
+              "touches": 7
+            },
+            {
+              "kind": "support",
+              "price": "19894.6",
+              "touches": 8
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19918.7",
+              "touches": 5
+            },
+            {
+              "kind": "resistance",
+              "price": "19956.925",
+              "touches": 4
+            }
+          ]
+        },
+        {
+          "from_index": 191,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19844.471428571428571428571429",
+              "touches": 7
+            },
+            {
+              "kind": "support",
+              "price": "19894.6",
+              "touches": 8
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19916.46",
+              "touches": 5
+            },
+            {
+              "kind": "resistance",
+              "price": "19953.96",
+              "touches": 5
+            }
+          ]
+        },
+        {
+          "from_index": 193,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19844.471428571428571428571429",
+              "touches": 7
+            },
+            {
+              "kind": "support",
+              "price": "19893.1375",
+              "touches": 8
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19916.46",
+              "touches": 5
+            },
+            {
+              "kind": "resistance",
+              "price": "19953.96",
+              "touches": 5
+            }
+          ]
+        },
+        {
+          "from_index": 197,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19844.471428571428571428571429",
+              "touches": 7
+            },
+            {
+              "kind": "support",
+              "price": "19893.1375",
+              "touches": 8
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19918.316666666666666666666667",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19953.96",
+              "touches": 5
+            }
+          ]
+        },
+        {
+          "from_index": 204,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19844.471428571428571428571429",
+              "touches": 7
+            },
+            {
+              "kind": "support",
+              "price": "19894.13",
+              "touches": 10
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19918.316666666666666666666667",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "19953.96",
+              "touches": 5
+            }
+          ]
+        },
+        {
+          "from_index": 205,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19844.471428571428571428571429",
+              "touches": 7
+            },
+            {
+              "kind": "support",
+              "price": "19894.13",
+              "touches": 10
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19918.6375",
+              "touches": 8
+            },
+            {
+              "kind": "resistance",
+              "price": "19956.925",
+              "touches": 4
+            }
+          ]
+        },
+        {
+          "from_index": 216,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19894.13",
+              "touches": 10
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19918.6375",
+              "touches": 8
+            },
+            {
+              "kind": "resistance",
+              "price": "19956.925",
+              "touches": 4
+            }
+          ]
+        },
+        {
+          "from_index": 219,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19894.13",
+              "touches": 10
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19907.314285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19950.683333333333333333333333",
+              "touches": 6
+            }
+          ]
+        },
+        {
+          "from_index": 222,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19888.21",
+              "touches": 10
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19907.314285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19950.683333333333333333333333",
+              "touches": 6
+            }
+          ]
+        },
+        {
+          "from_index": 225,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19888.21",
+              "touches": 10
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19907.314285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19946.36",
+              "touches": 5
+            }
+          ]
+        },
+        {
+          "from_index": 228,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19876.9125",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19915.725",
+              "touches": 4
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19907.314285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19946.36",
+              "touches": 5
+            }
+          ]
+        },
+        {
+          "from_index": 239,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19876.9125",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19916.066666666666666666666667",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19907.314285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19946.36",
+              "touches": 5
+            }
+          ]
+        },
+        {
+          "from_index": 241,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19876.9125",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19916.066666666666666666666667",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19907.314285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19942.85",
+              "touches": 4
+            }
+          ]
+        },
+        {
+          "from_index": 247,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19876.9125",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19916.066666666666666666666667",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19907.314285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19939.6",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 254,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19876.9125",
+              "touches": 8
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19907.314285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19939.6",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 255,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19876.9125",
+              "touches": 8
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19907.314285714285714285714286",
+              "touches": 7
+            }
+          ]
+        },
+        {
+          "from_index": 267,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19876.9125",
+              "touches": 8
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19907.314285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "20009.533333333333333333333333",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 273,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19876.9125",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19991.2",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19907.314285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "20009.533333333333333333333333",
+              "touches": 3
+            }
+          ]
+        },
+        {
+          "from_index": 278,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19876.9125",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19991.2",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19907.314285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "20007.15",
+              "touches": 4
+            }
+          ]
+        },
+        {
+          "from_index": 281,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19876.9125",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19991.2",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19906.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "20007.15",
+              "touches": 4
+            }
+          ]
+        },
+        {
+          "from_index": 282,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19875.128571428571428571428571",
+              "touches": 7
+            },
+            {
+              "kind": "support",
+              "price": "19991.2",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19906.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "20007.15",
+              "touches": 4
+            }
+          ]
+        },
+        {
+          "from_index": 287,
+          "levels": [
+            {
+              "kind": "support",
+              "price": "19845.95",
+              "touches": 8
+            },
+            {
+              "kind": "support",
+              "price": "19874.466666666666666666666667",
+              "touches": 6
+            },
+            {
+              "kind": "support",
+              "price": "19991.2",
+              "touches": 3
+            },
+            {
+              "kind": "resistance",
+              "price": "19864.814285714285714285714286",
+              "touches": 7
+            },
+            {
+              "kind": "resistance",
+              "price": "19906.583333333333333333333333",
+              "touches": 6
+            },
+            {
+              "kind": "resistance",
+              "price": "20007.15",
+              "touches": 4
+            }
+          ]
+        }
+      ],
       "pivot_strength": 3,
       "pivots": [
         {

@@ -1023,6 +1023,39 @@ export function LiquidityChart({
                   )
                 })}
 
+              {/* soportes y resistencias del motor (#921): cada conjunto mientras está vigente */}
+              {tools.levels &&
+                layers?.levelSets.map((set) => {
+                  const x0 = xAt(set.from) - slot
+                  const x1 = set.to ? xAt(set.to) - slot : xAt(null)
+                  if (x1 <= x0) return null
+                  return (
+                    <g key={set.from} data-sr-set={set.from}>
+                      {set.levels.map((l) => {
+                        const y = yP(Number(l.price))
+                        const sup = l.kind === 'support'
+                        return (
+                          <line
+                            key={`${l.kind}-${l.price}`}
+                            data-sr={l.kind}
+                            x1={x0}
+                            x2={x1}
+                            y1={y}
+                            y2={y}
+                            stroke={sup ? 'var(--chart-up)' : 'var(--chart-down)'}
+                            strokeOpacity={0.6}
+                            strokeWidth={1.2}
+                            strokeDasharray="6 3"
+                            vectorEffect={THIN}
+                          >
+                            <title>{`${sup ? 'Soporte' : 'Resistencia'} ${price(l.price, digits)} (${l.touches} toques)`}</title>
+                          </line>
+                        )
+                      })}
+                    </g>
+                  )
+                })}
+
               {/* velas, o la línea de cierre con su área */}
               {mode === 'Línea' ? (
                 <LineArea
@@ -1071,6 +1104,54 @@ export function LiquidityChart({
                   </circle>
                 )),
               )}
+
+              {/* doble techo y doble suelo (#921): los dos extremos, el neckline y el gatillo */}
+              {tools.doubles &&
+                layers?.doubles.map((d) => {
+                  const top = d.kind === 'top'
+                  const yn = yP(Number(d.neckline))
+                  const ya = yP(Number(d.first.price))
+                  const yb = yP(Number(d.second.price))
+                  const xt = cx(d.at)
+                  const name = top ? 'Doble techo' : 'Doble suelo'
+                  return (
+                    <g key={`${d.kind}-${d.at}`} data-double={d.kind}>
+                      <line
+                        x1={cx(d.first.at)}
+                        x2={xt}
+                        y1={yn}
+                        y2={yn}
+                        stroke="var(--chart-mark)"
+                        strokeOpacity={0.8}
+                        strokeDasharray="3 2"
+                        vectorEffect={THIN}
+                      >
+                        <title>{`${name}: neckline ${price(d.neckline, digits)}`}</title>
+                      </line>
+                      <polyline
+                        points={`${cx(d.first.at)},${ya} ${cx(d.second.at)},${yb}`}
+                        fill="none"
+                        stroke="var(--chart-mark)"
+                        strokeOpacity={0.5}
+                        vectorEffect={THIN}
+                      />
+                      <text
+                        x={xt}
+                        y={top ? yn + 12 : yn - 5}
+                        textAnchor="middle"
+                        fontSize={9}
+                        fontWeight={800}
+                        fill="var(--chart-mark)"
+                        stroke="var(--background)"
+                        strokeWidth={3}
+                        paintOrder="stroke"
+                      >
+                        <title>{`${name}: ${price(d.first.price, digits)} y ${price(d.second.price, digits)}, gatillo al cierre de ${closedAt(d.at)} (cruza el neckline ${price(d.neckline, digits)})`}</title>
+                        {top ? 'DT' : 'DS'}
+                      </text>
+                    </g>
+                  )
+                })}
 
               {/* pivotes confirmados (#921): en la vela del máximo o mínimo; existen desde su confirmación */}
               {tools.swings &&
@@ -1449,6 +1530,28 @@ export function LiquidityChart({
               </svg>
               Pivotes confirmados (▼ alto, ▲ bajo)
             </li>
+          )}
+          {layers && tools.levels && layers.levelSets.length > 0 && (
+            <li className="flex items-center gap-1.5">
+              <svg width={22} height={6} aria-hidden>
+                <line x1={0} x2={22} y1={3} y2={3} stroke="var(--chart-up)" strokeDasharray="6 3" />
+              </svg>
+              Soportes y
+              <svg width={22} height={6} aria-hidden>
+                <line
+                  x1={0}
+                  x2={22}
+                  y1={3}
+                  y2={3}
+                  stroke="var(--chart-down)"
+                  strokeDasharray="6 3"
+                />
+              </svg>
+              resistencias del motor
+            </li>
+          )}
+          {layers && tools.doubles && layers.doubles.length > 0 && (
+            <li>DT doble techo · DS doble suelo (en la vela del gatillo)</li>
           )}
           {markers.length > 0 && (
             <li>
