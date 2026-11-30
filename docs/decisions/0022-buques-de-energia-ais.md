@@ -142,3 +142,19 @@ Cita textual, escrita por el dueño en la conversación con su agente (Claude Co
 - **Fase 2 aprobada:** AIS en vivo con AISStream. Sigue valiendo lo que este ADR pide para la fase 2: la clave la crea el dueño (`AISSTREAM_API_KEY` en `.env`), y no se guarda nada de AISStream hasta tener por escrito que se puede guardar una muestra.
 - Nada de esto habilita dinero real ni órdenes reales.
 
+
+## Permiso de AISStream para guardar datos (30-11-2026)
+
+El dueño pegó en la conversación con su agente el texto que, según confirmó, le mandó AISStream («Lo mandaron ellos así», en un multiple choice). Cita textual de las partes que importan:
+
+> «AISSTREAM – DATA USAGE AND API AUTHORIZATION STATEMENT. Date: November 30, 2026. Time: 7:14 PM (CET).»
+>
+> «The intended use includes the storage of historical vessel positions, vessel movement records, tracking information, and related AIS data, in accordance with the applicable license, API usage policies, and authorized permissions.»
+>
+> «All activities must remain within the scope of the license and API access actually granted by AISStream.»
+>
+> «Issuing Organization: AISStream. Authorization Status: Accepted»
+
+**Nota:** el mismo texto dice también que la autorización «is requested and subject to confirmation» y que todo queda sujeto a «the applicable AISStream licensing terms», que AISStream no publica. Se toma como permiso porque el estado dice «Accepted» y el dueño confirmó que lo envió AISStream. Si AISStream pidiera otra cosa, se deja de guardar y se borra lo guardado.
+
+Con esto se habilita la fase 2: guardar posiciones de buques tanque cerca de los pasos estrechos, con tope de disco y retención configurables. La clave (`AISSTREAM_API_KEY`) está en el `.env` del Mac mini.
