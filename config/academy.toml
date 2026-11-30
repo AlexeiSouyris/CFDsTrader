@@ -3406,11 +3406,12 @@ answer = "b"
 
 # Absorción (#890, pedido del dueño del 30-11-2026). El motor todavía no la detecta: la definición
 # de la lección (volumen relativo ≥ 2 y rango ≤ 0,5 ATR en un nivel) es una propuesta provisoria y
-# su cálculo va en Rust en un Issue aparte. No abre nada.
+# su cálculo va en Rust en un Issue aparte (#916). El criterio de los trades grandes (#967) necesita
+# trades uno por uno, que no tenemos: es solo texto y animación sintética. No abre nada.
 [[lessons]]
 id = "11.4"
 title = "Absorción"
-objective = "Saber qué quiere decir absorción, cómo definirla de forma medible con el volumen de los futuros y por qué es una lectura con varias explicaciones posibles."
+objective = "Saber qué quiere decir absorción, cómo definirla de forma medible con el volumen de los futuros y con trades grandes uno por uno (que no tenemos), y por qué es una lectura con varias explicaciones posibles."
 doc = "docs/academia/nivel-11-4-absorcion.md"
 exam = "quiz"
 unlocks = []
@@ -3474,6 +3475,39 @@ options = [
   { id = "a", text = "Que va a subir: alguien defendió el soporte." },
   { id = "b", text = "Nada seguro: tiene varias explicaciones posibles y no está probada como señal." },
   { id = "c", text = "Que va a romper el soporte." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.4.7"
+kind = "choice"
+prompt = "Con el criterio de los trades grandes de la lección, tres compras de 60, 70 y 90 contratos pegan en 5.000,00 en 40 segundos y el precio no pasa de 5.000,25. ¿Ya es una absorción?"
+options = [
+  { id = "a", text = "Sí: hubo tamaño sin avance." },
+  { id = "b", text = "Todavía no: es candidata; falta la confirmación (8 ticks en contra en los 5 minutos siguientes antes de pasar 2 ticks arriba)." },
+  { id = "c", text = "No: el precio tendría que haber subido." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.4.8"
+kind = "choice"
+prompt = "Una compra de 120 contratos y el precio sube 6 ticks en el momento. ¿Qué es?"
+options = [
+  { id = "a", text = "Absorción: es la burbuja más grande." },
+  { id = "b", text = "Empuje: el tamaño movió el precio, que es lo normal; no es absorción." },
+  { id = "c", text = "Una divergencia." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.4.9"
+kind = "choice"
+prompt = "¿Qué datos hacen falta para el criterio de los trades grandes, y los tenemos?"
+options = [
+  { id = "a", text = "Velas de 1 minuto con volumen; sí, las tenemos." },
+  { id = "b", text = "Cada operación con hora, precio, tamaño y lado del agresor; no los tenemos (solo velas de 1 minuto de los futuros y velas de IG sin volumen)." },
+  { id = "c", text = "El volumen del CFD de IG; sí, lo tenemos." },
 ]
 answer = "b"
 

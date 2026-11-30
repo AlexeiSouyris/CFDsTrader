@@ -7,8 +7,8 @@
 ## Objetivo
 
 Saber qué quiere decir **absorción**, cómo se puede definir de forma **medible** con los datos que
-tenemos (el [volumen](../GLOSARIO.md#volumen) de los futuros) y por qué, aun así, es una lectura
-con varias explicaciones posibles.
+tenemos (el [volumen](../GLOSARIO.md#volumen) de los futuros) y con los que **no** tenemos (los
+trades grandes uno por uno), y por qué, aun así, es una lectura con varias explicaciones posibles.
 
 ## La idea
 
@@ -55,6 +55,35 @@ resultados sobre absorción.
 **5. Lo contrario: mucho volumen con mucho avance.** Si el volumen es alto **y** la vela es grande
 (por ejemplo, cuerpo ≥ 1,5 ATR), no es absorción: es una vela de **desplazamiento** (lección 11.1).
 
+**6. El criterio de los trades grandes («burbujas»).** En las plataformas de *footprint* cada
+operación grande se dibuja como una burbuja. La idea: lo normal es que mucho tamaño mueva el precio;
+si varias compras grandes pegan en el mismo máximo y el precio **no avanza**, alguien con órdenes
+límite las está absorbiendo, y si después el precio gira, esa absorción se confirma. La burbuja que
+importa no es la más grande: es la grande que no movió el precio. Definida de forma medible
+(**propuesta provisoria de esta lección, sin probar**; los números son para futuros como el del
+S&P 500, con tick de 0,25):
+
+1. **Trades grandes:** en una ventana de **60 segundos**, al menos **3** operaciones de **≥ 50
+   contratos** cada una, todas del mismo lado agresor (compras en un máximo, ventas en un mínimo).
+2. **Mismo precio:** todas a un precio P **± 1 tick**.
+3. **Sin avance:** durante la ventana, el precio no opera más de **1 tick** más allá de P en la
+   dirección de los agresores.
+4. **Confirmación:** en los **5 minutos** siguientes, el precio opera **8 ticks** en contra de los
+   agresores (P − 8 ticks si eran compras) **antes** de operar 2 ticks más allá de P. La absorción
+   existe recién en ese momento: nunca en las burbujas mismas (sería mirar el futuro).
+
+Lo contrario: una compra grande y el precio sube varios ticks en el momento: eso es **empuje**, no
+absorción.
+
+**7. Qué datos hacen falta y cuáles tenemos.** El criterio de las burbujas necesita **cada
+operación** de la bolsa con su hora exacta, precio, tamaño y lado del agresor (*tick by tick*). **No
+lo tenemos:** de los futuros solo hay velas de 1 minuto con su volumen total (Databento, lección
+11.1), y el CFD de IG no trae volumen. Con barras no se ven trades individuales: tres trades de 100
+y trescientos de 1 dan la misma barra. Por eso, con lo que hay, la única versión posible es la de
+la sección 3 (volumen relativo, rango y nivel), que es una **aproximación desde barras**; su
+detector para el motor está pedido en el Issue #916. Sumar trades uno por uno sería un dato nuevo
+(con su costo y su ADR, CLAUDE.md §6): no se hace sin que lo decida el dueño.
+
 > **Probá antes de seguir:** volumen relativo 2,5, rango 0,4 ATR, pero la vela está en el medio de
 > la nada, lejos de cualquier nivel. ¿Es absorción con la definición de esta lección?
 >
@@ -65,11 +94,19 @@ resultados sobre absorción.
 >
 > </details>
 
+## Evidencia
+
+**La absorción no está probada como ventaja en esta app**, en ninguna de sus dos versiones: no hay
+ninguna fila del registro de resultados sobre ella, y la de trades grandes ni siquiera se puede
+medir con nuestros datos. Lo que muestran los videos son ejemplos elegidos. Si alguien la quiere
+probar, va como hipótesis pre-registrada, con el presupuesto global de error (lección 10.2).
+
 ## Interactivo
 
-Arriba de este texto, en **Paso a paso**, hay dos animaciones con velas y volumen de ejemplo: una
-**absorción** en un soporte y, para comparar, una vela de **mucho volumen y mucho avance**, que no
-lo es.
+Arriba de este texto, en **Paso a paso**, hay cuatro animaciones. Dos con velas y volumen de
+ejemplo: una **absorción** en un soporte y, para comparar, una vela de **mucho volumen y mucho
+avance**, que no lo es. Y dos con **datos sintéticos**, rotulados así, del criterio de los trades
+grandes: burbujas que no mueven el precio (y su confirmación) y una que sí lo mueve.
 
 ## Ejercicio
 
@@ -91,12 +128,13 @@ es mucho volumen. C: volumen relativo 3, pero rango 30 > 8: mucho avance, no es 
 
 ## Examen
 
-Preguntas que corrige el motor sobre la definición, el volumen relativo, los datos que hacen falta
-y lo que la absorción no dice. Aprobás con el 90 % de respuestas correctas (el mismo umbral de todas las lecciones).
+Preguntas que corrige el motor sobre la definición, el volumen relativo, el criterio de los trades
+grandes, los datos que hacen falta y lo que la absorción no dice. Aprobás con el 90 % de respuestas correctas (el mismo umbral de todas las lecciones).
 
 ## Desbloquea
 
-No abre ninguna herramienta: el motor todavía no detecta absorciones.
+No abre ninguna herramienta: el motor todavía no detecta absorciones, y sin trades uno por uno no
+puede buscar las de trades grandes.
 
 ## Cifras y fuentes
 
