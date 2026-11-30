@@ -49,8 +49,8 @@ Arriba de este texto, en **Paso a paso**, hay tres animaciones con las velas de 
 cómo se fija un **alto**, cómo se fija un **bajo** y un candidato que **se cae** porque una vela
 posterior lo supera. Avanzá de a un paso y fijate en qué vela se confirma cada uno.
 
-**Todavía no está en la app:** el replay donde el pivote "aparece" recién en la vela N: avanzás vela por vela y la capa de pivotes
-del motor marca cada uno en el momento en que se confirma, no antes.
+Más arriba, en **Interactivo**, está el recorrido con velas reales de 15 minutos: avanzás vela por
+vela y la capa de pivotes del motor marca cada pivote recién en la vela que lo confirma, no antes.
 
 ## Ejemplo resuelto
 
