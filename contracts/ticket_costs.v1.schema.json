@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/ticket_costs.v1.schema.json",
   "title": "Ticket costs v1",
-  "description": "Respuesta de GET /api/v1/paper/costs?instrument_id=…&side=…&size=…&nights=…[&price=…] (#922): los costos previstos de entrar y salir de una operación al mismo precio medio, con `nights` cortes de financiación en el medio. Lo calcula el motor con las mismas funciones del backtest y del broker simulado (cfds-backtest `round_trip_estimate`: spread, slippage `fraction × spread + ticks × tick` por ejecución, comisión de las dos ejecuciones y financiación nocturna). Los costos salen del catálogo (config/instruments.toml) y de config/backtest.toml [costs]: nunca en cero. La UI lo muestra (columna de costos del ticket y calculadora de costos) y no calcula nada (CLAUDE.md §1). Montos en la moneda del instrumento salvo total_account (moneda de la cuenta). Positivo es un costo; la financiación puede ser negativa (un cobro).",
+  "description": "Respuesta de GET /api/v1/paper/costs?instrument_id=…&side=…&size=…&nights=…[&price=…][&at=AAAA-MM-DD] (#922; at, #925): los costos previstos de entrar y salir de una operación al mismo precio medio, con `nights` cortes de financiación en el medio. Lo calcula el motor con las mismas funciones del backtest y del broker simulado (cfds-backtest `round_trip_estimate`: spread, slippage `fraction × spread + ticks × tick` por ejecución, comisión de las dos ejecuciones y financiación nocturna). Los costos salen del catálogo (config/instruments.toml) y de config/backtest.toml [costs]: nunca en cero. La UI lo muestra (columna de costos del ticket y calculadora de costos) y no calcula nada (CLAUDE.md §1). Montos en la moneda del instrumento salvo total_account (moneda de la cuenta). Positivo es un costo; la financiación puede ser negativa (un cobro).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -17,7 +17,7 @@
     "reference": { "description": "Precio medio usado: el `price` pedido o, si no se pidió, el último cierre del broker simulado.", "$ref": "#/$defs/positive" },
     "price_given": { "description": "true si `reference` es el `price` del pedido; false si es el último cierre.", "type": "boolean" },
     "nights": { "description": "Cortes de financiación supuestos (0 = se cierra en el día). Tope en config/gateway.toml [paper] costs_max_nights.", "type": "integer", "minimum": 0 },
-    "benchmark_pct": { "description": "Tipo de referencia anual en % vigente en as_of (la misma serie que usa el broker).", "$ref": "#/$defs/signed" },
+    "benchmark_pct": { "description": "Tipo de referencia anual en % vigente en as_of (la misma serie que usa el broker). Con at (#925, lección 2.2), el vigente al final de ese día (as_of = AAAA-MM-DDT23:59:59Z); at solo con price y solo un día que ya terminó.", "$ref": "#/$defs/signed" },
     "admin_fee_pct": { "description": "Tasa administrativa anual de la financiación, en % (catálogo).", "$ref": "#/$defs/signed" },
     "spread_points": { "description": "Spread típico en puntos (catálogo).", "$ref": "#/$defs/signed" },
     "slippage_points": { "description": "Slippage supuesto por ejecución, en puntos.", "$ref": "#/$defs/signed" },

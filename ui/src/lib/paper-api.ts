@@ -5,7 +5,7 @@
  * | Ruta | Contrato |
  * |---|---|
  * | `POST /api/v1/paper/preview` | `order.v1` → `ticket_verdict.v1` (sin efectos) |
- * | `GET /api/v1/paper/costs?…` | `ticket_costs.v1` (costos previstos, sin efectos, #922) |
+ * | `GET /api/v1/paper/costs?…` | `ticket_costs.v1` (costos previstos, sin efectos, #922; `at`, #925) |
  * | `POST /api/v1/paper/orders` | `order.v1` → `order_report.v1` (idempotente por `order_id`) |
  * | `GET /api/v1/paper/positions` | `position.v1[]` |
  * | `GET /api/v1/paper/account` | `paper_account.v1` |
@@ -69,6 +69,7 @@ export function fetchCosts(q: CostQuery, signal?: AbortSignal): Promise<TicketCo
     nights: String(q.nights),
   })
   if (q.price) params.set('price', q.price)
+  if (q.at) params.set('at', q.at)
   return request<TicketCosts>(`/api/v1/paper/costs?${params}`, { signal })
 }
 

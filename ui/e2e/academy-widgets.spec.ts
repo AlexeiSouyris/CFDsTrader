@@ -133,3 +133,46 @@ for (const mobile of [false, true]) {
     expect(unmocked).toEqual([])
   })
 }
+
+for (const mobile of [false, true]) {
+  test(`2.2: noches de financiación${mobile ? ' (375 px)' : ''}`, async ({ page }) => {
+    if (mobile) await page.setViewportSize(MOBILE)
+    const { unmocked, errors } = await openView(page, 'academia', 'dark', async (p) => {
+      await p.route('**/api/v1/academy/lessons/*/doc', (r) => r.fulfill({ json: academyLessonDoc }))
+      // `ticket_costs.v1` de ejemplo, solo para esta prueba: la cuenta de verdad es del motor
+      await p.route('**/api/v1/paper/costs?*', (r) => {
+        const q = new URL(r.request().url()).searchParams
+        return r.fulfill({
+          json: {
+            instrument_id: q.get('instrument_id'),
+            side: q.get('side'),
+            size: q.get('size'),
+            reference: q.get('price'),
+            price_given: true,
+            nights: Number(q.get('nights')),
+            benchmark_pct: '3.94',
+            admin_fee_pct: '3',
+            spread_points: '0.9',
+            slippage_points: '0.19',
+            spread: '0.9',
+            slippage: '0.38',
+            commission: '0',
+            funding_per_night: '1.1567',
+            funding: '1.16',
+            total: '2.44',
+            total_points: '2.44',
+            total_account: '2.44',
+            as_of: `${q.get('at')}T23:59:59Z`,
+          },
+        })
+      })
+    })
+    const map = page.getByRole('navigation', { name: 'Mapa de niveles' })
+    await map.getByRole('button', { name: /Financiación nocturna/ }).click()
+    const widget = page.locator('[data-widget="funding"]')
+    await expect(widget.locator('[data-funding]')).toContainText('3,94 %')
+    await checks(page, '[data-widget="funding"]', mobile)
+    expect(errors).toEqual([])
+    expect(unmocked).toEqual([])
+  })
+}

@@ -44,8 +44,9 @@ faltan datos (por eso no opera ni en paper).
 
 ## Interactivo
 
-**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: un deslizador de noches: elegís instrumento, lado, tamaño y fecha, y el motor calcula con la serie
-real de tipos de referencia del día elegido.
+Arriba de este texto, en **Interactivo**, está el deslizador de noches: elegís instrumento, lado,
+tamaño, precio y el día, y el motor calcula la financiación con el tipo de referencia que estaba
+vigente ese día en la serie guardada (la misma que usan el backtest y el paper).
 
 ## Ejemplo resuelto
 
