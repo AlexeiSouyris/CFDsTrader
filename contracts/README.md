@@ -134,6 +134,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`treasury_yield.v1`](treasury_yield.v1.schema.json) | Treasury yield v1 | Un rendimiento diario de la curva par del Tesoro de EE |
 | [`variance_sim_report.v1`](variance_sim_report.v1.schema.json) | Variance simulation report v1 | Informe del simulador de varianza (docs/design/2026-11-laboratorio.md §4.2, #801) |
 | [`variance_sim_request.v1`](variance_sim_request.v1.schema.json) | Variance simulation request v1 | Pedido del simulador de varianza (docs/design/2026-11-laboratorio.md §4.2, #801) |
+| [`vessel_position.v1`](vessel_position.v1.schema.json) | Vessel position v1 | Una posición de un buque tanque (tipo AIS 80 a 89) dentro de la zona de un paso estrecho, leída de AISStream.io (ADR 0022 §1, §3 y §5, fase 2, #1000) |
 | [`vix_daily.v1`](vix_daily.v1.schema.json) | VIX daily v1 | Un día del Cboe Volatility Index (VIX) |
 | [`walk_forward_report.v1`](walk_forward_report.v1.schema.json) | Walk-forward report v1 | Evaluación de la Fase 5 (ROADMAP, #298) de un instrumento |
 <!-- indice-de-contratos:fin -->

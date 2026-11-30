@@ -13,6 +13,7 @@ dependencies = [
     "torch>=2.15.0",
     "truststore>=0.10.5",
     "tzdata>=2026.6",
+    "websockets>=15",
 ]
 
 [dependency-groups]
