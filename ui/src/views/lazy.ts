@@ -24,6 +24,7 @@ export const LiquidityView = lazyView(() =>
   import('@/views/liquidity').then((m) => m.LiquidityView),
 )
 export const NewsView = lazyView(() => import('@/views/news').then((m) => m.NewsView))
+export const EnergyView = lazyView(() => import('@/views/energy').then((m) => m.EnergyView))
 export const JournalView = lazyView(() => import('@/views/journal').then((m) => m.JournalView))
 export const CompetitionView = lazyView(() =>
   import('@/views/trophies').then((m) => m.CompetitionView),
@@ -47,6 +48,7 @@ export const ALL_VIEWS = [
   MultichartView,
   LiquidityView,
   NewsView,
+  EnergyView,
   JournalView,
   CompetitionView,
   AcademyView,

@@ -39,7 +39,21 @@ El gateway **no** actualiza la base: su conexión es de solo lectura, a propósi
 
 ## 2. Las pestañas
 
-Arriba hay tres pestañas principales: **Performance**, **Panel** y **Terminal**. El resto de las vistas (Liquidez, Glosario, Fondo y otras) se abren desde el menú o desde el **buscador** (ver la sección 3).
+**El menú, por lo que hacés** (#992). La barra lateral ordena todas las vistas en grupos:
+
+| Grupo | Vistas |
+|---|---|
+| (arriba, solo) | **Inicio** |
+| **Aprender** | Academia · Replay · Glosario |
+| **Operar (simulación)** | Terminal · Gráficos (y adentro, Multigráfico) · Diario · Trofeos |
+| **Analizar** | Backtest · Laboratorio · Investigación (y adentro, Performance y Propuestas) · Liquidez |
+| **Mercado** | Noticias · Energía · Fondo |
+
+- Cada grupo se **pliega o despliega** con un clic en su título. El navegador recuerda cuáles plegaste; si no puede guardarlo (por ejemplo, en una ventana privada), vale solo para esa visita. El grupo de la vista que tenés abierta siempre se ve abierto.
+- En el **celular**, abajo están Inicio, Terminal, Gráficos e Investigación, y **«Más»** abre todas las vistas con los mismos grupos y en el mismo orden.
+- El **buscador** (sección 3) lista las vistas en ese mismo orden y dice el grupo de cada una.
+- Las **teclas de función** son las de siempre: F1 Inicio, F2 Terminal, F3 Gráficos, F4 Investigación, F6 Noticias, F7 Fondo, F8 Diario, F9 Trofeos y F10 Academia. Con `?` se ven, en el orden del menú.
+- Las direcciones de siempre siguen andando: `#liquidez`, `#glosario`, `#performance` y las demás abren su vista igual que antes.
 
 Cuando algo dice **"datos de ejemplo"** o **"Prototipo con datos de ejemplo"**, es una maqueta y no viene del motor. Cuando dice **"del motor"**, son datos reales de la simulación.
 
@@ -100,7 +114,7 @@ Donde se opera **en simulación**.
 
 ### Backtest
 
-Apartado propio en la barra lateral, entre **Inicio** y **Terminal** (#872). Las corridas del motor, con costos incluidos: [spread](../GLOSARIO.md#spread), [slippage](../GLOSARIO.md#slippage-deslizamiento) y [financiación](../GLOSARIO.md#swap--financiación-overnight). Son resultados del pasado, no promesas. Arriba, el retorno y el drawdown máximo de la última corrida; abajo, sus estadísticas.
+Apartado propio en la barra lateral: el primero del grupo **Analizar** (#872; desde #992, en ese grupo). Las corridas del motor, con costos incluidos: [spread](../GLOSARIO.md#spread), [slippage](../GLOSARIO.md#slippage-deslizamiento) y [financiación](../GLOSARIO.md#swap--financiación-overnight). Son resultados del pasado, no promesas. Arriba, el retorno y el drawdown máximo de la última corrida; abajo, sus estadísticas.
 
 - **Corridas de backtest:** cada [backtest](../GLOSARIO.md#backtest) guardado, con sus columnas:
   - operaciones, retorno y drawdown máximo;
@@ -128,6 +142,10 @@ Apartado propio en la barra lateral, entre **Inicio** y **Terminal** (#872). Las
   - Si tenés activado "reducir movimiento" en el sistema, no hay reproducción automática: se avanza paso a paso.
   - Hoy usa las velas de futuros guardadas (CME y Eurex). Las de IG y las de IBKR todavía son todas del fuera de muestra, así que no se pueden reproducir.
   - **Mirar no es medir:** esta reproducción no se guarda ni cuenta como prueba. Para medir una idea, el Laboratorio.
+
+### Energía
+
+En el grupo **Mercado** (#992; antes era una pestaña de la Terminal, que ahora lleva un enlace acá). Muestra los inventarios y la producción semanales de la EIA (la agencia de energía de EE. UU.), tal como los publica, con la fecha y la cita de la fuente, y abajo el globo de rutas de buques y pasos estrechos. Es **contexto, no una señal** de compra o venta. Se abre también con la dirección `#energia`.
 
 ### Performance
 
