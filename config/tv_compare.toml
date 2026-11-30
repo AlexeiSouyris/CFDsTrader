@@ -1,0 +1,23 @@
+# Comparación de los indicadores del motor contra una exportación de TradingView (#945).
+# Guía: docs/guides/comparar-con-tradingview.md. Lo lee `cfds_indicators::TvCompareConfig`.
+
+# Diferencia relativa máxima |motor − TradingView| / |TradingView| para que una vela cuente como
+# igual. TradingView guarda los valores en coma flotante y la exportación los redondea: 1e-6 deja
+# pasar ese redondeo y nada más.
+rel_tolerance = "0.000001"
+
+# Velas del principio de la exportación que no se comparan en EMA y ATR: TradingView los siembra
+# en la primera vela de SU historia, que puede ser anterior a la exportación. Con 400 velas la
+# diferencia de semilla de una EMA(10) o un ATR(14) ya es despreciable; para una EMA de período
+# largo (ej. 365) hacen falta más velas en la exportación. La SMA no tiene memoria: se compara
+# desde su primer valor.
+warmup_bars = 400
+
+# Días de nuestras velas que se cargan ANTES de la primera vela de la exportación, para que el
+# motor llegue calentado a esa vela en la comparación total.
+history_days = 120
+
+# Alias de columnas: nombre de columna de la exportación → indicador del motor (smaN, emaN, atrN).
+# Hace falta solo si se exporta un indicador incorporado de TradingView, cuya columna no dice el
+# período (ej. "EMA"). Con el script de la guía las columnas ya se llaman sma50, ema10, atr14.
+[columns]

@@ -18,6 +18,7 @@ resumen: Único camino de entrada de velas (proveedor → cerradas → validaci�
 - velas de 15m y 1h de futuros desde lo bajado, a `futures_candles` (ejemplo `futures_candles`, #259)
 - diarias de los futuros a `daily_candles` bajo el instrumento derivado (ejemplo `futures_daily`, #282), y sus indicadores con `daily_indicators --fuente futuros`
 - estadísticas de liquidez desde las velas de 15m, 1h y diarias guardadas (ejemplo `liquidity_stats`, #231: eventos de FVG, gaps de apertura, desequilibrio y agregados)
+- programa `tv_compare` (#945): lee de PostgreSQL, solo lectura, nuestras velas del rango de una exportación de TradingView y escribe el informe de `cfds_indicators::tv_compare`
 
 ## Estado
 
