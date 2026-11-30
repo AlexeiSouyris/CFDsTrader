@@ -66,8 +66,13 @@ diarios y a **16 mercados** (bolsas, bonos, monedas y materias primas), donde el
 
 ## Interactivo
 
-**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: la tendencia de 12 meses de los tres índices sobre el gráfico diario, con R016 al lado (antes y
-después de costos, y contra comprar y mantener).
+Arriba de este texto, en **Interactivo**, está **R016 mes a mes**: el crecimiento acumulado de la
+tendencia de 12 meses (con los costos del CFD y con los costos × 1,5) contra comprar y mantener,
+en la cartera de los tres índices o en cada uno, y abajo el retorno de cada mes. Se ve que la
+tendencia gana unos meses y pierde otros, y que en esta década alcista comprar y mantener quedó muy
+arriba. Los números son los que guardó la corrida (`docs/analysis/2026-11-ronda2-retornos-eur.csv`):
+no se vuelve a correr nada. La señal de cada mes (largo o corto) no se dibuja sobre el gráfico
+diario: la regla la calcula sobre los futuros encadenados y esa serie no quedó guardada.
 
 ## Ejercicio
 

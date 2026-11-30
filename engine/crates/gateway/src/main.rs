@@ -114,6 +114,8 @@ const PROPSIM: &str = include_str!("../../../../config/propsim.toml");
 const RESEARCH: &str = include_str!("../../../../config/research.toml");
 /// El libro del presupuesto global (#925, lección 10.2).
 const REGISTRO: &str = include_str!("../../../../docs/analysis/registro-de-resultados.md");
+/// Los retornos mensuales de R016 (#925, lección 10.5).
+const RONDA2_EUR: &str = include_str!("../../../../docs/analysis/2026-11-ronda2-retornos-eur.csv");
 
 /// `config/` del repo (sesiones y feriados del calendario se leen de ahí).
 fn config_dir() -> PathBuf {
@@ -493,7 +495,7 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             req.method().as_str(),
             req.uri().path(),
             req.uri().query(),
-            chrono::Utc::now().date_naive(),
+            chrono::Utc::now(),
         )
         .await
     } else if is_academy_tools_route(req.uri().path()) {
@@ -686,7 +688,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let academy_cfg = AcademyConfig::from_toml(ACADEMY)?;
     let lesson_docs = LessonDocs::load(&academy_cfg, &repo_root())?;
     let academy_routes = AcademyRoutes::from_toml(GATEWAY)?;
-    let academy_data = AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO)?;
+    let academy_data = AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO, RONDA2_EUR)?;
     let ui_cfg = UiConfig::from_toml(GATEWAY)?;
     let replay_deps = ReplayDeps::from_config(
         &academy_cfg,

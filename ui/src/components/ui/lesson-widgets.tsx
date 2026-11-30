@@ -23,6 +23,9 @@ export const LESSON_WIDGETS: Readonly<Record<string, Widget>> = {
   '4.1': lazy(() =>
     import('@/components/ui/widget-pivots').then((m) => ({ default: m.PivotsWidget })),
   ),
+  '6.1': lazy(() =>
+    import('@/components/academy-widgets/atr-period').then((m) => ({ default: m.AtrPeriod })),
+  ),
   '6.3': lazy(() =>
     import('@/components/academy-widgets/daily-vol').then((m) => ({ default: m.DailyVolTable })),
   ),
@@ -36,5 +39,8 @@ export const LESSON_WIDGETS: Readonly<Record<string, Widget>> = {
     import('@/components/academy-widgets/pre-registration').then((m) => ({
       default: m.PreRegistration,
     })),
+  ),
+  '10.5': lazy(() =>
+    import('@/components/academy-widgets/trend-r016').then((m) => ({ default: m.TrendR016 })),
   ),
 }

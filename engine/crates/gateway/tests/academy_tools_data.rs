@@ -4,11 +4,12 @@
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-use cfds_core::{DailyIndicator, DailyVolTercile, InstrumentId, VolTercile};
+use cfds_core::{Candle, DailyIndicator, DailyVolTercile, InstrumentId, Timeframe, VolTercile};
 use cfds_gateway::academy_tools_data::{
-    AcademyDataDeps, DailyStore, parse_ledger, respond_academy_data,
+    ATR_SHOW, AcademyDataDeps, DailyStore, M15Store, parse_ledger, respond_academy_data,
 };
 use cfds_indicators::DailyConfig;
+use chrono::DateTime;
 use chrono::{Datelike, Duration, NaiveDate, TimeZone, Utc};
 use rust_decimal::dec;
 use serde_json::Value;
@@ -16,6 +17,7 @@ use serde_json::Value;
 const RESEARCH: &str = include_str!("../../../../config/research.toml");
 const INDICATORS: &str = include_str!("../../../../config/indicators.toml");
 const REGISTRO: &str = include_str!("../../../../docs/analysis/registro-de-resultados.md");
+const RONDA2: &str = include_str!("../../../../docs/analysis/2026-11-ronda2-retornos-eur.csv");
 
 fn contracts() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../contracts")
@@ -96,15 +98,50 @@ impl DailyStore for Fake {
 }
 
 fn deps() -> AcademyDataDeps {
-    AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO).unwrap()
+    AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO, RONDA2).unwrap()
 }
 
 fn today() -> NaiveDate {
     NaiveDate::from_ymd_opt(2026, 11, 30).unwrap()
 }
 
+/// 2026-11-30 10:07 UTC: la vela de las 09:45 ya cerró; la de las 10:00 no.
+fn now() -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(2026, 11, 30, 10, 7, 0).unwrap()
+}
+
+impl M15Store for Fake {
+    async fn m15(
+        &self,
+        instrument: &InstrumentId,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<Candle>, String> {
+        // 700 velas seguidas hasta la de las 10:00 (en curso); se filtran por el rango pedido
+        let last = Utc.with_ymd_and_hms(2026, 11, 30, 10, 0, 0).unwrap();
+        Ok((0..700)
+            .rev()
+            .map(|i| last - Duration::minutes(15 * i))
+            .filter(|s| *s >= from && *s < to)
+            .map(|start| {
+                let k = rust_decimal::Decimal::from(start.timestamp() / 900 % 7);
+                Candle {
+                    instrument_id: instrument.clone(),
+                    timeframe: Timeframe::M15,
+                    start,
+                    open: dec!(100) + k,
+                    high: dec!(104) + k,
+                    low: dec!(98) + k,
+                    close: dec!(101) + k,
+                    volume: None,
+                }
+            })
+            .collect())
+    }
+}
+
 async fn get(store: &Fake, path: &str, q: Option<&str>) -> cfds_gateway::Reply {
-    respond_academy_data(store, &deps(), "GET", path, q, today()).await
+    respond_academy_data(store, &deps(), "GET", path, q, now()).await
 }
 
 fn fake(n: usize) -> Fake {
@@ -123,7 +160,7 @@ fn ledger_is_read_from_the_registro() {
     assert_eq!(deps().ledger.unwrap().1, dec!(0.0475));
     // un libro ilegible no frena el arranque: solo la ruta falla
     assert!(
-        AcademyDataDeps::from_config(RESEARCH, INDICATORS, "x")
+        AcademyDataDeps::from_config(RESEARCH, INDICATORS, "x", RONDA2)
             .unwrap()
             .ledger
             .is_err()
@@ -227,8 +264,66 @@ async fn unknown_route_and_method() {
         "POST",
         "/api/v1/academy/tools/alpha_budget",
         None,
-        today(),
+        now(),
     )
     .await;
     assert_eq!(r.status, 405);
+}
+
+#[tokio::test]
+async fn atr_uses_only_closed_candles_and_the_chosen_period() {
+    let r = get(
+        &fake(0),
+        "/api/v1/academy/tools/atr",
+        Some("instrument=US500&period=14"),
+    )
+    .await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    let v = validate("academy_tool_atr.v1.schema.json", &r.body);
+    let candles = v["candles"].as_array().unwrap();
+    assert_eq!(candles.len(), ATR_SHOW);
+    assert_eq!(v["atr"].as_array().unwrap().len(), ATR_SHOW);
+    // la vela de las 10:00 está en curso: la última es la de las 09:45
+    assert_eq!(candles.last().unwrap()["start"], "2026-11-30T09:45:00Z");
+    assert!(v["atr"].as_array().unwrap().iter().all(Value::is_string));
+    let r5 = get(
+        &fake(0),
+        "/api/v1/academy/tools/atr",
+        Some("instrument=US500&period=5"),
+    )
+    .await;
+    let v5: Value = serde_json::from_str(&r5.body).unwrap();
+    assert_eq!(v5["period"], 5);
+    assert_ne!(v5["atr"], v["atr"]);
+    for q in [
+        "instrument=US500",
+        "instrument=US500&period=1",
+        "instrument=US500&period=101",
+        "period=14",
+    ] {
+        let r = get(&fake(0), "/api/v1/academy/tools/atr", Some(q)).await;
+        assert_eq!(r.status, 400, "{q}");
+    }
+}
+
+#[tokio::test]
+async fn trend_r016_matches_contract() {
+    let r = get(&fake(0), "/api/v1/academy/tools/trend_r016", None).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    let v = validate("academy_tool_trend.v1.schema.json", &r.body);
+    assert_eq!(v["result_id"], "R016");
+    assert_eq!(v["series"][0]["id"], "cartera");
+    assert_eq!(v["series"][0]["months"].as_array().unwrap().len(), 153);
+    // un CSV ilegible no frena el arranque: solo la ruta falla
+    let d = AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO, "x").unwrap();
+    let r = respond_academy_data(
+        &fake(0),
+        &d,
+        "GET",
+        "/api/v1/academy/tools/trend_r016",
+        None,
+        now(),
+    )
+    .await;
+    assert_eq!(r.status, 500);
 }

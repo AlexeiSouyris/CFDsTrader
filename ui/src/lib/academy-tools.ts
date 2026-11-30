@@ -8,6 +8,8 @@
  * | `GET /api/v1/academy/tools/daily_vol?instrument=&days=` | `academy_tool_daily_vol.v1` | 6.3 |
  * | `GET /api/v1/academy/tools/alpha_budget` | `academy_tool_alpha_budget.v1` | 10.2 |
  * | `GET /api/v1/academy/tools/edge_filter?sigma=&cost=[&ic=]` | `academy_tool_edge_filter.v1` | 10.2 |
+ * | `GET /api/v1/academy/tools/atr?instrument=&period=` | `academy_tool_atr.v1` | 6.1 |
+ * | `GET /api/v1/academy/tools/trend_r016` | `academy_tool_trend.v1` | 10.5 |
  *
  * La UI no hace cuentas (CLAUDE.md §1): manda los números como texto decimal y muestra lo que
  * vuelve. Decimales siempre como texto.
@@ -144,3 +146,57 @@ export const fetchEdgeFilter = (
     `${BASE}/edge_filter?${q(p.ic ? { sigma: p.sigma, cost: p.cost, ic: p.ic } : { sigma: p.sigma, cost: p.cost })}`,
     { signal },
   )
+
+/** `candle.v1` (precios como texto). */
+export type ToolCandle = {
+  instrument_id: string
+  timeframe: string
+  start: string
+  open: string
+  high: string
+  low: string
+  close: string
+  volume: string | null
+}
+
+/** `academy_tool_atr.v1`: `atr[i]` es el ATR de `candles[i]`. */
+export type AtrSeries = {
+  instrument_id: string
+  period: number
+  candles: ToolCandle[]
+  atr: (string | null)[]
+}
+
+export const fetchAtr = (instrument: string, period: number, signal?: AbortSignal) =>
+  request<AtrSeries>(`${BASE}/atr?${q({ instrument, period: String(period) })}`, { signal })
+
+/** `academy_tool_trend.v1#/properties/series/items/properties/months/items` (fracciones). */
+export type TrendMonth = {
+  month: string
+  trend: string
+  trend_stressed: string
+  hold: string
+  trend_cum: string
+  trend_stressed_cum: string
+  hold_cum: string
+}
+
+/** `academy_tool_trend.v1#/properties/series/items`. */
+export type TrendSeries = {
+  id: string
+  trend_mean: string
+  trend_stressed_mean: string
+  hold_mean: string
+  months: TrendMonth[]
+}
+
+/** `academy_tool_trend.v1`. */
+export type TrendReport = {
+  result_id: 'R016'
+  source: string
+  currency: 'EUR'
+  series: TrendSeries[]
+}
+
+export const fetchTrendR016 = (signal?: AbortSignal) =>
+  request<TrendReport>(`${BASE}/trend_r016`, { signal })
