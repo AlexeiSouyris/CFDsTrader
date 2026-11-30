@@ -5,6 +5,7 @@
 //! | `GET /api/v1/academy/tools/daily_vol?instrument=&days=` | `academy_tool_daily_vol.v1` | 6.3 |
 //! | `GET /api/v1/academy/tools/alpha_budget` | `academy_tool_alpha_budget.v1` | 10.2 |
 //! | `GET /api/v1/academy/tools/edge_filter?sigma=&cost=[&ic=]` | `academy_tool_edge_filter.v1` | 10.2 |
+//! | `GET /api/v1/academy/tools/atr?instrument=&period=` | `academy_tool_atr.v1` | 6.1 |
 //!
 //! - `daily_vol`: los últimos días de `daily_indicators` y `daily_vol_terciles` (lo que escribe el
 //!   ejemplo `daily_indicators` de `cfds-ingest`), con los parámetros de `config/indicators.toml`.
@@ -13,21 +14,31 @@
 //!   `docs/analysis/registro-de-resultados.md` (leído al compilar, entre sus marcadores), con la
 //!   apuesta máxima de hoy (`AlphaBudgetConfig::max_bet_for`) y lo que dejaría.
 //! - `edge_filter`: `AlphaBudgetConfig::edge_filter` con los números que se escriben.
+//! - `atr`: el ATR de Wilder (`cfds_indicators::wilder_atr`, el mismo de la capa del gráfico) con
+//!   el período que se elige, sobre las últimas velas **cerradas** de 15 m de IG. Se calcula sobre
+//!   [`ATR_LOAD`] velas y se devuelven las últimas [`ATR_SHOW`].
 
 use std::future::Future;
 
 use cfds_backtest::research::config::{AlphaBudgetConfig, ResearchConfig};
-use cfds_core::{DailyIndicator, DailyVolTercile, InstrumentId};
-use cfds_indicators::DailyConfig;
-use cfds_storage::PgStore;
-use chrono::{Duration, NaiveDate};
+use cfds_core::{Candle, DailyIndicator, DailyVolTercile, InstrumentId, Timeframe};
+use cfds_indicators::{DailyConfig, wilder_atr};
+use cfds_storage::{CandleFeed, PgStore};
+use chrono::{DateTime, Duration, NaiveDate, Utc};
 use rust_decimal::Decimal;
 use serde::Serialize;
 
 use crate::{Reply, param};
 
 const PREFIX: &str = "/api/v1/academy/tools/";
-const ROUTES: [&str; 3] = ["daily_vol", "alpha_budget", "edge_filter"];
+const ROUTES: [&str; 4] = ["daily_vol", "alpha_budget", "edge_filter", "atr"];
+/// Velas de 15 m que se muestran y las que se cargan (el resto es el calentamiento del ATR).
+pub const ATR_SHOW: usize = 96;
+pub const ATR_LOAD: usize = 600;
+/// Períodos que acepta el deslizador.
+pub const ATR_PERIODS: std::ops::RangeInclusive<usize> = 2..=100;
+/// Días corridos hacia atrás donde se buscan las velas (fines de semana y feriados incluidos).
+const ATR_LOOKBACK_DAYS: i64 = 21;
 /// Días por defecto y máximos de la tabla de volatilidad.
 const DEFAULT_DAYS: usize = 20;
 const MAX_DAYS: usize = 120;
@@ -145,6 +156,36 @@ pub trait DailyStore: Sync {
     ) -> impl Future<Output = Result<(Vec<DailyIndicator>, Vec<DailyVolTercile>), String>> + Send;
 }
 
+/// Las velas cerradas de 15 m de IG de un instrumento: las que empezaron en `[from, to)`.
+pub trait M15Store: Sync {
+    fn m15(
+        &self,
+        instrument: &InstrumentId,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> impl Future<Output = Result<Vec<Candle>, String>> + Send;
+}
+
+impl M15Store for PgStore {
+    async fn m15(
+        &self,
+        instrument: &InstrumentId,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<Candle>, String> {
+        self.candles_from(
+            CandleFeed::Ig,
+            instrument,
+            instrument,
+            Timeframe::M15,
+            from,
+            to,
+        )
+        .await
+        .map_err(|e| e.to_string())
+    }
+}
+
 impl DailyStore for PgStore {
     async fn daily(
         &self,
@@ -232,6 +273,19 @@ struct BudgetReply<'a> {
 }
 
 #[derive(Serialize)]
+struct AtrReply<'a> {
+    instrument_id: &'a str,
+    period: usize,
+    candles: &'a [Candle],
+    #[serde(serialize_with = "atr_values")]
+    atr: &'a [Option<Decimal>],
+}
+
+fn atr_values<S: serde::Serializer>(v: &&[Option<Decimal>], s: S) -> Result<S::Ok, S::Error> {
+    s.collect_seq(v.iter().map(|x| x.map(|d| dec(d, 6))))
+}
+
+#[derive(Serialize)]
 struct EdgeReply {
     ic: String,
     ic_is_default: bool,
@@ -245,14 +299,15 @@ struct EdgeReply {
 
 /// Atiende las rutas del módulo. `today` es la fecha UTC de hoy (el fin del rango, exclusivo, es
 /// mañana).
-pub async fn respond_academy_data<S: DailyStore>(
+pub async fn respond_academy_data<S: DailyStore + M15Store>(
     store: &S,
     deps: &AcademyDataDeps,
     method: &str,
     path: &str,
     query: Option<&str>,
-    today: NaiveDate,
+    now: DateTime<Utc>,
 ) -> Reply {
+    let today = now.date_naive();
     let rest = path.strip_prefix(PREFIX).unwrap_or_default();
     if !ROUTES.contains(&rest) {
         return text(404, "ruta desconocida");
@@ -287,6 +342,35 @@ pub async fn respond_academy_data<S: DailyStore>(
                         vol_tercile_years: deps.daily.vol_tercile_years,
                         indicators: ind,
                         terciles: ter,
+                    })
+                }
+                Err(e) => internal(&e),
+            }
+        }
+        "atr" => {
+            let Some(id) = param(query, "instrument").and_then(|s| s.parse::<InstrumentId>().ok())
+            else {
+                return text(400, "falta instrument");
+            };
+            let Some(period) = param(query, "period")
+                .and_then(|p| p.parse::<usize>().ok())
+                .filter(|p| ATR_PERIODS.contains(p))
+            else {
+                return text(400, "period entre 2 y 100");
+            };
+            // solo velas cerradas: las que empezaron a más tardar 15 minutos antes de ahora
+            let to = now - Timeframe::M15.duration() + Duration::nanoseconds(1);
+            let from = now - Duration::days(ATR_LOOKBACK_DAYS);
+            match store.m15(&id, from, to).await {
+                Ok(mut c) => {
+                    c.drain(..c.len().saturating_sub(ATR_LOAD));
+                    let atr = wilder_atr(&c, period);
+                    let skip = c.len().saturating_sub(ATR_SHOW);
+                    json(&AtrReply {
+                        instrument_id: id.as_str(),
+                        period,
+                        candles: &c[skip..],
+                        atr: &atr[skip..],
                     })
                 }
                 Err(e) => internal(&e),

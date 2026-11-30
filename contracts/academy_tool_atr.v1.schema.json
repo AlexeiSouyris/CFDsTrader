@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/academy_tool_atr.v1.schema.json",
+  "title": "Academy tool ATR v1",
+  "description": "El ATR con período elegido de la lección 6.1 de la Academia (#925): respuesta de GET /api/v1/academy/tools/atr?instrument=&period= (period de 2 a 100). Son las últimas 96 velas cerradas de 15 minutos de IG del instrumento (una vela está cerrada cuando su inicio + 15 min ≤ ahora) y, alineado por índice, el ATR de Wilder de ese período (cfds_indicators::wilder_atr, el mismo de la capa del gráfico), calculado sobre hasta 600 velas cerradas de los últimos 21 días para que el calentamiento quede fuera de lo que se muestra. null mientras no alcanzan las velas. Sin velas guardadas, las listas vienen vacías.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["instrument_id", "period", "candles", "atr"],
+  "properties": {
+    "instrument_id": { "type": "string", "pattern": "^[A-Z0-9][A-Z0-9._-]{0,31}$" },
+    "period": { "type": "integer", "minimum": 2, "maximum": 100 },
+    "candles": { "description": "En orden de inicio.", "type": "array", "maxItems": 96, "items": { "$ref": "candle.v1.schema.json" } },
+    "atr": {
+      "description": "ATR de cada vela de candles, en puntos del instrumento.",
+      "type": "array",
+      "maxItems": 96,
+      "items": { "oneOf": [{ "type": "string", "pattern": "^\\d+(\\.\\d+)?$" }, { "type": "null" }] }
+    }
+  }
+}

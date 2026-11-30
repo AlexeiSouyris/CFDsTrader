@@ -482,7 +482,7 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             req.method().as_str(),
             req.uri().path(),
             req.uri().query(),
-            chrono::Utc::now().date_naive(),
+            chrono::Utc::now(),
         )
         .await
     } else if is_academy_tools_route(req.uri().path()) {

@@ -5,13 +5,21 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { AtrPeriod } from '@/components/academy-widgets/atr-period'
 import { DailyVolTable } from '@/components/academy-widgets/daily-vol'
 import { LosingStreak } from '@/components/academy-widgets/losing-streak'
 import { PreRegistration } from '@/components/academy-widgets/pre-registration'
 import { RConverter } from '@/components/academy-widgets/r-converter'
 import { ENGINE_DEBOUNCE_MS } from '@/components/academy-widgets/use-engine'
 import { LESSON_WIDGETS } from '@/components/ui/lesson-widgets'
-import type { AlphaBudget, DailyVol, EdgeFilter, RMeasures, Streak } from '@/lib/academy-tools'
+import type {
+  AlphaBudget,
+  AtrSeries,
+  DailyVol,
+  EdgeFilter,
+  RMeasures,
+  Streak,
+} from '@/lib/academy-tools'
 import { clearRemoteCache } from '@/lib/liquidity-api'
 
 const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
@@ -67,9 +75,9 @@ async function settle() {
 }
 
 describe('registro', () => {
-  it('6.3, 7.1, 7.4 y 10.2 tienen widget', () => {
+  it('6.1, 6.3, 7.1, 7.4 y 10.2 tienen widget', () => {
     expect(Object.keys(LESSON_WIDGETS)).toEqual(
-      expect.arrayContaining(['6.3', '7.1', '7.4', '10.2']),
+      expect.arrayContaining(['6.1', '6.3', '7.1', '7.4', '10.2']),
     )
   })
 })
@@ -245,5 +253,43 @@ describe('pre-registro (10.2)', () => {
     expect(md).toContain('## Hipótesis\n\nMi idea')
     expect(md).toContain('W antes 4,7500 %')
     expect(screen.getByText('Copiado.')).toBeTruthy()
+  })
+})
+
+const candle = (start: string, close: string) => ({
+  instrument_id: 'US500',
+  timeframe: '15m',
+  start,
+  open: '100',
+  high: '104',
+  low: '98',
+  close,
+  volume: null,
+})
+
+const ATR: AtrSeries = {
+  instrument_id: 'US500',
+  period: 14,
+  candles: [candle('2026-11-30T09:30:00Z', '101'), candle('2026-11-30T09:45:00Z', '99.5')],
+  atr: [null, '5.25'],
+}
+
+describe('ATR con período (6.1)', () => {
+  it('cada cambio del deslizador se lo pide al motor', async () => {
+    fetchMock.mockImplementation((url: string) =>
+      ok(String(url).startsWith('/api/v1/instruments') ? INSTRUMENTS : ATR),
+    )
+    render(<AtrPeriod />)
+    await settle()
+    await settle()
+    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toContain(
+      '/api/v1/academy/tools/atr?instrument=US500&period=14',
+    )
+    expect(screen.getByText('5,25')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText(/Período del ATR/), { target: { value: '30' } })
+    await settle()
+    expect(String(fetchMock.mock.calls.at(-1)![0])).toBe(
+      '/api/v1/academy/tools/atr?instrument=US500&period=30',
+    )
   })
 })

@@ -8,6 +8,7 @@
  * | `GET /api/v1/academy/tools/daily_vol?instrument=&days=` | `academy_tool_daily_vol.v1` | 6.3 |
  * | `GET /api/v1/academy/tools/alpha_budget` | `academy_tool_alpha_budget.v1` | 10.2 |
  * | `GET /api/v1/academy/tools/edge_filter?sigma=&cost=[&ic=]` | `academy_tool_edge_filter.v1` | 10.2 |
+ * | `GET /api/v1/academy/tools/atr?instrument=&period=` | `academy_tool_atr.v1` | 6.1 |
  *
  * La UI no hace cuentas (CLAUDE.md §1): manda los números como texto decimal y muestra lo que
  * vuelve. Decimales siempre como texto.
@@ -144,3 +145,26 @@ export const fetchEdgeFilter = (
     `${BASE}/edge_filter?${q(p.ic ? { sigma: p.sigma, cost: p.cost, ic: p.ic } : { sigma: p.sigma, cost: p.cost })}`,
     { signal },
   )
+
+/** `candle.v1` (precios como texto). */
+export type ToolCandle = {
+  instrument_id: string
+  timeframe: string
+  start: string
+  open: string
+  high: string
+  low: string
+  close: string
+  volume: string | null
+}
+
+/** `academy_tool_atr.v1`: `atr[i]` es el ATR de `candles[i]`. */
+export type AtrSeries = {
+  instrument_id: string
+  period: number
+  candles: ToolCandle[]
+  atr: (string | null)[]
+}
+
+export const fetchAtr = (instrument: string, period: number, signal?: AbortSignal) =>
+  request<AtrSeries>(`${BASE}/atr?${q({ instrument, period: String(period) })}`, { signal })

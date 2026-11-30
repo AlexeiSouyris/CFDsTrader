@@ -67,7 +67,9 @@ todavía no hay una corrida anotada en el Issue #666. Más detalle en la lecció
 En el gráfico de 15 m de la Terminal, el menú **Herramientas** → *ATR* abre un panel debajo del
 precio con el ATR(14) que calcula el motor, vela por vela (la UI no calcula indicadores).
 
-**Todavía no está en la app:** el deslizador de período: cada cambio lo recalcularía el motor.
+Arriba de este texto, en **Interactivo**, está el ATR con un **deslizador de período** (de 2 a
+100) sobre las últimas velas cerradas de 15 m: cada cambio lo recalcula el motor. Compará 5, 14 y
+50: el corto salta con una sola vela grande, el largo casi no se mueve.
 
 ## Ejemplo resuelto
 
