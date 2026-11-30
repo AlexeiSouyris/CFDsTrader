@@ -56,8 +56,11 @@ que pierda menos y más despacio. Lo vas a ver con números en el caso real (lec
 
 ## Interactivo
 
-**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: un simulador de una mala racha: una serie de pérdidas seguidas, y el motor muestra en cada paso la
-caída, el factor, el riesgo en € y cuándo saltaría el kill switch.
+Arriba de este texto, en **Interactivo**, está el simulador de una mala racha: elegís el capital
+(que es también el máximo) y vas sumando pérdidas de 1 R. En cada paso el motor muestra la caída,
+el factor de la reducción gradual, el riesgo en € y el capital que queda, con los límites de
+`config/risk.toml`; la última fila es la pérdida que hace saltar el kill switch. Cada pérdida puede
+ser de un día distinto: la racha no aplica el corte por pérdida diaria.
 
 ## Ejemplo resuelto
 

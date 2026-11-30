@@ -49,8 +49,11 @@ Cuando compares resultados en R, fijate de dónde salen.
 
 ## Interactivo
 
-**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: un conversor puntos ↔ € ↔ R: elegís tamaño, distancia al stop y resultado, y el motor devuelve las
-tres medidas.
+Arriba de este texto, en **Interactivo**, está el conversor puntos ↔ € ↔ R: elegís el tamaño, la
+distancia al stop y el resultado (en puntos o en €, con signo menos si fue en contra) y el motor
+devuelve 1 R, el resultado en puntos, en € y en R. Usa la medida del examen de replay (1 R =
+tamaño × distancia al stop, sin el colchón por gaps). Probalo con las cinco conversiones del
+ejercicio.
 
 ## Ejercicio
 

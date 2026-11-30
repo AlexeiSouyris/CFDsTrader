@@ -3,6 +3,7 @@
 //! salida, sin estado oculto. La persistencia del kill switch es de quien llama.
 
 pub mod config;
+pub mod drill;
 
 use cfds_core::InstrumentId;
 use cfds_market_data::InstrumentSpec;
