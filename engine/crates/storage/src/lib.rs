@@ -40,6 +40,7 @@ mod pg;
 mod stream;
 pub mod test_db;
 mod tradingview_alerts;
+mod vessels;
 
 pub use chokepoints::{ConflictCountRow, TransitDayRow};
 pub use eia_values::EiaValueRow;
@@ -59,6 +60,7 @@ pub use paper_kill_switch::KillSwitchRow;
 pub use pg::{AllowanceRecord, InsertReport, NULL_FILL_REASON, PgStore, migrator};
 pub use stream::{CandlePublisher, Published, stream_id, stream_key};
 pub use tradingview_alerts::{NewTradingViewAlert, TradingViewAlert};
+pub use vessels::VesselRow;
 
 use chrono::{DateTime, Utc};
 
