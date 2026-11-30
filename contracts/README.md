@@ -33,6 +33,11 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`academy_tool_streak.v1`](academy_tool_streak.v1.schema.json) | Academy tool streak v1 | El simulador de una mala racha de la lección 7.4 de la Academia (#925) |
 | [`academy_tool_trend.v1`](academy_tool_trend.v1.schema.json) | Academy tool trend v1 | La prueba R016 para la lección 10.5 de la Academia (#925) |
 | [`analog_report.v1`](analog_report.v1.schema.json) | Analog report v1 | Análogos históricos de la última ventana de un índice (spec §13, #148, #294) |
+| [`auth_enroll.v1`](auth_enroll.v1.schema.json) | Auth enroll v1 | El alta de la cuenta del dueño desde la UI (#960), en dos pedidos con el código de un solo uso que imprime auth_enroll en el Mac mini |
+| [`auth_error.v1`](auth_error.v1.schema.json) | Auth error v1 | El cuerpo JSON de un rechazo del ingreso (#960) |
+| [`auth_event.v1`](auth_event.v1.schema.json) | Auth event v1 | Un evento del registro de auditoría del ingreso (#960, ADR 0014 §1), tal como se guarda en member_auth_events (migración 0060, solo agregar |
+| [`auth_login.v1`](auth_login.v1.schema.json) | Auth login v1 | Body de POST /api/v1/auth/login (#960) |
+| [`auth_status.v1`](auth_status.v1.schema.json) | Auth status v1 | El estado del ingreso para la pantalla de la UI (#960, ADR 0014 §1) |
 | [`backtest_replay.v1`](backtest_replay.v1.schema.json) | Backtest replay v1 | El backtest visual de una estrategia (#965) |
 | [`backtest_run.v1`](backtest_run.v1.schema.json) | Backtest run v1 | Una corrida de backtest del diario (spec §15b, #200) |
 | [`backtest_run_curve.v1`](backtest_run_curve.v1.schema.json) | Backtest run curve v1 | La curva de una corrida de backtest (#299) |
@@ -185,6 +190,18 @@ Los escribe el motor (`cfds-journal`, tablas `proposals` y `outcomes` de `infra/
 - Tabla de **solo agregar** (`infra/migrations/0012_backtest_runs.sql`, trigger). `from` y `to` se llaman `from_at` y `to_at`. `costs`, `news` y `metrics` son `JSONB` con la forma del contrato, y `news` es `NULL` sin noticias.
 - **Idempotente por `run_id`:** guardar otra vez la misma corrida (todo igual salvo `started_at` y `finished_at`) no guarda nada y conserva la primera. Con otro contenido es un error: un `run_id` no se reusa.
 - La escribe el motor al terminar `backtest_run` con `run_id` (`cfds_journal::pg::PgJournal::record_run`). La lee el aprendizaje en Python.
+
+### Ingreso con contraseña y TOTP (#960, ADR 0014 §1)
+
+Entre el gateway (`cfds_gateway::auth`, con la lógica en `cfds-auth`) y la UI. Una sola cuenta, la del dueño. Nada de esto lleva secretos en claro: la contraseña viaja solo en el pedido de ingreso o alta, y la sesión va en una cookie `HttpOnly` que el JavaScript no lee. Guía: `docs/guides/login-2fa.md`.
+
+| Contrato | Tabla | Contenido |
+|---|---|---|
+| `auth_status.v1` | (respuesta del gateway) | `GET /api/v1/auth/status`, sin sesión: si hay cuenta (`enrolled`), si la API pide sesión (`required`), si la cookie de este pedido vale y hasta cuándo, y si el ingreso está disponible (falta `CFDS_AUTH_KEY`). |
+| `auth_login.v1` | (pedido al gateway) | `POST /api/v1/auth/login`: email, contraseña y **un** segundo factor (`code` TOTP de 6 dígitos o `recovery_code`). La respuesta 200 es `$defs/reply` más la cookie de sesión; también la de `logout` y `logout_all`. |
+| `auth_enroll.v1` | (pedidos al gateway) | El alta en dos pasos con el código de `auth_enroll`: `enroll/start` devuelve la URI `otpauth://` (el QR lo dibuja la UI) y el secreto en base32; `enroll/finish` (email, contraseña y el primer código) devuelve los códigos de recuperación, una sola vez, y la cookie. |
+| `auth_error.v1` | (respuesta del gateway) | El rechazo: `error` (`no_session`, `invalid`, `locked` con `locked_until`, `rate_limited`, `not_enrolled`, `already_enrolled`, `invalid_enroll_code`, `bad_input`, `unavailable`) y un `message` para mostrar. Toda ruta protegida de `/api` sin sesión responde 401 con `no_session`. |
+| `auth_event.v1` | `member_auth_events` | Registro de auditoría del ingreso (migración 0060): alta, ingreso bueno o fallido, bloqueo, código de recuperación usado, cierre de sesiones y reseteo, con hora UTC y un `detail` sin secretos. De solo agregar. |
 
 ### Modelo de ML v1 (#158, `docs/spec/ml-v1.md`)
 

@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 cfds-academy = { version = "0.1.0", path = "../academy" }
+cfds-auth = { version = "0.1.0", path = "../auth" }
 cfds-backtest = { version = "0.1.0", path = "../backtest" }
 cfds-broker = { version = "0.1.0", path = "../broker" }
 cfds-core = { version = "0.1.0", path = "../core" }
@@ -35,6 +36,7 @@ chrono-tz = "0.10.4"
 toml = "0.9"
 
 [dev-dependencies]
+data-encoding = "2.11.1"
 jsonschema = { version = "0.61.2", default-features = false }
 rust_decimal = { version = "1.43.0", features = ["macros"] }
 sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres"] }

@@ -1,0 +1,60 @@
+# Ingreso con contraseña y verificación en dos pasos (#960, ADR 0014 §1, aprobado por el dueño el
+# 30-11-2026). Una sola cuenta: la del dueño. Lo lee el gateway al arrancar y los comandos
+# auth_enroll y auth_reset (crate cfds-auth). Guía: docs/guides/login-2fa.md.
+#
+# Nada de esto es un secreto: los secretos (la clave que cifra el secreto TOTP) van en .env.
+
+[auth]
+# Variable de entorno (.env) con la clave que cifra el secreto TOTP en la base (XChaCha20-Poly1305):
+# 64 caracteres hexadecimales (32 bytes al azar). Sin ella, el ingreso y el alta quedan apagados
+# (503); las sesiones que ya existen siguen valiendo. Cambiarla obliga a correr auth_reset.
+key_env = "CFDS_AUTH_KEY"
+# Qué hace el gateway MIENTRAS NUNCA SE DIO DE ALTA la cuenta:
+# - "open": el gateway sigue como hasta hoy (solo en la tailnet, sin sesión), para no dejar afuera
+#   al dueño antes de que haga el alta. Desde que la cuenta existe, se exige sesión siempre, también
+#   después de un auth_reset.
+# - "closed": toda la API pide sesión desde ya (solo quedan el alta, el estado y lo exento).
+before_enrollment = "open"
+
+[password]
+# Largo de la contraseña, en caracteres.
+min_chars = 12
+max_chars = 128
+# Argon2id: memoria en KiB, pasadas e hilos. 19 MiB, 2 pasadas, 1 hilo es el mínimo de OWASP
+# (Password Storage Cheat Sheet).
+memory_kib = 19456
+iterations = 2
+parallelism = 1
+
+[totp]
+# RFC 6238: códigos de 6 dígitos cada 30 s (HMAC-SHA1, lo que entienden todas las apps).
+digits = 6
+step_secs = 30
+# Pasos de tolerancia para cada lado (un reloj atrasado o adelantado hasta 30 s).
+skew_steps = 1
+# Lo que muestra la app de autenticación: "emisor" y nombre de la cuenta.
+issuer = "CFDsTrader"
+account_label = "dueño"
+
+[lockout]
+# Fallos seguidos (contraseña o código) antes del bloqueo, y cuánto dura.
+max_failures = 5
+lock_minutes = 15
+
+[rate]
+# Pedidos de ingreso y de alta por minuto, para todos juntos (también los que no saben nada).
+per_minute = 10
+
+[session]
+# Duración de una sesión (decisión del dueño, 30-11-2026: 7 días). No se alarga con el uso.
+days = 7
+# Nombre de la cookie (HttpOnly, SameSite=Strict; Secure cuando se entra por HTTPS).
+cookie = "cfds_session"
+
+[enroll]
+# Minutos que vale el código de alta que imprime auth_enroll (un solo uso).
+code_minutes = 30
+
+[recovery]
+# Códigos de recuperación de un solo uso que se muestran una vez al terminar el alta.
+codes = 10

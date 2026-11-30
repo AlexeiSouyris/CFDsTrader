@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/auth_error.v1.schema.json",
+  "title": "Auth error v1",
+  "description": "El cuerpo JSON de un rechazo del ingreso (#960): lo devuelven las rutas /api/v1/auth/* al fallar y toda ruta protegida de la API sin sesión válida (401, error = no_session). El texto de message se puede mostrar tal cual; nunca dice cuál de los datos del ingreso estuvo mal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "error",
+    "message"
+  ],
+  "properties": {
+    "error": {
+      "type": "string",
+      "enum": [
+        "no_session",
+        "invalid",
+        "locked",
+        "rate_limited",
+        "not_enrolled",
+        "already_enrolled",
+        "invalid_enroll_code",
+        "bad_input",
+        "unavailable"
+      ],
+      "description": "no_session (401): falta la sesión o venció. invalid (401): email, contraseña o código incorrectos. locked (423): demasiados fallos seguidos, hasta locked_until. rate_limited (429): demasiados pedidos por minuto. not_enrolled (409): todavía no hay cuenta. already_enrolled (409): ya hay cuenta (para repetir el alta, auth_reset en el Mac mini). invalid_enroll_code (401): el código de alta no existe, venció o ya se usó. bad_input (400): un dato no sirve (message dice cuál). unavailable (503): falta la clave o la base no responde."
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "locked_until": {
+      "description": "Solo con error = locked: hasta cuándo (UTC).",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    }
+  }
+}
