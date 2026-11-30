@@ -267,6 +267,7 @@ export function LiquidityChart({
   fvgs: fvgsProp,
   imbalance,
   signals = [],
+  signalsLabel = 'señal del motor',
   analysis,
   loadOlder,
   height = 440,
@@ -308,6 +309,8 @@ export function LiquidityChart({
   imbalance: Imbalance[]
   /** señales del motor (cierre de la vela de la señal y dirección), para marcarlas */
   signals?: { at: string; side: 'long' | 'short'; label: string }[]
+  /** el rótulo de las marcas en la leyenda (la lente Bruni, #968, no son señales) */
+  signalsLabel?: string
   /**
    * Bloque `analysis` del motor (#501), con índices de `bars` (las velas que llegan, sin las más
    * viejas que se suman al desplazarse, que traen el suyo). Sin esto, el menú de herramientas
@@ -1647,7 +1650,7 @@ export function LiquidityChart({
             <li className="flex items-center gap-1.5">
               <span className="inline-block size-2 rounded-[2px] bg-up" aria-hidden />
               <span className="inline-block size-2 rounded-[2px] bg-down" aria-hidden />
-              señal del motor
+              {signalsLabel}
             </li>
           )}
         </ul>

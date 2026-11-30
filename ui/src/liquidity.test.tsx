@@ -229,7 +229,8 @@ describe('vista de liquidez en vivo (#231)', () => {
   it('se lee como informe: secciones numeradas con regla fina, sin tarjetas (#626)', () => {
     const { container } = render(<LiquidityContent data={DATA} />)
     const sections = container.querySelectorAll('[data-report-section]')
-    expect(sections).toHaveLength(5)
+    // la sexta es la lente Bruni (#968): el ejemplo es del US100 en 15 m
+    expect(sections).toHaveLength(6)
     for (const s of sections) {
       expect(s.className).not.toMatch(/\bpanel\b|rounded-\[20px\]/)
       expect(s.className).toMatch(/border-t/)
