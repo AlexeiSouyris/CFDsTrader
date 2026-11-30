@@ -13,7 +13,7 @@
 # verifica que coincidan).
 opening_range_minutes = 30
 # Initial balance (IB): máximo y mínimo de los primeros `initial_balance_minutes` de la sesión (la
-# primera hora, la definición clásica del Market Profile). Propuesta de la lección, sin probar.
+# primera hora, la definición clásica del Market Profile). Aprobado por el dueño el 30-11-2026 (#979); sin probar como ventaja.
 initial_balance_minutes = 60
 # Área de valor del día anterior: la misma regla del perfil del programa 4 (config/research.toml
 # [program4_c] value_area y profile_bin_fraction; un test verifica que coincidan).
@@ -24,7 +24,8 @@ profile_bin_fraction = "0.0002"
 ticks = { US500 = "0.25", US100 = "0.25", US30 = "1" }
 
 [flow]
-# PROPUESTAS PROVISORIAS de la lección 11.7, sin probar: el dueño las puede cambiar.
+# Valores de la lección 11.7 aprobados por el dueño el 30-11-2026 (#979). Educativos, sin probar
+# como ventaja: el dueño los puede cambiar.
 # Una vela cerrada «toca» un nivel si el nivel queda dentro de [mínimo − tol, máximo + tol], con
 # tol = touch_tolerance_atr × ATR(14) de 15m (config/patterns.toml candles.atr_period) en esa vela.
 touch_tolerance_atr = "0.1"
