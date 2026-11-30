@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/academy_position_pnl.v1.schema.json",
+  "title": "Academy position P/L v1",
+  "description": "Respuesta de POST /api/v1/academy/widgets/position_pnl (#925, interactivo de la lección 1.2): el resultado de una posición simulada de ejemplo (largo o corto) si se cerrara al precio `exit`, antes de costos. Lo calcula el motor (cfds_academy::widgets::position_pnl): largo = (exit − entry) × size; corto = (entry − exit) × size. Solo enseña: no abre nada, no guarda nada y no toca el riesgo, el paper ni las órdenes. La UI lo muestra y no hace la cuenta (CLAUDE.md §1). Montos en la moneda del tamaño (euros por punto en nuestros CFD de índices).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["side", "size", "entry", "exit", "points", "result"],
+  "properties": {
+    "side": { "$ref": "#/$defs/side" },
+    "size": { "description": "Tamaño (moneda por punto), el del pedido.", "$ref": "#/$defs/decimal" },
+    "entry": { "description": "Precio de entrada, el del pedido.", "$ref": "#/$defs/decimal" },
+    "exit": { "description": "Precio de salida, el del pedido.", "$ref": "#/$defs/decimal" },
+    "points": { "description": "Puntos a favor de la posición (negativo: en contra).", "$ref": "#/$defs/signed" },
+    "result": { "description": "Resultado antes de costos = points × size (negativo: pérdida).", "$ref": "#/$defs/signed" }
+  },
+  "$defs": {
+    "side": { "enum": ["long", "short"] },
+    "decimal": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
+    "signed": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+    "request": {
+      "description": "El pedido: una posición de ejemplo y el precio al que se cerraría. size y entry > 0; exit ≥ 0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["side", "size", "entry", "exit"],
+      "properties": {
+        "side": { "$ref": "#/$defs/side" },
+        "size": { "$ref": "#/$defs/decimal" },
+        "entry": { "$ref": "#/$defs/decimal" },
+        "exit": { "$ref": "#/$defs/decimal" }
+      }
+    }
+  }
+}

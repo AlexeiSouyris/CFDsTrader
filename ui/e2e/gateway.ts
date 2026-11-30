@@ -458,12 +458,32 @@ export const ROUTES: MockRoute[] = [
     body: replayOrder,
   },
   {
+    path: '/api/v1/academy/widgets/position_pnl',
+    method: 'POST',
+    schema: 'academy_position_pnl.v1.schema.json',
+    body: positionPnl,
+  },
+  {
     path: '/api/v1/academy/events',
     method: 'POST',
     schema: 'academy_event.v1.schema.json',
     body: academyEvent,
   },
 ]
+
+/**
+ * `academy_position_pnl.v1` (#925): una respuesta de prueba con la forma del contrato. La cuenta de
+ * verdad la hace el motor (`cfds_academy::widgets`, con sus tests); acá solo hay enteros de ejemplo.
+ */
+function positionPnl(_query: URLSearchParams, request?: unknown): unknown {
+  const req = (request ?? { side: 'long', size: '2', entry: '6000', exit: '6025' }) as Record<
+    string,
+    string
+  >
+  const move = Number(req.exit) - Number(req.entry)
+  const points = req.side === 'long' ? move : -move
+  return { ...req, points: String(points), result: String(points * Number(req.size)) }
+}
 
 /** `academy_event.v1`: el evento como lo guardaría el motor (lección completada o desbloqueo a mano). */
 function academyEvent(_query: URLSearchParams, request?: unknown): unknown {

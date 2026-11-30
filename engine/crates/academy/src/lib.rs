@@ -13,6 +13,7 @@
 //! - [`lesson_doc`]: el texto de cada lección (`docs/academia/*.md`): formato, aviso, sin
 //!   promesas y cada cifra comparada con su fuente del repo (#760); [`LessonDocs`] lo lee al
 //!   arrancar, solo dentro de `docs/academia/`, para servirlo (`academy_lesson_doc.v1`, #798).
+//! - [`widgets`]: los cálculos de ejemplo de los interactivos de las lecciones (#925).
 
 pub mod catalog;
 pub mod grade;
@@ -21,6 +22,7 @@ pub mod pg;
 pub mod progress;
 pub mod quiz;
 pub mod replay;
+pub mod widgets;
 
 pub use catalog::{AcademyConfig, Catalog, ExamKind, QuestionKind, Thresholds};
 pub use lesson_doc::{LessonDocs, LessonText};

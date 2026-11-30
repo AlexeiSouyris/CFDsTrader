@@ -8,6 +8,7 @@
 //! | `POST /api/v1/academy/events` | `academy_event.v1#/$defs/request` → `academy_event.v1` (guardado) |
 //! | `POST /api/v1/academy/quiz/{lesson_id}` | `quiz_answer.v1` → `quiz_result.v1` (el intento se guarda) |
 //! | `GET /api/v1/academy/lessons/{lesson_id}/doc` | `academy_lesson_doc.v1` (el texto de la lección, #798) |
+//! | `POST /api/v1/academy/widgets/position_pnl` | `academy_position_pnl.v1#/$defs/request` → `academy_position_pnl.v1` (lección 1.2, #925; sin efectos) |
 //!
 //! El texto de las lecciones se lee al arrancar ([`LessonDocs::load`], solo dentro de
 //! `docs/academia/`): la ruta lo busca en memoria por el id, nunca abre un archivo del pedido.
@@ -19,6 +20,7 @@
 use std::future::Future;
 
 use cfds_academy::pg::PgAcademy;
+use cfds_academy::widgets::{PositionPnlRequest, position_pnl};
 use cfds_academy::{
     AcademyConfig, AcademyEvent, EventBody, EventRequest, LessonDocs, QuizAnswer, QuizError,
     grade_quiz, progress,
@@ -144,8 +146,9 @@ pub async fn respond_academy<S: AcademyStore>(
     let doc_lesson = rest
         .strip_prefix("lessons/")
         .and_then(|r| r.strip_suffix("/doc"));
+    let widget = rest.strip_prefix("widgets/");
     let read = matches!(rest, "catalog" | "progress") || doc_lesson.is_some();
-    if !read && rest != "events" && quiz_lesson.is_none() {
+    if !read && rest != "events" && quiz_lesson.is_none() && widget.is_none() {
         return text(404, "ruta desconocida");
     }
     let wanted = if read { "GET" } else { "POST" };
@@ -172,6 +175,9 @@ pub async fn respond_academy<S: AcademyStore>(
     }
     if let Some(refused) = write_guard(token, &req, routes.max_body_bytes) {
         return refused;
+    }
+    if let Some(name) = widget {
+        return widget_reply(name, req.body);
     }
     if let Some(lesson) = quiz_lesson {
         let answer: QuizAnswer = match serde_json::from_slice(req.body) {
@@ -210,5 +216,24 @@ pub async fn respond_academy<S: AcademyStore>(
     match store.append(member, body, version, now).await {
         Ok(event) => json(&event),
         Err(e) => internal(e),
+    }
+}
+
+/// Los cálculos de ejemplo de los interactivos (#925): sin efectos, no guardan nada.
+fn widget_reply(name: &str, body: &[u8]) -> Reply {
+    match name {
+        "position_pnl" => {
+            let r: PositionPnlRequest = match serde_json::from_slice(body) {
+                Ok(r) => r,
+                Err(e) => {
+                    return text(400, &format!("no es un pedido de position_pnl válido: {e}"));
+                }
+            };
+            match position_pnl(&r) {
+                Ok(v) => json(&v),
+                Err(e) => text(400, &e.to_string()),
+            }
+        }
+        _ => text(404, "ese interactivo no existe"),
     }
 }

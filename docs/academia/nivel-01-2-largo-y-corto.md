@@ -43,8 +43,9 @@ Los tamaños mínimos de nuestros CFD: US500 1, US100 0,5, US30 0,2 y DE40 0,5 �
 
 ## Interactivo
 
-**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: un deslizador de precio sobre una posición simulada (largo o corto): movés el precio y el motor
-calcula el resultado. La UI no hace la cuenta: la pide al motor.
+Arriba de este texto, en **Interactivo**, hay una posición de ejemplo: elegís largo o corto, la
+entrada y el tamaño, y movés el precio de salida con el deslizador. El motor calcula los puntos a
+favor y el resultado antes de costos; la UI no hace la cuenta.
 
 ## Ejemplo resuelto
 
