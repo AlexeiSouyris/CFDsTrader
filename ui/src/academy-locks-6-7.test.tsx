@@ -22,6 +22,7 @@ import { TerminalView } from '@/views/terminal'
 
 /** [id, nombre, lección que la abre] */
 const TOOLS = [
+  ['tool.pivots_layer', 'Capa de pivotes del motor', '4.1'],
   ['tool.atr', 'ATR', '6.1'],
   ['tool.moving_averages', 'EMA, SMA y cruces de medias', '6.2'],
   ['tool.fibonacci', 'Fibonacci y golden pocket', '6.4'],
@@ -96,7 +97,7 @@ describe('capas del menú Herramientas (#836)', () => {
       />,
     )
   /** prendidas en el navegador (el ejemplo de US100 trae tramos de Fibonacci y fondos) */
-  const SAVED = { ema: true, fibonacci: true, bottoms: true, vix: true }
+  const SAVED = { ema: true, fibonacci: true, bottoms: true, vix: true, atr: true, swings: true }
   const menu = () => {
     fireEvent.click(screen.getByRole('button', { name: /Herramientas/ }))
     return screen.getByRole('dialog', { name: 'Herramientas de análisis' })
@@ -118,6 +119,8 @@ describe('capas del menú Herramientas (#836)', () => {
       ['Precio de fondo', '6\\.4'],
       ['Puntos pivote diarios', '6\\.4'],
       ['Régimen del VIX', '6\\.4'],
+      ['ATR', '6\\.1'],
+      ['Pivotes confirmados', '4\\.1'],
     ])
       expect(
         within(m).getByRole('link', {
@@ -129,6 +132,8 @@ describe('capas del menú Herramientas (#836)', () => {
     expect(screen.getByRole('img', { name: /US100/ })).toBeVisible()
     expect(container.querySelector('[data-fib-leg]')).toBeNull()
     expect(container.querySelector('[data-marker]')).toBeNull()
+    expect(container.querySelector('[data-atr-panel]')).toBeNull()
+    expect(container.querySelector('[data-swing]')).toBeNull()
     expect(screen.getByRole('button', { name: /Herramientas/ }).textContent).toBe('Herramientas')
     // la preferencia guardada no se toca: al abrirse vuelve como estaba
     expect(JSON.parse(localStorage.getItem(TOOLS_KEY)!)).toEqual(SAVED)
@@ -146,6 +151,12 @@ describe('capas del menú Herramientas (#836)', () => {
     expect(within(m).getByRole('checkbox', { name: 'Spring y upthrust' })).not.toBeChecked()
     expect(container.querySelector('[data-fib-leg]')).not.toBeNull()
     expect(container.querySelector('[data-marker="bottom"]')).not.toBeNull()
+    // capas de la Academia (#921): el panel del ATR y los pivotes confirmados del motor
+    expect(within(m).getByRole('checkbox', { name: 'ATR' })).toBeChecked()
+    expect(container.querySelector('[data-atr-panel] [data-atr]')).not.toBeNull()
+    expect(container.querySelectorAll('[data-swing]').length).toBe(
+      DATA.analysis!.layers!.pivots.length,
+    )
   })
 
   it('sin el motor no se bloquea nada', async () => {
@@ -154,7 +165,7 @@ describe('capas del menú Herramientas (#836)', () => {
     const { container } = draw()
     await vi.waitFor(() => expect(academyCalls()).toBe(2))
     await new Promise((r) => setTimeout(r, 0))
-    expect(within(menu()).getAllByRole('checkbox')).toHaveLength(7)
+    expect(within(menu()).getAllByRole('checkbox')).toHaveLength(9)
     expect(container.querySelector('[data-fib-leg]')).not.toBeNull()
   })
 })

@@ -92,7 +92,9 @@ Los umbrales son **provisorios** hasta que el dueño los apruebe.
 
 ## Desbloquea
 
-- *(Todavía no está en la app.)* **Capa de pivotes del motor**: los pivotes confirmados sobre el gráfico.
+- **Capa de pivotes del motor**: los pivotes confirmados sobre el gráfico (menú **Herramientas** →
+  *Pivotes confirmados*): ▼ sobre cada alto y ▲ bajo cada bajo, y al pasar el mouse, la vela que
+  lo confirmó.
 
 ## Cifras y fuentes
 

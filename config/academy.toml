@@ -130,7 +130,7 @@ name = "Notas del Diario (todavía no está en la app)"
 # Nivel 4 (#819).
 [[tools]]
 id = "tool.pivots_layer"
-name = "Capa de pivotes del motor (todavía no está en la app)"
+name = "Capa de pivotes del motor"
 
 [[tools]]
 id = "tool.drawing"
@@ -164,7 +164,7 @@ name = "Estadísticas de FVG"
 # Nivel 6 (#828). RSI y VWAP no tienen herramienta: el motor no los calcula (lección 6.3).
 [[tools]]
 id = "tool.atr"
-name = "ATR (todavía no está en la app)"
+name = "ATR"
 
 [[tools]]
 id = "tool.moving_averages"

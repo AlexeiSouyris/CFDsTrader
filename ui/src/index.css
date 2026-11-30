@@ -47,6 +47,8 @@
   --chart-fib: #d9a441;
   --chart-pivot: #8fa3b8;
   --chart-mark: #6fd0e4;
+  --chart-atr: #e58fb4;
+  --chart-swing: #9fb0c6;
   color-scheme: dark;
 }
 
@@ -77,6 +79,8 @@
   --chart-fib: #8a5a00;
   --chart-pivot: #50637a;
   --chart-mark: #0b7189;
+  --chart-atr: #a3245a;
+  --chart-swing: #3d4e63;
   color-scheme: light;
 }
 

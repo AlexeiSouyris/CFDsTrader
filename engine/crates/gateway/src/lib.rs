@@ -55,7 +55,9 @@ use std::future::Future;
 use std::net::SocketAddr;
 use std::num::NonZeroU32;
 
-use cfds_backtest::{AnalysisConfig, ExportAnalysis, analysis_export, analysis_view};
+use cfds_backtest::{
+    AnalysisConfig, ExportAnalysis, analysis_export, analysis_view, chart_layers, chart_layers_view,
+};
 use cfds_core::{
     Candle, DailyCandle, FvgEvent, Imbalance, Instrument, InstrumentId, LiquidityLevel,
     LiquidityStats, StatsTimeframe, Timeframe,
@@ -371,22 +373,23 @@ pub fn has_analysis(source: CandleSource, tf: StatsTimeframe) -> bool {
     source == CandleSource::Ig && tf == StatsTimeframe::M15
 }
 
-/// Lo que necesita el bloque `analysis`: `config/analysis.toml` y `[pivots] strength` de
-/// `config/patterns.toml` (los mismos pivotes que el export).
+/// Lo que necesita el bloque `analysis`: `config/analysis.toml` y `config/patterns.toml` (los
+/// mismos pivotes que el export, y el ATR y los pivotes de las capas de la Academia, #921).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ViewAnalysis {
     pub config: AnalysisConfig,
     pub pivot_strength: usize,
+    pub patterns: cfds_patterns::PatternsConfig,
 }
 
 impl ViewAnalysis {
     pub fn from_toml(analysis: &str, patterns: &str) -> Result<Self, String> {
+        let patterns = cfds_patterns::PatternsConfig::from_toml(patterns)
+            .map_err(|e| format!("patterns: {e}"))?;
         Ok(Self {
             config: AnalysisConfig::from_toml(analysis).map_err(|e| format!("analysis: {e}"))?,
-            pivot_strength: cfds_patterns::PatternsConfig::from_toml(patterns)
-                .map_err(|e| format!("patterns: {e}"))?
-                .pivots
-                .strength,
+            pivot_strength: patterns.pivots.strength,
+            patterns,
         })
     }
 
@@ -398,11 +401,15 @@ impl ViewAnalysis {
         daily: &[DailyCandle],
         vix: &[(DateTime<Utc>, rust_decimal::Decimal)],
     ) -> ExportAnalysis {
-        analysis_export(m15, daily, vix, self.pivot_strength, &self.config)
+        ExportAnalysis {
+            layers: Some(chart_layers(m15, &self.patterns)),
+            ..analysis_export(m15, daily, vix, self.pivot_strength, &self.config)
+        }
     }
 
     /// El bloque de la vista `view` calculado con las velas de calentamiento `warmup` (las
     /// anteriores a la primera de la vista, en orden, #511): índices de `view`, nada de antes.
+    /// Las capas de la Academia (#921) se recortan igual.
     pub fn view_block(
         &self,
         warmup: &[Candle],
@@ -411,14 +418,17 @@ impl ViewAnalysis {
         vix: &[(DateTime<Utc>, rust_decimal::Decimal)],
     ) -> ExportAnalysis {
         let all: Vec<Candle> = warmup.iter().chain(view).cloned().collect();
-        analysis_view(
-            &all,
-            warmup.len(),
-            daily,
-            vix,
-            self.pivot_strength,
-            &self.config,
-        )
+        ExportAnalysis {
+            layers: Some(chart_layers_view(&all, warmup.len(), &self.patterns)),
+            ..analysis_view(
+                &all,
+                warmup.len(),
+                daily,
+                vix,
+                self.pivot_strength,
+                &self.config,
+            )
+        }
     }
 
     /// Las últimas `[warmup] m15_bars` de `before` (velas que empezaron antes de la primera de

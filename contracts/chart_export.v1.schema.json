@@ -227,6 +227,36 @@
             }
           }
         },
+        "layers": {
+          "description": "Capas del gráfico de la Academia (#921, agregado sin romper v1): las arma cfds_backtest::chart_layers con config/patterns.toml. Opcional: el gateway lo manda en la vista; el export de backtest no. Cada valor usa solo velas cerradas hasta la suya (sin repintado). Solo se muestran: no entran al puntaje, a la estrategia ni al riesgo.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["atr_period", "atr", "pivot_strength", "pivots"],
+          "properties": {
+            "atr_period": { "description": "Período del ATR de Wilder (config/patterns.toml [candles] atr_period).", "type": "integer", "minimum": 1 },
+            "atr": {
+              "description": "Un valor por vela de candles (mismo orden): ATR de Wilder; null en el calentamiento.",
+              "type": "array",
+              "items": { "$ref": "#/$defs/optional_decimal" }
+            },
+            "pivot_strength": { "description": "Velas de confirmación de cada lado (config/patterns.toml [pivots] strength).", "type": "integer", "minimum": 1 },
+            "pivots": {
+              "description": "Pivotes confirmados, en orden de vela. Un pivote existe desde confirmed_index (la vela que lo confirma), nunca antes.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "index", "confirmed_index", "price"],
+                "properties": {
+                  "kind": { "enum": ["high", "low"] },
+                  "index": { "description": "Vela del máximo o mínimo.", "type": "integer", "minimum": 0 },
+                  "confirmed_index": { "type": "integer", "minimum": 0 },
+                  "price": { "$ref": "#/$defs/decimal" }
+                }
+              }
+            }
+          }
+        },
         "vix": {
           "description": "Un valor por vela de candles: el último cierre del VIX publicado (published_at de vix_daily.v1) en o antes del cierre de la vela y su régimen (config/analysis.toml [vix]); null sin dato. Contexto: no entra al puntaje.",
           "type": "array",

@@ -64,8 +64,10 @@ todavía no hay una corrida anotada en el Issue #666. Más detalle en la lecció
 
 ## Interactivo
 
-**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: el ATR(14) del motor sobre el gráfico, con un deslizador de período: cada cambio lo recalcula el
-motor (la UI no calcula indicadores).
+En el gráfico de 15 m de la Terminal, el menú **Herramientas** → *ATR* abre un panel debajo del
+precio con el ATR(14) que calcula el motor, vela por vela (la UI no calcula indicadores).
+
+**Todavía no está en la app:** el deslizador de período: cada cambio lo recalcularía el motor.
 
 ## Ejemplo resuelto
 
@@ -100,7 +102,7 @@ Los tres están dentro del rango permitido (0,5 a 3 ATR).
 
 ## Desbloquea
 
-- *(Todavía no está en la app.)* **ATR**: el ATR(14) del motor sobre el gráfico, con su período.
+- **ATR**: el ATR(14) del motor en un panel debajo del gráfico de 15 m (menú **Herramientas**).
 
 ## Cifras y fuentes
 

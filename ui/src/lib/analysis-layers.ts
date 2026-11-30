@@ -13,7 +13,7 @@ import { decimal } from '@/lib/format'
 import type { ChartBar } from '@/lib/liquidity-bars'
 
 export type AnalysisTool =
-  'ema' | 'fibonacci' | 'wyckoff' | 'bottoms' | 'crosses' | 'pivots' | 'vix'
+  'ema' | 'fibonacci' | 'wyckoff' | 'bottoms' | 'crosses' | 'pivots' | 'vix' | 'atr' | 'swings'
 
 /**
  * Las herramientas en el orden del menú; `term` es el id de su definición en `docs/GLOSARIO.md` y
@@ -43,6 +43,9 @@ export const TOOLS: { id: AnalysisTool; label: string; term: string; lock: strin
     lock: 'tool.floor_pivots',
   },
   { id: 'vix', label: 'Régimen del VIX', term: 'vix', lock: 'tool.vix_regime' },
+  // capas de la Academia (#921)
+  { id: 'atr', label: 'ATR', term: 'atr', lock: 'tool.atr' },
+  { id: 'swings', label: 'Pivotes confirmados', term: 'pivote', lock: 'tool.pivots_layer' },
 ]
 
 export type ToolState = Record<AnalysisTool, boolean>
@@ -56,6 +59,8 @@ export const DEFAULT_TOOLS: ToolState = {
   crosses: false,
   pivots: false,
   vix: false,
+  atr: false,
+  swings: false,
 }
 
 export const TOOLS_KEY = 'cfdstrader.chart.tools'
@@ -122,6 +127,14 @@ export type PivotLayer = {
   levels: { name: string; price: string }[]
 }
 
+/** Un pivote confirmado: la vela del máximo o mínimo (`at`) y la que lo confirma. */
+export type Swing = {
+  kind: 'high' | 'low'
+  at: string
+  confirmedAt: string
+  price: string
+}
+
 export type AnalysisLayers = {
   emaPeriod: number
   /** tramos seguidos de la EMA (un null la corta) */
@@ -131,6 +144,11 @@ export type AnalysisLayers = {
   pivots: PivotLayer[]
   /** el VIX de la última vela (null sin dato) */
   vix: { close: string; regime: VixRegime } | null
+  /** ATR por vela, en tramos seguidos (#921); `atrPeriod` null = el motor no mandó las capas */
+  atrPeriod: number | null
+  atr: AtPrice[][]
+  /** pivotes confirmados (#921) */
+  swings: Swing[]
 }
 
 export const MARKER_NAME: Record<MarkerKind, string> = {
@@ -181,18 +199,24 @@ const PIVOT_NAMES = [
  * (las de `candles`, en el mismo orden): los índices del bloque se refieren a ellas. Un índice
  * fuera de las velas se descarta.
  */
-export function analysisLayers(analysis: ChartAnalysis, bars: ChartBar[]): AnalysisLayers {
-  const at = (i: number) => bars[i]?.end
-  const ema: AtPrice[][] = []
+/** Una lista por vela pasada a tramos seguidos (un null o una vela que falta corta el tramo). */
+function runs(values: (string | null)[], at: (i: number) => string | undefined): AtPrice[][] {
+  const out: AtPrice[][] = []
   let run: AtPrice[] = []
-  analysis.ema_daily.forEach((v, i) => {
+  values.forEach((v, i) => {
     const t = at(i)
     if (v === null || t === undefined) {
-      if (run.length) ema.push(run)
+      if (run.length) out.push(run)
       run = []
     } else run.push({ at: t, price: v })
   })
-  if (run.length) ema.push(run)
+  if (run.length) out.push(run)
+  return out
+}
+
+export function analysisLayers(analysis: ChartAnalysis, bars: ChartBar[]): AnalysisLayers {
+  const at = (i: number) => bars[i]?.end
+  const ema = runs(analysis.ema_daily, at)
 
   const fibonacci: FibLayer[] = []
   analysis.fibonacci.forEach((leg, k) => {
@@ -259,7 +283,37 @@ export function analysisLayers(analysis: ChartAnalysis, bars: ChartBar[]): Analy
   })
 
   const lastVix = analysis.vix.length ? analysis.vix[analysis.vix.length - 1] : null
-  return { emaPeriod: analysis.ema_daily_period, ema, fibonacci, markers, pivots, vix: lastVix }
+  const ly = analysis.layers
+  const swings: Swing[] = []
+  for (const p of ly?.pivots ?? []) {
+    const t = at(p.index)
+    const c = at(p.confirmed_index)
+    if (t !== undefined && c !== undefined)
+      swings.push({ kind: p.kind, at: t, confirmedAt: c, price: p.price })
+  }
+  return {
+    emaPeriod: analysis.ema_daily_period,
+    ema,
+    fibonacci,
+    markers,
+    pivots,
+    vix: lastVix,
+    atrPeriod: ly ? ly.atr_period : null,
+    atr: ly ? runs(ly.atr, at) : [],
+    swings,
+  }
+}
+
+/** Junta tramos por vela: de `older` lo anterior a `from`; sigue sin corte si `newer` empieza ahí. */
+function mergeRuns(older: AtPrice[][], newer: AtPrice[][], from: string): AtPrice[][] {
+  const cut = Date.parse(from)
+  const out = older.map((run) => run.filter((p) => Date.parse(p.at) < cut)).filter((r) => r.length)
+  const [first, ...rest] = newer
+  if (out.length && first?.[0]?.at === from)
+    out[out.length - 1] = [...out[out.length - 1], ...first]
+  else if (first) out.push(first)
+  out.push(...rest)
+  return out
 }
 
 /**
@@ -278,13 +332,7 @@ export function mergeLayers(
   const before = (iso: string) => Date.parse(iso) < cut
   const upTo = (to: string | null) => (to === null || !before(to) ? from : to)
 
-  const ema = older.ema.map((run) => run.filter((p) => before(p.at))).filter((r) => r.length)
-  const [first, ...rest] = newer.ema
-  // la EMA sigue sin corte si la vista nueva arranca justo donde termina la vieja
-  if (ema.length && first?.[0]?.at === from)
-    ema[ema.length - 1] = [...ema[ema.length - 1], ...first]
-  else if (first) ema.push(first)
-  ema.push(...rest)
+  const ema = mergeRuns(older.ema, newer.ema, from)
 
   const fibonacci = [
     ...older.fibonacci
@@ -310,6 +358,9 @@ export function mergeLayers(
     markers: [...older.markers.filter((m) => before(m.at)), ...newer.markers],
     pivots,
     vix: newer.vix,
+    atrPeriod: newer.atrPeriod ?? older.atrPeriod,
+    atr: mergeRuns(older.atr, newer.atr, from),
+    swings: [...older.swings.filter((p) => before(p.at)), ...newer.swings],
   }
 }
 

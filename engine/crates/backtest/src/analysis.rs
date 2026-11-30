@@ -18,6 +18,8 @@ use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
+use crate::chart_layers::ExportLayers;
+
 /// `config/analysis.toml`, validado al cargar.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AnalysisConfig {
@@ -237,6 +239,9 @@ pub struct ExportAnalysis {
     pub floor_pivots: Vec<ExportFloorPivots>,
     /// Un valor por vela de 15m: el VIX publicado antes de su cierre y su régimen.
     pub vix: Vec<Option<ExportVix>>,
+    /// Capas de la Academia (#921): las arma [`crate::chart_layers`]; ausente en el export.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layers: Option<ExportLayers>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -357,7 +362,7 @@ pub struct ExportPocketEvent {
     pub closes_inside: bool,
 }
 
-mod option_vec {
+pub(crate) mod option_vec {
     use cfds_core::decimal_str;
     use rust_decimal::Decimal;
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -546,6 +551,7 @@ pub fn analysis_export(
         },
         floor_pivots: floor,
         vix,
+        layers: None,
     }
 }
 
@@ -583,6 +589,7 @@ impl ExportAnalysis {
         cut(&mut self.vix, offset);
         cut(&mut self.ma_cross.fast, offset);
         cut(&mut self.ma_cross.slow, offset);
+        self.layers = self.layers.map(|l| l.since(offset));
         // Tramos: los que empiezan en la vista; `kept[k]` = nuevo índice del tramo `k`.
         let mut kept = Vec::with_capacity(self.fibonacci.len());
         let mut fibonacci = Vec::new();

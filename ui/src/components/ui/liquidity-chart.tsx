@@ -131,6 +131,93 @@ const LABEL_UP = 6
 const LABEL_DOWN = 5
 /** trazos que no cambian de grosor mientras la capa se estira durante el zoom (#401) */
 const THIN = 'non-scaling-stroke'
+/** alto del panel del ATR (#921) */
+const ATR_H = 56
+
+/**
+ * Panel del ATR (#921): la línea del valor que manda el motor en cada vela visible, con su escala
+ * (mínimo y máximo de lo que se ve) y el último valor visible en el eje. No calcula el ATR.
+ */
+function AtrPanel({
+  values,
+  from,
+  to,
+  x,
+  y0,
+  h,
+  plotW,
+  width,
+  digits,
+  clip,
+}: {
+  /** el recorte al ancho del gráfico (sin el eje) */
+  clip: string
+  values: (number | null)[]
+  from: number
+  to: number
+  x: (i: number) => number
+  y0: number
+  h: number
+  plotW: number
+  width: number
+  digits: number
+}) {
+  let lo = Infinity
+  let hi = -Infinity
+  let last: number | null = null
+  for (let i = from; i < to; i++) {
+    const v = values[i]
+    if (v === null || v === undefined) continue
+    lo = Math.min(lo, v)
+    hi = Math.max(hi, v)
+    last = v
+  }
+  const has = Number.isFinite(lo)
+  const span = hi - lo || Math.abs(hi) || 1
+  const y = (v: number) => y0 + h - ((v - lo) / span) * h
+  const parts: string[] = []
+  let pen = false
+  for (let i = from; i < to; i++) {
+    const v = values[i]
+    if (v === null || v === undefined) {
+      pen = false
+      continue
+    }
+    parts.push(`${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)
+    pen = true
+  }
+  return (
+    <g data-atr-panel>
+      <line x1={0} x2={plotW} y1={y0 - 3} y2={y0 - 3} stroke="var(--chart-grid)" />
+      <text x={4} y={y0 + 8} fontSize={9} fontWeight={700} fill="var(--muted-foreground)">
+        ATR
+      </text>
+      <g clipPath={clip}>
+        <path
+          data-atr
+          d={parts.join(' ')}
+          fill="none"
+          stroke="var(--chart-atr)"
+          strokeWidth={1.3}
+          vectorEffect={THIN}
+        />
+      </g>
+      {has && last !== null && (
+        <text
+          data-atr-last
+          x={width - 4}
+          y={y(last) + 3}
+          textAnchor="end"
+          fontSize={9}
+          fontWeight={700}
+          fill="var(--chart-atr)"
+        >
+          {decimal(last.toFixed(digits))}
+        </text>
+      )}
+    </g>
+  )
+}
 
 /** Color de la píldora del VIX: el régimen, no una dirección del precio. */
 const VIX_STYLE: Record<VixRegime, string> = {
@@ -361,10 +448,14 @@ export function LiquidityChart({
     )
   }
 
+  // las capas que se dibujan: prendidas y abiertas en la Academia (#836)
+  const [tools, toggleTool, toolLocks] = useChartTools()
+  // ATR (#921): un panel debajo del precio, con su propia escala
+  const atrOn = tools.atr && (layers?.atr.length ?? 0) > 0
   const n = all.length
   const plotW = width - AXIS_W
   const top = 6
-  const plotH = height - top - 22
+  const plotH = height - top - 22 - (atrOn ? ATR_H : 0)
   const starts = useMemo(() => all.map((b) => b.start), [all])
   const closeTexts = useMemo(() => all.map((b) => b.close), [all])
   const closes = useMemo(() => all.map((b) => Number(b.close)), [all])
@@ -405,6 +496,24 @@ export function LiquidityChart({
     }
     return lo
   }
+  // ATR por vela de `all` (el motor lo manda por cierre de vela)
+  const atrByIdx = useMemo(() => {
+    const out: (number | null)[] = new Array<number | null>(ends.length).fill(null)
+    if (!atrOn || !layers) return out
+    for (const run of layers.atr)
+      for (const p of run) {
+        let lo = 0
+        let hi = ends.length
+        const t = Date.parse(p.at)
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1
+          if (ends[mid] < t) lo = mid + 1
+          else hi = mid
+        }
+        if (ends[lo] === t) out[lo] = Number(p.price)
+      }
+    return out
+  }, [atrOn, layers, ends])
   /** borde derecho de las velas que cerraron a esa hora, en lo dibujado */
   const xAt = (iso: string | null) => (idxAt(iso) - base.start) * slot
   // La vela en formación (#558) no cerró: la última cerrada es la anterior.
@@ -457,8 +566,6 @@ export function LiquidityChart({
   )
   const fvgEnd = (f: FvgEvent) => f.fill?.at ?? f.expiry?.at ?? null
   const shownFvgs = fvgs.filter((f) => idxAt(fvgEnd(f)) > 0)
-  // las capas que se dibujan: prendidas y abiertas en la Academia (#836)
-  const [tools, toggleTool, toolLocks] = useChartTools()
   const markers = layers ? layers.markers.filter((mk) => tools[MARKER_TOOL[mk.kind]]) : []
   const vix = tools.vix ? (layers?.vix ?? null) : null
   // Fibonacci: solo el último tramo confirmado (con decenas de tramos en la ventana, dibujarlos
@@ -965,6 +1072,28 @@ export function LiquidityChart({
                 )),
               )}
 
+              {/* pivotes confirmados (#921): en la vela del máximo o mínimo; existen desde su confirmación */}
+              {tools.swings &&
+                layers?.swings.map((p) => {
+                  const x = cx(p.at)
+                  const high = p.kind === 'high'
+                  // ▼ arriba del máximo, ▲ debajo del mínimo, con la punta hacia la vela
+                  const y = yP(Number(p.price)) + (high ? -9 : 9)
+                  const d = high ? 5 : -5
+                  return (
+                    <path
+                      key={`${p.kind}-${p.at}`}
+                      data-swing={p.kind}
+                      d={`M${x - 3.5},${y} L${x + 3.5},${y} L${x},${y + d} Z`}
+                      fill="var(--chart-swing)"
+                      stroke="var(--background)"
+                      strokeWidth={0.8}
+                    >
+                      <title>{`Pivote ${high ? 'alto' : 'bajo'} ${price(p.price, digits)}: confirmado al cierre de ${closedAt(p.confirmedAt)}`}</title>
+                    </path>
+                  )
+                })}
+
               {/* spring, upthrust, fondo y cruces (#501): en la vela de la señal */}
               {markers.map((mk) => {
                 const y = yP(Number(mk.anchor))
@@ -1048,7 +1177,7 @@ export function LiquidityChart({
                 const k = idxAt(d.at)
                 if (k <= a || k > b) return null
                 const x = xAt(d.at) - slot / 2
-                const y = d.displacement === 'bullish' ? height - 26 : top + 4
+                const y = d.displacement === 'bullish' ? top + plotH - 4 : top + 4
                 return (
                   <text
                     key={d.at}
@@ -1102,6 +1231,26 @@ export function LiquidityChart({
               )}
             </g>
           </g>
+
+          {/* ATR (#921): panel debajo del precio; escala propia de lo que se ve */}
+          {atrOn && (
+            <ViewportLive vp={vp}>
+              {(m) => (
+                <AtrPanel
+                  values={atrByIdx}
+                  from={Math.max(0, Math.floor(m.start) - 1)}
+                  to={Math.min(n, Math.ceil(m.end) + 1)}
+                  x={m.x}
+                  y0={top + plotH + 6}
+                  h={ATR_H - 10}
+                  plotW={plotW}
+                  width={width}
+                  digits={digits}
+                  clip={`url(#${clipMarks})`}
+                />
+              )}
+            </ViewportLive>
+          )}
 
           <ChartFollower store={measure.store} plot={measure.plot} />
 
@@ -1283,6 +1432,22 @@ export function LiquidityChart({
                 />
               </svg>
               Puntos pivote (P, R1–R3, S1–S3)
+            </li>
+          )}
+          {layers && atrOn && layers.atrPeriod !== null && (
+            <li className="flex items-center gap-1.5">
+              <svg width={22} height={6} aria-hidden>
+                <line x1={0} x2={22} y1={3} y2={3} stroke="var(--chart-atr)" strokeWidth={1.6} />
+              </svg>
+              ATR {layers.atrPeriod} (panel de abajo)
+            </li>
+          )}
+          {layers && tools.swings && layers.swings.length > 0 && (
+            <li className="flex items-center gap-1.5">
+              <svg width={10} height={8} aria-hidden>
+                <path d="M1,1 L9,1 L5,7 Z" fill="var(--chart-swing)" />
+              </svg>
+              Pivotes confirmados (▼ alto, ▲ bajo)
             </li>
           )}
           {markers.length > 0 && (

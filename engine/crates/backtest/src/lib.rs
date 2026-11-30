@@ -3,6 +3,7 @@
 
 pub mod analysis;
 pub mod basis;
+pub mod chart_layers;
 pub mod config;
 pub mod costs;
 pub mod evaluation;
@@ -25,6 +26,7 @@ pub use analysis::{
     AnalysisConfig, ExportAnalysis, WarmupConfig, analysis_export, analysis_view, last_closed_day,
 };
 pub use basis::{FuturesBasis, basis_carry, roll_jumps, splice_rates};
+pub use chart_layers::{ExportLayers, ExportPivot, chart_layers, chart_layers_view};
 pub use config::{BacktestConfig, CostConfig, ExitConfig, MetricsConfig};
 pub use costs::{
     BasisFlow, Commission, Execution, InstrumentCosts, commission, commodity_basis,
