@@ -233,7 +233,10 @@ fn with_futures_bars_the_profile_exists_and_nothing_repaints() {
     assert_eq!(row.c.short.conditions.displacement, Status::NotMet);
     // La media de 20 velas necesita 21 seguidas: cruzando la pausa diaria no se puede saber.
     assert_eq!(row.c.long.conditions.volume, Status::NoData);
-    assert_ne!(full.candles[second + 30].c.long.conditions.volume, Status::NoData);
+    assert_ne!(
+        full.candles[second + 30].c.long.conditions.volume,
+        Status::NoData
+    );
     validate(&serde_json::to_value(&full).unwrap());
     // Sin repintado: con las velas y barras conocidas hasta el cierre de una vela, la lente dice
     // lo mismo de todas las velas hasta esa.
