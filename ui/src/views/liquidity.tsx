@@ -16,6 +16,7 @@ import { StaleNote } from '@/components/ui/data-honesty'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 
 import { LiquidityChart } from '@/components/ui/liquidity-chart'
+import { PineExportButton } from '@/components/ui/pine-export-button'
 import { FvgTable, ImbalanceGauge, LevelsTable, StatsPanel } from '@/components/ui/liquidity-panels'
 import { Segmented } from '@/components/ui/segmented'
 import { Term } from '@/components/ui/term'
@@ -276,6 +277,12 @@ export function LiquidityContent({
           </p>
         )
       )}
+
+      <PineExportButton
+        instrument={data.instrument_id}
+        timeframe={tf}
+        source={data.source?.id ?? 'ig'}
+      />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         {/* el gráfico, en un marco plano de 4 px: es la figura del informe */}

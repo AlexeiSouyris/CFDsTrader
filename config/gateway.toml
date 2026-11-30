@@ -70,6 +70,17 @@ fvg_days = 30
 candles_days = 365
 fvg_days = 365
 
+# Script de Pine para TradingView (#944): GET /api/v1/pine escribe la vista de liquidez (niveles,
+# soportes y resistencias, pivotes confirmados y señales) como un indicador de Pine v6 con los
+# valores adentro, para pegar en la cuenta del dueño. Es una foto: no se actualiza y no envía
+# órdenes. Pine admite hasta 500 líneas y 500 etiquetas por script; si hay más, quedan las más
+# nuevas (las señales antes que los pivotes) y la respuesta dice `truncated`.
+[pine]
+# Niveles de liquidez vigentes + soportes y resistencias vigentes (1 a 500).
+max_lines = 80
+# Señales + pivotes confirmados (1 a 499; una etiqueta más queda para la fecha de la foto).
+max_labels = 200
+
 # Broker simulado (fase 7, #278): rutas /api/v1/paper/* y /api/v1/backtest_runs. Solo paper.
 [paper]
 # Variable de entorno con el token local que exigen los POST (cabecera x-cfds-token). Sin la
@@ -183,3 +194,4 @@ weeks = 12
 [context]
 # Valores del índice de sentimiento que devuelve la historia de un instrumento (los últimos).
 sentiment_history = 400
+
