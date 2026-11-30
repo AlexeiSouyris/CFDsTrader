@@ -1,0 +1,48 @@
+# Gráfico de TradingView al lado de los nuestros (#943): el widget gratuito "Advanced Chart" que
+# TradingView ofrece para embeber, sin cuenta. Solo para mirar: no reemplaza ni recalcula nada del
+# motor, no manda órdenes y no lee nada de la app. Lo lee la UI (`ui/src/lib/tradingview.ts`) al
+# compilar y lo valida al cargar: un valor que falta o un script fuera de TradingView rompe la carga.
+#
+# Documentación oficial del widget: https://www.tradingview.com/widget-docs/widgets/charts/advanced-chart/
+
+[widget]
+# El script oficial del widget. Tiene que ser https y de un dominio de TradingView (la UI lo exige).
+script_url = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js"
+# Idioma de los textos del widget y zona horaria del eje (UTC, como todo el proyecto).
+locale = "es"
+timezone = "Etc/UTC"
+
+# Nuestro timeframe → intervalo del widget ("1", "15", "60" minutos; "D" diario).
+[intervals]
+"1m" = "1"
+"15m" = "15"
+"1h" = "60"
+"1d" = "D"
+
+# Nuestro instrumento (id del catálogo del motor o de config/ibkr.toml) → símbolo de TradingView.
+# Cada símbolo se verificó el 2026-11-30 en su página de tradingview.com
+# (https://www.tradingview.com/symbols/<SÍMBOLO>/?exchange=<PROVEEDOR>) y dibujando el widget: el
+# widget gratuito no muestra todos los símbolos (los índices de contado NASDAQ:NDX, SP:SPX, DJ:DJI y
+# TVC:RUT y los futuros de CME dicen "Símbolo solo disponible en TradingView"; XETR:DAX solo trae
+# velas diarias).
+#
+# Los CFD de IG no cotizan en TradingView: se muestra el CFD del mismo índice de otro proveedor
+# (OANDA o Pepperstone). Puede diferir del precio de IG en el spread, el horario y la hora de las
+# velas; nuestras velas siguen siendo las del motor.
+[symbols]
+US100 = "OANDA:NAS100USD"     # US Nas 100
+US500 = "OANDA:SPX500USD"     # S&P 500 Index
+US30 = "OANDA:US30USD"        # US Wall St 30
+DE40 = "PEPPERSTONE:GER40"    # German 40 Index (DAX)
+US2000 = "OANDA:US2000USD"    # US Russ 2000
+XAUUSD = "OANDA:XAUUSD"       # Gold Spot / U.S. Dollar
+# IBKR (solo datos)
+QQQ = "NASDAQ:QQQ"            # Invesco QQQ Trust, Series 1 (15 min de atraso en el widget)
+EURUSD = "FX:EURUSD"          # Euro / U.S. Dollar (FXCM)
+
+# Instrumentos sin gráfico de TradingView, con el motivo (la UI lo muestra tal cual).
+[excluded]
+MNQ = "el widget gratuito de TradingView no muestra los futuros de CME (CME_MINI:MNQ1! existe, pero solo en tradingview.com)"
+MES = "el widget gratuito de TradingView no muestra los futuros de CME (CME_MINI:MES1! existe, pero solo en tradingview.com)"
+"MNQ.C" = "el widget gratuito de TradingView no muestra los futuros de CME (CME_MINI:MNQ1! existe, pero solo en tradingview.com)"
+"MES.C" = "el widget gratuito de TradingView no muestra los futuros de CME (CME_MINI:MES1! existe, pero solo en tradingview.com)"

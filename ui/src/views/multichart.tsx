@@ -60,6 +60,7 @@ import {
   type SlotData,
 } from '@/lib/chart-slots'
 import { SlotChart } from '@/components/ui/chart-slot'
+import { TradingViewPanel } from '@/components/ui/tradingview-panel'
 import { instrumentLabel, instrumentName, type InstrumentNames } from '@/lib/liquidity-api'
 import { ChartToolsMenu } from '@/components/ui/chart-tools'
 import { Segmented } from '@/components/ui/segmented'
@@ -445,6 +446,10 @@ export function MultichartView({ single = false }: { single?: boolean }) {
           Solo para mirar el precio: desde acá no se envían órdenes. Las líneas y mediciones son
           visuales. Lo que muestra el motor es lo que pasó, no una promesa de lo que va a pasar.
         </p>
+      )}
+      {/* el gráfico de TradingView del mismo instrumento, debajo del nuestro (#943) */}
+      {single && (
+        <TradingViewPanel instrument={sel.instrument} timeframe={sel.timeframe} height={height} />
       )}
     </ChartCanvas>
   )
