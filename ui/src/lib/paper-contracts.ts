@@ -93,6 +93,8 @@ export type CostQuery = {
   nights: number
   /** sin precio, el motor usa el último cierre */
   price?: Decimal
+  /** día del tipo de referencia (AAAA-MM-DD, #925): solo con `price`; sin día, el de ahora */
+  at?: string
 }
 
 /** `order_report.v1`: qué pasó con una orden enviada. */

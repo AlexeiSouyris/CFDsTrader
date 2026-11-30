@@ -5,13 +5,15 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use cfds_backtest::{Commission, CostConfig, ExitConfig, FundingRates, InstrumentCosts};
+use cfds_backtest::{
+    Commission, CostConfig, DailyRates, ExitConfig, FundingRates, InstrumentCosts,
+};
 use cfds_broker::{
     Broker, BrokerConfig, CostEstimateError, FundingSetup, MarketSetup, PaperBroker,
 };
 use cfds_core::{
     Candle, InstrumentId, Order, OrderReport, OrderSide, PaperAccount, PaperMode, Position,
-    TicketCosts, TicketVerdict, Timeframe,
+    ReferenceRate, TicketCosts, TicketVerdict, Timeframe,
 };
 use cfds_gateway::Reply;
 use cfds_gateway::ops::{Gate, GateState};
@@ -56,7 +58,7 @@ impl PaperService for MemPaper {
             q.size,
             q.nights,
             q.price,
-            now,
+            q.priced_at(now),
         ))
     }
     async fn positions(&self, now: DateTime<Utc>) -> Result<Vec<Position>, String> {
@@ -99,6 +101,26 @@ fn sample_detail() -> RunDetail {
 }
 
 fn paper() -> MemPaper {
+    paper_with(FundingRates::Constant(dec!(2)))
+}
+
+/// Con la serie diaria del tipo de referencia: 1 % el 10-11, 3 % el 16-11 (publicados al otro día).
+fn paper_daily() -> MemPaper {
+    let rate = |day: &str, published: &str, pct| ReferenceRate {
+        series: "ESTR".into(),
+        ref_date: day.parse().unwrap(),
+        published_at: published.parse().unwrap(),
+        rate_pct: pct,
+    };
+    let daily = DailyRates::new(vec![
+        rate("2026-11-10", "2026-11-11T07:00:00Z", dec!(1)),
+        rate("2026-11-16", "2026-11-17T07:00:00Z", dec!(3)),
+    ])
+    .unwrap();
+    paper_with(FundingRates::Daily(daily))
+}
+
+fn paper_with(rates: FundingRates) -> MemPaper {
     let candles: Vec<Candle> = (0..40)
         .map(|i| Candle {
             instrument_id: "US100".parse().unwrap(),
@@ -129,7 +151,7 @@ fn paper() -> MemPaper {
         funding: FundingSetup {
             cutoff: NaiveTime::from_hms_opt(23, 0, 0).unwrap(),
             tz: chrono_tz::Europe::Madrid,
-            rates: FundingRates::Constant(dec!(2)),
+            rates,
         },
     };
     let cfg = BrokerConfig::from_toml(
@@ -731,6 +753,32 @@ async fn costs_with_a_price_and_a_short_that_collects_funding_still_match_the_co
     assert_eq!(v["total"], "1.4");
 }
 
+/// #925 (lección 2.2): con `at`, el tipo de referencia vigente al final de ese día.
+#[tokio::test]
+async fn costs_at_a_past_day_use_that_days_reference_rate() {
+    let p = paper_daily();
+    let q =
+        |extra: &str| format!("instrument_id=US100&side=long&size=1&nights=1&price=1000{extra}");
+    let today = costs(Some(&p), "GET", &q("")).await;
+    assert_eq!(today.status, 200, "{}", today.body);
+    let v: Value = serde_json::from_str(&today.body).unwrap();
+    assert_eq!(v["benchmark_pct"], "3");
+    let past = costs(Some(&p), "GET", &q("&at=2026-11-12")).await;
+    assert_eq!(past.status, 200, "{}", past.body);
+    assert_valid("ticket_costs.v1.schema.json", &past.body);
+    let v: Value = serde_json::from_str(&past.body).unwrap();
+    assert_eq!(v["benchmark_pct"], "1");
+    assert_eq!(v["as_of"], "2026-11-12T23:59:59Z");
+    // 1000 × (1 % + 2,5 %) / 365 por noche
+    assert_eq!(v["funding"], "0.1");
+    // antes de la primera publicación no hay tipo: 409
+    let before = costs(Some(&p), "GET", &q("&at=2026-11-10")).await;
+    assert_eq!(before.status, 409, "{}", before.body);
+    // el día de hoy todavía no terminó
+    let r = costs(Some(&p), "GET", &q("&at=2026-11-18")).await;
+    assert_eq!(r.status, 400, "{}", r.body);
+}
+
 #[tokio::test]
 async fn costs_reject_bad_requests() {
     let p = paper();
@@ -748,6 +796,10 @@ async fn costs_reject_bad_requests() {
         "instrument_id=US100&side=long&size=1&nights=0&nights=1",
         "instrument_id=US100&side=long&size=1&nights=0&extra=1",
         "instrument_id=us%20100&side=long&size=1&nights=0",
+        "instrument_id=US100&side=long&size=1&nights=0&at=2026-11-02",
+        "instrument_id=US100&side=long&size=1&nights=0&price=1&at=2026-11-2",
+        "instrument_id=US100&side=long&size=1&nights=0&price=1&at=2026-13-01",
+        "instrument_id=US100&side=long&size=1&nights=0&price=1&at=2099-01-01",
         too_many.as_str(),
     ] {
         let r = costs(Some(&p), "GET", q).await;

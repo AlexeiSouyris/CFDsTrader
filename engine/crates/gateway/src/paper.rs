@@ -3,7 +3,7 @@
 //! | Ruta | Contrato |
 //! |---|---|
 //! | `POST /api/v1/paper/preview` | `order.v1` → `ticket_verdict.v1` (sin efectos) |
-//! | `GET /api/v1/paper/costs?…` | `ticket_costs.v1` (costos previstos, sin efectos, #922) |
+//! | `GET /api/v1/paper/costs?…` | `ticket_costs.v1` (costos previstos, sin efectos, #922; `at` con el tipo de un día pasado, #925) |
 //! | `POST /api/v1/paper/orders` | `order.v1` → `order_report.v1` (idempotente, se guarda) |
 //! | `GET /api/v1/paper/positions` | `position.v1[]` |
 //! | `GET /api/v1/paper/account` | `paper_account.v1` |
@@ -49,7 +49,7 @@ use cfds_journal::{BacktestRun, RunDetail};
 use cfds_market_data::Catalog;
 use cfds_obs::{AlertKind, Alerter, Level, Logger, ReqwestPost};
 use cfds_storage::PgStore;
-use chrono::{DateTime, TimeDelta, Utc};
+use chrono::{DateTime, NaiveDate, TimeDelta, Utc};
 use rust_decimal::Decimal;
 use serde::Deserialize;
 use serde_json::json;
@@ -185,6 +185,18 @@ pub struct CostQuery {
     pub nights: u32,
     /// Precio medio supuesto (calculadora); `None` = el último cierre.
     pub price: Option<Decimal>,
+    /// Día del tipo de referencia (#925, lección 2.2): el vigente al final de ese día (UTC) en la
+    /// misma serie. Solo con `price`; `None` = el de ahora.
+    pub at: Option<NaiveDate>,
+}
+
+impl CostQuery {
+    /// El momento con el que se calcula: el final del día `at` (23:59:59 UTC) o `now`.
+    pub fn priced_at(&self, now: DateTime<Utc>) -> DateTime<Utc> {
+        self.at
+            .and_then(|d| d.and_hms_opt(23, 59, 59))
+            .map_or(now, |t| t.and_utc())
+    }
 }
 
 /// Un decimal positivo del formato de los contratos (`^\d+(\.\d+)?$`, hasta 20 caracteres).
@@ -197,13 +209,16 @@ fn positive_decimal(v: &str) -> Option<Decimal> {
         .filter(|d| *d > Decimal::ZERO)
 }
 
-/// Lee `instrument_id`, `side`, `size`, `nights` y `price` (opcional), cada uno una sola vez y
+/// Lee `instrument_id`, `side`, `size`, `nights`, `price` y `at` (opcionales), cada uno una sola vez y
 /// nada más. `Err` con el motivo si el pedido está mal armado.
 pub fn parse_cost_query(query: Option<&str>, max_nights: u32) -> Result<CostQuery, String> {
     let mut seen: BTreeMap<&str, &str> = BTreeMap::new();
     for pair in query.unwrap_or("").split('&').filter(|p| !p.is_empty()) {
         let (k, v) = pair.split_once('=').ok_or("parámetro sin valor")?;
-        if !matches!(k, "instrument_id" | "side" | "size" | "nights" | "price") {
+        if !matches!(
+            k,
+            "instrument_id" | "side" | "size" | "nights" | "price" | "at"
+        ) {
             return Err(format!("parámetro desconocido: {k}"));
         }
         if seen.insert(k, v).is_some() {
@@ -232,12 +247,25 @@ pub fn parse_cost_query(query: Option<&str>, max_nights: u32) -> Result<CostQuer
         Some(v) => Some(positive_decimal(v).ok_or("price tiene que ser un decimal > 0")?),
         None => None,
     };
+    let at = match seen.get("at") {
+        Some(v) => Some(
+            NaiveDate::parse_from_str(v, "%Y-%m-%d")
+                .ok()
+                .filter(|_| v.len() == 10)
+                .ok_or("at tiene que ser una fecha AAAA-MM-DD")?,
+        ),
+        None => None,
+    };
+    if at.is_some() && price.is_none() {
+        return Err("con at hace falta price (el último cierre es de hoy)".into());
+    }
     Ok(CostQuery {
         instrument_id,
         side,
         size,
         nights,
         price,
+        at,
     })
 }
 
@@ -256,6 +284,9 @@ pub async fn respond_costs<P: PaperService>(
         Ok(q) => q,
         Err(e) => return text(400, &e),
     };
+    if q.priced_at(now) > now {
+        return text(400, "at no puede ser un día que todavía no terminó");
+    }
     let Some(paper) = paper else {
         return text(503, "el broker simulado no está disponible");
     };
@@ -1078,7 +1109,8 @@ impl PaperService for PgPaper {
         let mut guard = self.state.lock().await;
         let (broker, sched) = &mut *guard;
         self.refresh_checked(broker, sched, now).await?;
-        Ok(broker.cost_estimate(&q.instrument_id, q.side, q.size, q.nights, q.price, now))
+        let when = q.priced_at(now);
+        Ok(broker.cost_estimate(&q.instrument_id, q.side, q.size, q.nights, q.price, when))
     }
 
     async fn submit(&self, order: Order) -> Result<OrderReport, String> {

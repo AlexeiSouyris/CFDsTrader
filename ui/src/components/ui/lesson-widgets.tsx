@@ -20,6 +20,9 @@ export const LESSON_WIDGETS: Readonly<Record<string, Widget>> = {
   '2.1': lazy(() =>
     import('@/components/ui/widget-spread').then((m) => ({ default: m.SpreadWidget })),
   ),
+  '2.2': lazy(() =>
+    import('@/components/ui/widget-funding').then((m) => ({ default: m.FundingWidget })),
+  ),
   '2.3': lazy(() =>
     import('@/components/ui/widget-news-fill').then((m) => ({ default: m.NewsFillWidget })),
   ),
