@@ -87,8 +87,7 @@ Con un capital de 5.000 €, ¿cuál es el tamaño máximo que permite el tope d
 
 ## Examen
 
-8 preguntas (4 de concepto y 4 de cálculo). Para aprobar hace falta el 80 % (umbral
-provisorio).
+8 preguntas (4 de concepto y 4 de cálculo). Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

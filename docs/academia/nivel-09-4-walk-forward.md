@@ -80,7 +80,7 @@ Entrenamiento de 01-2011 a 12-2012 (24 meses); la primera validación va de **01
 
 ## Examen
 
-5 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+5 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

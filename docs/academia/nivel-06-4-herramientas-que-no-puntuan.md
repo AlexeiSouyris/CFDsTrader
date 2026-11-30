@@ -89,7 +89,7 @@ tardó 5 velas en volver (más de 3).
 
 ## Examen
 
-7 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+7 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

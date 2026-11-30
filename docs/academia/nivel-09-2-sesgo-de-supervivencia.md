@@ -78,7 +78,7 @@ Para cada caso, decí si tiene sesgo de supervivencia:
 
 ## Examen
 
-5 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+5 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

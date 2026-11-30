@@ -87,7 +87,7 @@ Para cada caso, decí desde qué hora puede usarse la información en un backtes
 
 ## Examen
 
-5 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+5 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

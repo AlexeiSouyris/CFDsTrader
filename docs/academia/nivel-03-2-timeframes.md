@@ -67,7 +67,7 @@ Son las 10:40 UTC de un martes. Decí qué vela es la última **cerrada** en 15 
 
 ## Examen
 
-6 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+6 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

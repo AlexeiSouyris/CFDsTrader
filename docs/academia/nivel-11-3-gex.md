@@ -99,7 +99,7 @@ activo para seguir neutro: está corto en gamma y su cobertura **empuja** la baj
 
 ## Examen
 
-5 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+5 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

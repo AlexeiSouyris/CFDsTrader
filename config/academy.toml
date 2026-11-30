@@ -30,17 +30,18 @@
 # aprobado. Lo usan 4.1 (pivots), 4.2 (levels) y 7.2 (trades).
 
 [thresholds]
-# PROVISORIOS (propuesta del diseño, §10.3 y §10.5): son parámetros EDUCATIVOS, no de trading, y
-# el dueño los puede cambiar cuando quiera; hasta que los apruebe, la UI los muestra como
-# provisorios (`provisional = true`).
-# Porcentaje de respuestas correctas para aprobar un examen de preguntas.
-quiz_pass_pct = "80"
+# Parámetros EDUCATIVOS, no de trading; el dueño los puede cambiar cuando quiera. Mientras no los
+# apruebe, la UI los muestra como provisorios (`provisional = true`).
+# Porcentaje de respuestas correctas para aprobar un examen de preguntas. Decisión del dueño
+# (30-11-2026, #947): «Subir a 90 %» (antes 80, provisorio).
+quiz_pass_pct = "90"
 # true: una herramienta bloqueada se ve gris con un candado y dice qué lección la abre.
 locked_tools_visible = true
 # false: los candados están apagados y todo el sitio queda abierto sin hacer la Academia; el
 # progreso, las lecciones y los exámenes siguen igual. Pedido del dueño el 30-11-2026 (#939).
 locks_enabled = false
-provisional = true
+# false desde el 30-11-2026 (#947): el umbral lo eligió el dueño y los candados están apagados (#939).
+provisional = false
 
 [replay]
 # Exámenes con replay (§5 del diseño, #721): velas reales guardadas, instrumento, timeframe y fecha

@@ -78,7 +78,7 @@ P(cobrar en ≤ 5) = 1 − 0,8⁵ = **67,2 %**; intentos = 0,67232 ÷ 0,2 = 3,36
 
 ## Examen
 
-6 cálculos. Para aprobar hace falta el 80 % (umbral provisorio).
+6 cálculos. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

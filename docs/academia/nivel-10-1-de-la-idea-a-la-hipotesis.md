@@ -90,7 +90,7 @@ Hay muchas respuestas válidas; lo que importa es que estén todas las piezas. P
 
 ## Examen
 
-5 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+5 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

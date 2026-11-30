@@ -72,7 +72,7 @@ más grande que lo que la idea gana antes de costos.
 
 ## Examen
 
-6 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+6 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

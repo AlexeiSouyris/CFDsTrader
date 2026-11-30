@@ -8,7 +8,7 @@ use cfds_academy::{AcademyConfig, Catalog, ExamKind};
 use common::{REAL, assert_valid, validator, with_questions, without_questions};
 
 #[test]
-fn the_real_config_loads_with_consecutive_levels_and_provisional_thresholds() {
+fn the_real_config_loads_with_consecutive_levels_and_owner_thresholds() {
     let cfg = AcademyConfig::from_toml(REAL).unwrap();
     let c = &cfg.catalog;
     // Los niveles empiezan en 0 y no saltan ninguno (hoy 0–3: #760 y #819).
@@ -18,8 +18,9 @@ fn the_real_config_loads_with_consecutive_levels_and_provisional_thresholds() {
     for l in &c.levels {
         assert!(!l.lessons.is_empty(), "nivel {} sin lecciones", l.level);
     }
-    assert!(c.thresholds.provisional);
-    assert_eq!(c.thresholds.quiz_pass_pct.to_string(), "80");
+    // el dueño eligió el umbral el 30-11-2026 (#947)
+    assert!(!c.thresholds.provisional);
+    assert_eq!(c.thresholds.quiz_pass_pct.to_string(), "90");
     assert_eq!(c.catalog_version.len(), 64);
     // Con el contenido de los niveles (#760, #819): todos los exámenes están listos, cada examen de
     // preguntas tiene al menos 5 y cada lección tiene su texto.
@@ -75,7 +76,7 @@ fn the_catalog_roundtrips_and_never_carries_the_keys() {
 fn the_version_changes_with_any_change_of_the_config() {
     let a = AcademyConfig::from_toml(REAL).unwrap();
     let b =
-        AcademyConfig::from_toml(&REAL.replace("quiz_pass_pct = \"80\"", "quiz_pass_pct = \"70\""))
+        AcademyConfig::from_toml(&REAL.replace("quiz_pass_pct = \"90\"", "quiz_pass_pct = \"70\""))
             .unwrap();
     assert_ne!(a.catalog.catalog_version, b.catalog.catalog_version);
 }
@@ -84,8 +85,8 @@ fn the_version_changes_with_any_change_of_the_config() {
 fn invalid_configs_are_rejected_at_startup() {
     let base = with_questions();
     let cases: Vec<(&str, String)> = vec![
-        ("umbral 0", base.replace("quiz_pass_pct = \"80\"", "quiz_pass_pct = \"0\"")),
-        ("umbral > 100", base.replace("quiz_pass_pct = \"80\"", "quiz_pass_pct = \"101\"")),
+        ("umbral 0", base.replace("quiz_pass_pct = \"90\"", "quiz_pass_pct = \"0\"")),
+        ("umbral > 100", base.replace("quiz_pass_pct = \"90\"", "quiz_pass_pct = \"101\"")),
         ("campo inventado", base.replace("provisional = true", "provisional = true\nextra = 1")),
         ("herramienta repetida", base.replace("id = \"tool.glossary\"", "id = \"tool.watchlist\"")),
         ("id de herramienta", base.replace("\"tool.glossary\"", "\"Tool.Glossary\"")),

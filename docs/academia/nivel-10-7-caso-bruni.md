@@ -90,7 +90,7 @@ de USD 1 M gestionado en 6 firmas», «58,6 % en 2025 Q4», «15 años de backte
 
 ## Examen
 
-5 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+5 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

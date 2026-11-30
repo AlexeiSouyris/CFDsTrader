@@ -82,8 +82,7 @@ Un largo de tamaño 2 en US100 a 25.000 (precio de ejemplo) queda abierto 5 noch
 
 ## Examen
 
-6 preguntas (5 de cálculo y lectura, 1 de concepto). Para aprobar hace falta el 80 % (umbral
-provisorio).
+6 preguntas (5 de cálculo y lectura, 1 de concepto). Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

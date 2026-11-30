@@ -101,7 +101,7 @@ Sin nota: decidí, para cada caso, si el resultado alcanza para hablar de ventaj
 
 ## Examen
 
-6 preguntas (cálculos y conceptos). Para aprobar hace falta el 80 % (umbral provisorio).
+6 preguntas (cálculos y conceptos). Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

@@ -91,7 +91,7 @@ Cuatro tamaños, todos con capital 10.000 €, sin posiciones abiertas y sin ca�
 
 ## Examen
 
-6 preguntas (cálculos y conceptos). Para aprobar hace falta el 80 % (umbral provisorio).
+6 preguntas (cálculos y conceptos). Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

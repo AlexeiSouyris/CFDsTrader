@@ -97,7 +97,7 @@ usá tus operaciones o las de un informe y miralas al lado de las mismas operaci
 
 ## Examen
 
-6 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+6 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 
