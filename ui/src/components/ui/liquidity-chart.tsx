@@ -1105,7 +1105,7 @@ export function LiquidityChart({
                 )),
               )}
 
-              {/* doble techo y doble suelo (#921): los dos extremos, el neckline y el gatillo */}
+              {/* doble techo y doble suelo (#921): un círculo en cada extremo, el neckline y el gatillo */}
               {tools.doubles &&
                 layers?.doubles.map((d) => {
                   const top = d.kind === 'top'
@@ -1128,13 +1128,20 @@ export function LiquidityChart({
                       >
                         <title>{`${name}: neckline ${price(d.neckline, digits)}`}</title>
                       </line>
-                      <polyline
-                        points={`${cx(d.first.at)},${ya} ${cx(d.second.at)},${yb}`}
-                        fill="none"
-                        stroke="var(--chart-mark)"
-                        strokeOpacity={0.5}
-                        vectorEffect={THIN}
-                      />
+                      {[
+                        [d.first.at, ya],
+                        [d.second.at, yb],
+                      ].map(([t, y]) => (
+                        <circle
+                          key={t}
+                          cx={cx(t as string)}
+                          cy={y as number}
+                          r={2.4}
+                          fill="none"
+                          stroke="var(--chart-mark)"
+                          vectorEffect={THIN}
+                        />
+                      ))}
                       <text
                         x={xt}
                         y={top ? yn + 12 : yn - 5}
