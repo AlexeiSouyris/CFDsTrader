@@ -7,8 +7,14 @@
  * enseñar datos viejos. Tampoco toca pedidos que no sean GET ni de otro origen.
  *
  * Lo registra `src/main.tsx` solo en el build de producción.
+ *
+ * #988: si la página vieja (la guardada, servida mientras el gateway se reinicia) pide un chunk que
+ * ya no existe, el servidor puede contestar con el `index.html` (200, text/html) en lugar del JS.
+ * Eso nunca se guarda como archivo del build: si no, esa parte de la app quedaría rota para
+ * siempre. La versión de la caché subió a v2 para tirar lo que se haya guardado así. La página,
+ * ante un chunk que no carga, borra esta caché y recarga una vez (`src/lib/chunk-reload.ts`).
  */
-const CACHE = 'cfds-shell-v1'
+const CACHE = 'cfds-shell-v2'
 const SHELL = [
   '/',
   '/index.html',
@@ -39,6 +45,11 @@ function storable(response) {
     response.type === 'basic' &&
     !/no-store/i.test(response.headers.get('Cache-Control') || '')
   )
+}
+
+/** ¿Es una página HTML? Un archivo de `/assets/` que llega como HTML es el `index.html` de reemplazo. */
+function isHtml(response) {
+  return /text\/html/i.test(response.headers.get('Content-Type') || '')
 }
 
 self.addEventListener('install', (event) => {
@@ -87,10 +98,9 @@ self.addEventListener('fetch', (event) => {
       (hit) =>
         hit ||
         fetch(request).then((response) => {
-          if (
-            storable(response) &&
-            (url.pathname.startsWith('/assets/') || SHELL.includes(url.pathname))
-          ) {
+          const shellFile = SHELL.includes(url.pathname)
+          const buildFile = url.pathname.startsWith('/assets/') && !isHtml(response)
+          if (storable(response) && (buildFile || shellFile)) {
             const copy = response.clone()
             caches.open(CACHE).then((cache) => cache.put(request, copy))
           }

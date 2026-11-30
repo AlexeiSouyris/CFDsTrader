@@ -33,11 +33,17 @@ type Handler = (event: {
 
 const ORIGIN = 'http://localhost'
 
-function response(body: string, { ok = true, cacheControl = '' } = {}): FakeResponse {
+function response(
+  body: string,
+  { ok = true, cacheControl = '', contentType = '' } = {},
+): FakeResponse {
+  const headers = new Headers()
+  if (cacheControl) headers.set('Cache-Control', cacheControl)
+  if (contentType) headers.set('Content-Type', contentType)
   const r: FakeResponse = {
     ok,
     type: 'basic',
-    headers: new Headers(cacheControl ? { 'Cache-Control': cacheControl } : {}),
+    headers,
     body,
     clone: () => r,
   }
@@ -145,10 +151,25 @@ describe('service worker (#307)', () => {
     expect(sw.store.has('/assets/bueno.js')).toBe(true)
   })
 
-  it('al activarse borra las cachés viejas', async () => {
+  it('al activarse borra las cachés viejas (v2 tira lo guardado antes del #988)', async () => {
     const sw = loadWorker(async () => response('ok'))
     await sw.lifecycle('activate')
-    expect(sw.deleted).toEqual(['cfds-shell-v0'])
+    expect(sw.deleted).toEqual(['cfds-shell-v0', 'cfds-shell-v1'])
+  })
+
+  it('un chunk que llega como index.html (ya no existe) no se guarda (#988)', async () => {
+    const sw = loadWorker(async (r) => {
+      const path = typeof r === 'string' ? r : new URL(r.url).pathname
+      if (path === '/assets/viejo-abc.js') {
+        return response('<!doctype html>', { contentType: 'text/html; charset=utf-8' })
+      }
+      return response('js', { contentType: 'text/javascript' })
+    })
+    await sw.request('/assets/viejo-abc.js')
+    await sw.request('/assets/nuevo-def.js')
+    await flush()
+    expect(sw.store.has('/assets/viejo-abc.js')).toBe(false)
+    expect(sw.store.has('/assets/nuevo-def.js')).toBe(true)
   })
 })
 

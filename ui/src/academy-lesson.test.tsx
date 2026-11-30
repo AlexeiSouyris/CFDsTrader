@@ -311,6 +311,20 @@ describe('examen de replay de una lección (#826)', () => {
     expect(kept).toBeNull()
   })
 
+  it('un examen de Bruni (13.8, #968) dice qué se hace y empieza con kind bruni (#988)', async () => {
+    const sent: unknown[] = []
+    catalogWith(withReplay('bruni'), (path, body) => {
+      sent.push([path, body])
+      return Response.json({ ...SESSION, kind: 'bruni' })
+    })
+    render(<AcademyView />)
+    const page = await open(/Largo y corto/)
+    expect(page).toHaveTextContent('cada condición de la estrategia de Bruni')
+    fireEvent.click(within(page).getByRole('button', { name: 'Empezar el examen' }))
+    await vi.waitFor(() => expect(location.hash).toBe('#replay'))
+    expect(sent).toEqual([['/api/v1/academy/replay', { kind: 'bruni', lesson_id: '1.2' }]])
+  })
+
   it('un catálogo sin replay_kind no deja empezar', async () => {
     catalogWith(withReplay(null), () => Response.json(SESSION))
     render(<AcademyView />)
