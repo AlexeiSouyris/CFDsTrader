@@ -20,6 +20,7 @@ class Chokepoint:
     lon: float
     lat: float
     countries: tuple[str, ...]
+    radius_km: float | None = None
 
 
 @dataclass(frozen=True)
@@ -43,11 +44,20 @@ class ConflictConfig:
 @dataclass(frozen=True)
 class AisConfig:
     url: str
-    box_half_deg: float
+    radius_km: float
     sample_minutes: int
     ship_type_min: int
     ship_type_max: int
     max_run_secs: int
+    flush_secs: int
+    retention_days: int
+    purge_every_minutes: int
+    max_table_mb: int
+    reconnect_min_secs: int
+    reconnect_max_secs: int
+
+    def radius_of(self, c: "Chokepoint") -> float:
+        return c.radius_km if c.radius_km is not None else self.radius_km
 
 
 @dataclass(frozen=True)
@@ -134,6 +144,11 @@ def load_config(text: str) -> ChokepointsConfig:
                 lon=_num(c.get("lon"), f"{cid}.lon", -180, 180),
                 lat=_num(c.get("lat"), f"{cid}.lat", -90, 90),
                 countries=tuple(countries),
+                radius_km=(
+                    None
+                    if c.get("radius_km") is None
+                    else _num(c.get("radius_km"), f"{cid}.radius_km", 1, 500)
+                ),
             )
         )
     if not out:
@@ -156,11 +171,21 @@ def _ais(a: object) -> AisConfig:
     hi = _int(a.get("ship_type_max"), "ais.ship_type_max", 80, 89)
     if lo > hi:
         raise ChokepointConfigError("ais.ship_type_min > ais.ship_type_max")
+    rmin = _int(a.get("reconnect_min_secs"), "ais.reconnect_min_secs", 1, 3600)
+    rmax = _int(a.get("reconnect_max_secs"), "ais.reconnect_max_secs", 1, 86400)
+    if rmin > rmax:
+        raise ChokepointConfigError("ais.reconnect_min_secs > ais.reconnect_max_secs")
     return AisConfig(
         url=url,
-        box_half_deg=_num(a.get("box_half_deg"), "ais.box_half_deg", 0.1, 5),
+        radius_km=_num(a.get("radius_km"), "ais.radius_km", 1, 500),
         sample_minutes=_int(a.get("sample_minutes"), "ais.sample_minutes", 1, 1440),
         ship_type_min=lo,
         ship_type_max=hi,
         max_run_secs=_int(a.get("max_run_secs"), "ais.max_run_secs", 10, 3600),
+        flush_secs=_int(a.get("flush_secs"), "ais.flush_secs", 1, 3600),
+        retention_days=_int(a.get("retention_days"), "ais.retention_days", 1, 3650),
+        purge_every_minutes=_int(a.get("purge_every_minutes"), "ais.purge_every_minutes", 1, 1440),
+        max_table_mb=_int(a.get("max_table_mb"), "ais.max_table_mb", 10, 1_000_000),
+        reconnect_min_secs=rmin,
+        reconnect_max_secs=rmax,
     )

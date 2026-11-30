@@ -15,7 +15,15 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from cfds_intel.chokepoints.__main__ import main
-from cfds_intel.chokepoints.ais import AisError, Socket, Tracker, run, subscription, zone_of
+from cfds_intel.chokepoints.ais import (
+    AisError,
+    Socket,
+    Tracker,
+    distance_km,
+    run,
+    subscription,
+    zone_of,
+)
 from cfds_intel.chokepoints.config import ChokepointConfigError, load_config
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,19 +70,41 @@ def position(
     ).encode()
 
 
-def test_subscription_una_caja_lat_lon_por_paso() -> None:
+def test_subscription_una_caja_lat_lon_por_paso_que_cubre_el_radio() -> None:
     sub = json.loads(subscription(CFG, KEY))
     assert sub["APIKey"] == KEY
     assert sub["FilterMessageTypes"] == ["PositionReport", "ShipStaticData"]
     assert len(sub["BoundingBoxes"]) == len(CFG.chokepoints)
     (lat1, lon1), (lat2, lon2) = sub["BoundingBoxes"][0]
-    assert (lat1, lon1) == (HORMUZ.lat - 1, HORMUZ.lon - 1)
-    assert (lat2, lon2) == (HORMUZ.lat + 1, HORMUZ.lon + 1)
+    r = CFG.ais.radius_of(HORMUZ)
+    # Las esquinas quedan a `r` km del centro en latitud y en longitud.
+    assert distance_km(lat1, HORMUZ.lon, HORMUZ.lat, HORMUZ.lon) == pytest.approx(r, rel=0.01)
+    assert distance_km(HORMUZ.lat, lon2, HORMUZ.lat, HORMUZ.lon) == pytest.approx(r, rel=0.01)
+    assert lat1 < HORMUZ.lat < lat2 and lon1 < HORMUZ.lon < lon2
 
 
-def test_zone_of() -> None:
+def test_zone_of_por_radio() -> None:
+    r = CFG.ais.radius_of(HORMUZ)
     assert zone_of(CFG, 26.5, 56.5) == HORMUZ
     assert zone_of(CFG, 0.0, 0.0) is None
+    # Justo adentro y justo afuera del radio, hacia el norte.
+    step = r / 111.2
+    assert zone_of(CFG, HORMUZ.lat + step * 0.98, HORMUZ.lon) == HORMUZ
+    assert zone_of(CFG, HORMUZ.lat + step * 1.02, HORMUZ.lon) is None
+
+
+def test_distance_km() -> None:
+    assert distance_km(0, 0, 0, 1) == pytest.approx(111.19, rel=1e-3)
+    assert distance_km(10, 20, 10, 20) == 0
+
+
+def test_radio_propio_de_un_paso() -> None:
+    text = TEXT.replace(
+        'countries = ["IR", "MU", "AE"]', 'countries = ["IR", "MU", "AE"]\nradius_km = 5.0'
+    )
+    cfg = load_config(text)
+    assert cfg.ais.radius_of(cfg.by_id()["chokepoint6"]) == 5.0
+    assert zone_of(cfg, 26.5, 56.5) is None  # a ~15 km
 
 
 def test_posicion_solo_de_buque_tanque_ya_identificado() -> None:
@@ -120,6 +150,7 @@ def test_una_posicion_por_buque_cada_sample_minutes() -> None:
     assert t.feed(position(), T0 + timedelta(minutes=14)) is None
     assert t.feed(position(), T0 + timedelta(minutes=15)) is not None
     assert t.summary()["chokepoint6"] == 1
+    assert len(t.drain()) == 2 and t.drain() == []
 
 
 def test_valores_no_disponibles_quedan_null() -> None:
