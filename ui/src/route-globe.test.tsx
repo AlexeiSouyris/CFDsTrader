@@ -5,7 +5,7 @@ import { EnergyRoutes } from '@/components/ui/energy-routes'
 import { RouteGlobe } from '@/components/ui/route-globe'
 import { angle, landDots, rotate, slerp, toVec } from '@/components/ui/route-globe-utils/globe'
 import { isLand } from '@/components/ui/route-globe-utils/land'
-import type { GatewayChokepoints } from '@/lib/chokepoints-contracts'
+import type { GatewayChokepoints, GatewayVessels } from '@/lib/chokepoints-contracts'
 import { clearRemoteCache } from '@/lib/liquidity-api'
 
 const HUB = { name: 'Puerto A', lon: 50, lat: 26 }
@@ -207,6 +207,67 @@ describe('EnergyRoutes', () => {
     expect(hot).toHaveTextContent(/1\.041 buques tanque/)
     expect(screen.getByText(/Fuentes: International Monetary Fund, PortWatch/)).toBeInTheDocument()
     expect(screen.queryByText(/Sin conexión/)).toBeNull()
+  })
+
+  it('dibuja los buques tanque del motor y los cuenta, sin inventar', async () => {
+    const VESSELS: GatewayVessels = {
+      as_of: '2026-11-30T20:00:00Z',
+      window_minutes: 60,
+      source: 'AISStream.io',
+      vessels: [
+        {
+          mmsi: '538000001',
+          name: 'TEST TANKER',
+          ship_type: 80,
+          chokepoint_id: 'chokepoint6',
+          lat: 26.5,
+          lon: 56.5,
+          sog: 11.5,
+          cog: 290,
+          destination: 'FUJAIRAH',
+          available_at: '2026-11-30T19:55:00Z',
+        },
+        {
+          mmsi: '538000002',
+          name: null,
+          ship_type: 84,
+          chokepoint_id: 'chokepoint4',
+          lat: 12.6,
+          lon: 43.4,
+          sog: null,
+          cog: null,
+          destination: null,
+          available_at: '2026-11-30T19:40:00Z',
+        },
+      ],
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async (url: string) =>
+          new Response(JSON.stringify(url === '/api/v1/vessels' ? VESSELS : CHOKE), {
+            status: 200,
+          }),
+      ) as unknown as typeof fetch,
+    )
+    render(<EnergyRoutes motion="reduced" />)
+    expect(await screen.findByText('2 buques tanque marcados en el globo.')).toBeInTheDocument()
+    expect(screen.getByText(/2 buques tanque vistos en los últimos 60 minutos/)).toBeInTheDocument()
+    expect(screen.getByText(/AISStream\.io\./)).toBeInTheDocument()
+  })
+
+  it('sin la ruta de buques lo dice y no dibuja ninguno', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url === '/api/v1/vessels'
+          ? new Response('x', { status: 503 })
+          : new Response(JSON.stringify(CHOKE), { status: 200 }),
+      ) as unknown as typeof fetch,
+    )
+    render(<EnergyRoutes motion="reduced" />)
+    expect(await screen.findByText(/Buques: sin conexión con el gateway/)).toBeInTheDocument()
+    expect(screen.queryByText(/marcados en el globo/)).toBeNull()
   })
 
   it('una respuesta que no es el contrato cuenta como sin conexión', async () => {

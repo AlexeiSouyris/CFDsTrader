@@ -30,6 +30,8 @@ export type GlobeTheme = {
   muted: string
   /** Pasos estrechos y puntos calientes. */
   hot: string
+  /** Buques (posiciones reales que manda el motor). */
+  vessel: string
 }
 
 type Props = {
@@ -37,6 +39,8 @@ type Props = {
   places: readonly Place[]
   /** Puntos calientes fijos (por ejemplo, pasos estrechos), dibujados como rombos. */
   hotspots?: readonly Place[]
+  /** Posiciones de buques (puntos chicos). La UI no las calcula: las dibuja tal cual. */
+  vessels?: readonly Place[]
   /** Nombre accesible del globo. */
   label: string
   theme?: GlobeTheme
@@ -56,7 +60,7 @@ const SPIN = 0.08
 
 /** Colores por defecto: variables del tema (claro y oscuro) vía `--rg-*`. */
 const TOKENS =
-  '[--rg-ground:var(--surface)] [--rg-land:var(--muted-foreground)] [--rg-arc:var(--info)] [--rg-glow:var(--primary)] [--rg-text:var(--foreground)] [--rg-muted:var(--muted-foreground)] [--rg-hot:var(--chart-down)]'
+  '[--rg-ground:var(--surface)] [--rg-land:var(--muted-foreground)] [--rg-arc:var(--info)] [--rg-glow:var(--primary)] [--rg-text:var(--foreground)] [--rg-muted:var(--muted-foreground)] [--rg-hot:var(--chart-down)] [--rg-vessel:var(--chart-up)]'
 
 function readTheme(el: HTMLElement): GlobeTheme {
   const s = getComputedStyle(el)
@@ -69,6 +73,7 @@ function readTheme(el: HTMLElement): GlobeTheme {
     text: v('--rg-text', '#e4e6e9'),
     muted: v('--rg-muted', '#959ba3'),
     hot: v('--rg-hot', '#e0686a'),
+    vessel: v('--rg-vessel', '#3fbf8c'),
   }
 }
 
@@ -115,6 +120,7 @@ export function RouteGlobe({
   hub,
   places,
   hotspots = NONE,
+  vessels = NONE,
   label,
   theme,
   motion,
@@ -137,6 +143,7 @@ export function RouteGlobe({
     const H = toVec(hub.lon, hub.lat)
     const routes = places.map((p) => buildRoute(H, p))
     const hotVecs = hotspots.map((place) => ({ place, v: toVec(place.lon, place.lat) }))
+    const shipVecs = vessels.map((place) => ({ place, v: toVec(place.lon, place.lat) }))
     let colors = theme ?? readTheme(el)
     let dots: Vec3[] = []
     let w = 0
@@ -223,6 +230,15 @@ export function RouteGlobe({
         ctx.stroke()
         ctx.beginPath()
         ctx.arc(p.x, p.y, 1.4, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.fillStyle = colors.vessel
+      for (const sh of shipVecs) {
+        const p = project(sh.v, v)
+        if (p.z <= 0) continue
+        ctx.globalAlpha = 0.35 + 0.65 * p.z
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2)
         ctx.fill()
       }
       const hp = project(H, v)
@@ -346,7 +362,7 @@ export function RouteGlobe({
         const d = Math.hypot(end.x - p.x, end.y - p.y)
         if (d < 18 && (!best || d < best.d)) best = { d, place: r.place, x: end.x, y: end.y }
       }
-      for (const hs of hotVecs) {
+      for (const hs of [...hotVecs, ...shipVecs]) {
         const q = project(hs.v, v)
         if (q.z <= 0) continue
         const d = Math.hypot(q.x - p.x, q.y - p.y)
@@ -398,7 +414,7 @@ export function RouteGlobe({
       cv.removeEventListener('pointerleave', onLeave)
       cv.removeEventListener('keydown', onKey)
     }
-  }, [hub, places, hotspots, theme, reduced])
+  }, [hub, places, hotspots, vessels, theme, reduced])
 
   return (
     <div
@@ -442,6 +458,13 @@ export function RouteGlobe({
             </li>
           ))}
         </ul>
+      )}
+      {vessels.length > 0 && (
+        <p className="rg__sr sr-only">
+          {vessels.length === 1
+            ? '1 buque tanque marcado en el globo.'
+            : `${vessels.length} buques tanque marcados en el globo.`}
+        </p>
       )}
     </div>
   )

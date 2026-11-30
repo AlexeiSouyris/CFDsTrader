@@ -404,6 +404,30 @@ export const ROUTES: MockRoute[] = [
       ],
     }),
   },
+  // Buques tanque (ADR 0022 fase 2, #1016): posiciones inventadas con la forma del contrato.
+  {
+    path: '/api/v1/vessels',
+    schema: 'gateway_vessels.v1.schema.json',
+    body: () => ({
+      as_of: '2026-11-30T20:00:00Z',
+      window_minutes: 60,
+      source: 'AISStream.io',
+      vessels: [
+        {
+          mmsi: '538000001',
+          name: 'TEST TANKER',
+          ship_type: 80,
+          chokepoint_id: 'chokepoint6',
+          lat: 26.5,
+          lon: 56.5,
+          sog: 11.5,
+          cog: 290,
+          destination: 'FUJAIRAH',
+          available_at: '2026-11-30T19:55:00Z',
+        },
+      ],
+    }),
+  },
   // Pasos estrechos (ADR 0022, #999): cifras inventadas con la forma del contrato (no son datos
   // reales). Ormuz con días y conteo; Bab el-Mandeb sin datos.
   {
