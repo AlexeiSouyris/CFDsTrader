@@ -59,8 +59,9 @@ después no sirve para juzgar nada.
 
 ## Interactivo
 
-**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: un recorrido por la Terminal con todo bloqueado: cada candado dice qué lección lo abre y por qué
-conviene aprender eso antes de usar la herramienta.
+Arriba de este texto, en **Interactivo**, está el recorrido por los candados de la Terminal: cada
+herramienta bloqueada, la lección que la abre y lo que aprendés en esa lección antes de usarla. El
+botón de cada parada te lleva a esa lección.
 
 ## Ejercicio
 

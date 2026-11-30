@@ -1,0 +1,46 @@
+/**
+ * Interactivos de las lecciones (#925) en un navegador real: se ven en su lección, sin fallas
+ * serias de axe y, a 375 px, sin desplazar la página de costado.
+ */
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+import academyLessonDoc from './fixtures/academy-lesson-doc.json' with { type: 'json' }
+import { MOBILE, openView } from './support'
+
+async function checks(page: Page, region: string, mobile: boolean) {
+  const { violations } = await new AxeBuilder({ page }).include(region).analyze()
+  expect(
+    violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id),
+  ).toEqual([])
+  if (mobile) {
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    )
+    expect(wide).toBe(false)
+  }
+}
+
+for (const mobile of [false, true]) {
+  test(`0.3: recorrido por los candados${mobile ? ' (375 px)' : ''}`, async ({ page }) => {
+    if (mobile) await page.setViewportSize(MOBILE)
+    const { unmocked, errors } = await openView(page, 'academia', 'dark', async (p) => {
+      await p.route('**/api/v1/academy/lessons/*/doc', (r) => r.fulfill({ json: academyLessonDoc }))
+    })
+    const map = page.getByRole('navigation', { name: 'Mapa de niveles' })
+    await map.getByRole('button', { name: /Cómo se usa la Academia/ }).click()
+    const tour = page.getByRole('region', { name: 'Recorrido por los candados' })
+    await expect(tour).toBeVisible()
+    await expect(tour.locator('[data-tour-tool="tool.watchlist"]')).toContainText('Watchlist')
+    await checks(page, 'section[aria-label="Recorrido por los candados"]', mobile)
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await page.getByRole('button', { name: 'Siguiente' }).click()
+    await expect(tour).toContainText('lección 1.1')
+    await tour.getByRole('link', { name: 'Ir a la lección 1.1' }).click()
+    await expect(
+      page.getByRole('heading', { level: 2, name: /Contado, futuros y CFD/ }),
+    ).toBeVisible()
+    expect(errors).toEqual([])
+    expect(unmocked).toEqual([])
+  })
+}
