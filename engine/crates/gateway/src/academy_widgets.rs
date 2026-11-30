@@ -7,16 +7,20 @@
 //! |---|---|
 //! | `POST /api/v1/academy/widgets/position_pnl` | `academy_position_pnl.v1#/$defs/request` → `academy_position_pnl.v1` (lección 1.2) |
 //! | `POST /api/v1/academy/widgets/candle_spread` | `academy_candle_spread.v1#/$defs/request` → `academy_candle_spread.v1` (lección 2.1) |
+//! | `POST /api/v1/academy/widgets/news_fill` | `academy_news_fill.v1#/$defs/request` → `academy_news_fill.v1` (lección 2.3) |
 //!
 //! Las velas son las del replay (`[replay]` de `config/academy.toml`: sus instrumentos, su fuente
-//! y el período de investigación de `config/data_split.toml`) y los costos, los del catálogo.
+//! y el período de investigación de `config/data_split.toml`), los costos, los del catálogo, y
+//! las publicaciones oficiales, las de `official_releases` ([`PgReleases`]).
 
 use cfds_academy::AcademyConfig;
 use cfds_academy::replay::BarStore;
 use cfds_academy::widgets::{
-    CandleSpreadRequest, PositionPnlRequest, WidgetError, candle_spread, position_pnl,
+    CandleSpreadRequest, NewsFillRequest, NewsRelease, PositionPnlRequest, ReleaseStore,
+    WidgetError, candle_spread, news_fill, position_pnl,
 };
 use cfds_backtest::research::program4::SplitMix64;
+use cfds_storage::PgStore;
 use chrono::{DateTime, Utc};
 use serde::de::DeserializeOwned;
 
@@ -26,6 +30,31 @@ use crate::academy_replay::ReplayDeps;
 use crate::paper::{HttpIn, write_guard};
 
 const PREFIX: &str = "/api/v1/academy/widgets/";
+
+/// Las publicaciones oficiales guardadas (`official_releases`, ADR 0016), sin las canceladas.
+pub struct PgReleases<'a>(pub &'a PgStore);
+
+impl ReleaseStore for PgReleases<'_> {
+    async fn releases(
+        &self,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<NewsRelease>, String> {
+        let rows = self
+            .0
+            .official_releases_between(from, to, to)
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(rows
+            .into_iter()
+            .filter(|r| r.status != "cancelled")
+            .map(|r| NewsRelease {
+                series: r.series,
+                published_at: r.published_at,
+            })
+            .collect())
+    }
+}
 
 /// `true` si la ruta es de este módulo.
 pub fn is_widget_route(path: &str) -> bool {
@@ -57,7 +86,9 @@ fn json<T: serde::Serialize>(v: &T) -> Reply {
 fn error(e: WidgetError) -> Reply {
     match e {
         WidgetError::Invalid(_) => text(400, &e.to_string()),
-        WidgetError::NoData(_) | WidgetError::NoCandle(_) => text(503, &e.to_string()),
+        WidgetError::NoData(_) | WidgetError::NoCandle(_) | WidgetError::NoRelease(_) => {
+            text(503, &e.to_string())
+        }
         WidgetError::Store(msg) => {
             eprintln!("gateway: interactivos: {msg}");
             text(500, "error interno")
@@ -69,9 +100,24 @@ fn parse<T: DeserializeOwned>(body: &[u8], what: &str) -> Result<T, Reply> {
     serde_json::from_slice(body).map_err(|e| text(400, &format!("no es un {what} válido: {e}")))
 }
 
-/// Atiende las rutas de los interactivos. `bars` son las velas del replay.
-pub async fn respond_widgets<B: BarStore>(
+/// La semilla del pedido o, si no vino, una nueva a partir de la hora.
+fn seed_of(given: Option<&str>, now: DateTime<Utc>) -> Result<u64, Reply> {
+    match given.map(str::parse::<u64>) {
+        Some(Ok(s)) => Ok(s),
+        Some(Err(_)) => Err(text(400, "seed tiene que ser un entero de 64 bits")),
+        None => {
+            let nanos = now.timestamp_nanos_opt().unwrap_or_default();
+            Ok(SplitMix64::new(u64::try_from(nanos).unwrap_or_default()).next_u64())
+        }
+    }
+}
+
+/// Atiende las rutas de los interactivos. `bars` son las velas del replay y `releases`, las
+/// publicaciones oficiales.
+#[allow(clippy::too_many_arguments)]
+pub async fn respond_widgets<B: BarStore, R: ReleaseStore>(
     bars: &B,
+    releases: &R,
     deps: &ReplayDeps,
     academy: &AcademyConfig,
     routes: &AcademyRoutes,
@@ -80,7 +126,7 @@ pub async fn respond_widgets<B: BarStore>(
     now: DateTime<Utc>,
 ) -> Reply {
     let name = req.path.strip_prefix(PREFIX).unwrap_or_default();
-    if !matches!(name, "position_pnl" | "candle_spread") {
+    if !matches!(name, "position_pnl" | "candle_spread" | "news_fill") {
         return text(404, "ese interactivo no existe");
     }
     if req.method != "POST" {
@@ -89,7 +135,31 @@ pub async fn respond_widgets<B: BarStore>(
     if let Some(refused) = write_guard(token, &req, routes.max_body_bytes) {
         return refused;
     }
+    let max_draws = usize::try_from(academy.replay.max_draws).unwrap_or(usize::MAX);
+    let ids = &academy.replay.instruments;
     match name {
+        "news_fill" => {
+            let r: NewsFillRequest = match parse(req.body, "pedido de news_fill") {
+                Ok(r) => r,
+                Err(reply) => return reply,
+            };
+            let Some(costs) = r
+                .instrument_id
+                .as_ref()
+                .or(ids.first())
+                .and_then(|id| deps.costs.get(id))
+            else {
+                return text(400, "ese instrumento no está en el replay de la Academia");
+            };
+            let seed = match seed_of(r.seed.as_deref(), now) {
+                Ok(s) => s,
+                Err(reply) => return reply,
+            };
+            match news_fill(bars, releases, &deps.split, ids, costs, &r, seed, max_draws).await {
+                Ok(v) => json(&v),
+                Err(e) => error(e),
+            }
+        }
         "position_pnl" => match parse::<PositionPnlRequest>(req.body, "pedido de position_pnl") {
             Ok(r) => position_pnl(&r).map_or_else(error, |v| json(&v)),
             Err(reply) => reply,
@@ -99,7 +169,6 @@ pub async fn respond_widgets<B: BarStore>(
                 Ok(r) => r,
                 Err(reply) => return reply,
             };
-            let ids = &academy.replay.instruments;
             let Some(costs) = r
                 .instrument_id
                 .as_ref()
@@ -108,15 +177,10 @@ pub async fn respond_widgets<B: BarStore>(
             else {
                 return text(400, "ese instrumento no está en el replay de la Academia");
             };
-            let seed = match r.seed.as_deref().map(str::parse::<u64>) {
-                Some(Ok(s)) => s,
-                Some(Err(_)) => return text(400, "seed tiene que ser un entero de 64 bits"),
-                None => {
-                    let nanos = now.timestamp_nanos_opt().unwrap_or_default();
-                    SplitMix64::new(u64::try_from(nanos).unwrap_or_default()).next_u64()
-                }
+            let seed = match seed_of(r.seed.as_deref(), now) {
+                Ok(s) => s,
+                Err(reply) => return reply,
             };
-            let max_draws = usize::try_from(academy.replay.max_draws).unwrap_or(usize::MAX);
             match candle_spread(
                 bars,
                 &deps.split,

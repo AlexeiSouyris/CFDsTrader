@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use cfds_academy::AcademyConfig;
 use cfds_academy::replay::{BarRange, BarStore};
+use cfds_academy::widgets::{NewsRelease, ReleaseStore};
 use cfds_backtest::BacktestConfig;
 use cfds_core::{Candle, InstrumentId, Timeframe};
 use cfds_gateway::Reply;
@@ -73,6 +74,26 @@ impl BarStore for Synthetic {
     }
 }
 
+/// Un CPI y un FOMC dentro del período de investigación de las velas sintéticas.
+struct Releases;
+
+impl ReleaseStore for Releases {
+    async fn releases(
+        &self,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<NewsRelease>, String> {
+        Ok(["2013-05-15T12:30:00Z", "2014-09-17T18:00:00Z"]
+            .into_iter()
+            .map(|t| NewsRelease {
+                series: "cpi".into(),
+                published_at: t.parse().unwrap(),
+            })
+            .filter(|r| r.published_at >= from && r.published_at <= to)
+            .collect())
+    }
+}
+
 fn contracts() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../contracts")
 }
@@ -129,7 +150,17 @@ async fn call(
         body: &body,
     };
     let now = "2026-11-30T12:00:00Z".parse().unwrap();
-    respond_widgets(store, &deps, &academy, &routes, Some(TOKEN), req, now).await
+    respond_widgets(
+        store,
+        &Releases,
+        &deps,
+        &academy,
+        &routes,
+        Some(TOKEN),
+        req,
+        now,
+    )
+    .await
 }
 
 async fn post(path: &str, body: Value) -> Reply {
@@ -143,6 +174,33 @@ fn ok(r: &Reply) -> Value {
 
 const PNL: &str = "/api/v1/academy/widgets/position_pnl";
 const SPREAD: &str = "/api/v1/academy/widgets/candle_spread";
+const NEWS: &str = "/api/v1/academy/widgets/news_fill";
+
+#[tokio::test]
+async fn news_fill_answers_with_its_contract() {
+    let doc = ok(&post(NEWS, json!({"seed": "5"})).await);
+    assert_valid("academy_news_fill.v1.schema.json", &doc);
+    assert_eq!(doc["instrument_id"], json!("US500"));
+    let n = doc["bars"].as_array().unwrap().len();
+    assert_eq!(doc["executions"].as_array().unwrap().len(), n);
+    assert_eq!(doc["executions"][n - 1], json!(null));
+    assert_eq!(
+        ok(&post(NEWS, json!({"seed": "5"})).await),
+        doc,
+        "misma semilla, mismo día"
+    );
+    let bad = post(NEWS, json!({"instrument_id": "DE40"})).await;
+    assert_eq!(bad.status, 400, "{}", bad.body);
+    let empty = call(
+        &Synthetic { empty: true },
+        "POST",
+        NEWS,
+        Some(TOKEN),
+        json!({}),
+    )
+    .await;
+    assert_eq!(empty.status, 503, "{}", empty.body);
+}
 
 #[test]
 fn only_widget_paths_are_widget_routes() {

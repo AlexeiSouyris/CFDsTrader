@@ -39,7 +39,7 @@ use cfds_gateway::academy_tools::{is_academy_tools_route, respond_academy_tools}
 use cfds_gateway::academy_tools_data::{
     AcademyDataDeps, is_academy_data_route, respond_academy_data,
 };
-use cfds_gateway::academy_widgets::{is_widget_route, respond_widgets};
+use cfds_gateway::academy_widgets::{PgReleases, is_widget_route, respond_widgets};
 use cfds_gateway::context::{ContextConfig, is_context_route, respond_context};
 use cfds_gateway::emotions::{is_emotions_route, respond_emotions};
 use cfds_gateway::energy::{EnergyConfig, is_energy_route, respond_energy};
@@ -296,6 +296,7 @@ async fn widget_reply(state: &State, req: Request<Incoming>) -> Reply {
     };
     respond_widgets(
         &bars,
+        &PgReleases(&state.source.store),
         &state.replay_deps,
         &state.academy_cfg,
         &state.academy_routes,

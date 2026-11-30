@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/academy_news_fill.v1.schema.json",
+  "title": "Academy news fill v1",
+  "description": "Respuesta de POST /api/v1/academy/widgets/news_fill (#925, interactivo de la lección 2.3): las velas de 15 minutos alrededor de una publicación oficial (comunicado del FOMC, CPI o informe de empleo; official_release.v1) y, para cada vela t, qué pasa si la orden se decide al cierre de t: se ejecuta en la apertura de t+1 (nunca en el cierre de t), pagando medio spread y el slippage del motor. Lo arma el motor (cfds_academy::widgets::news_fill): sortea con la semilla una publicación del período de investigación del instrumento (nunca el fuera de muestra de config/data_split.toml) y calcula cada ejecución con fill_price del backtest y los costos del CFD del catálogo. Las velas son las de los futuros guardadas, como el replay. Solo enseña: no guarda nada. La UI lo muestra y no hace la cuenta (CLAUDE.md §1).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["instrument_id", "instruments", "seed", "timeframe", "release", "release_index", "bars", "executions", "spread_points", "adverse_points"],
+  "properties": {
+    "instrument_id": { "$ref": "#/$defs/instrument_id" },
+    "instruments": { "description": "Los instrumentos que se pueden pedir ([replay] instruments de config/academy.toml).", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/instrument_id" } },
+    "seed": { "description": "Semilla del sorteo (u64 como texto): con la misma semilla y los mismos datos, el mismo día.", "$ref": "#/$defs/seed" },
+    "timeframe": { "const": "15m" },
+    "release": {
+      "description": "La publicación sorteada: la serie y cuándo estuvo disponible (published_at, UTC).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["series", "published_at"],
+      "properties": {
+        "series": { "enum": ["fomc_statement", "cpi", "employment_situation"] },
+        "published_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "release_index": { "description": "Número (desde 0) de la vela en la que salió la publicación.", "type": "integer", "minimum": 0 },
+    "bars": {
+      "description": "Las velas de 15 m a la vista, en orden (precios del futuro, inicio en UTC).",
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start", "open", "high", "low", "close"],
+        "properties": {
+          "start": { "type": "string", "format": "date-time" },
+          "open": { "$ref": "#/$defs/decimal" },
+          "high": { "$ref": "#/$defs/decimal" },
+          "low": { "$ref": "#/$defs/decimal" },
+          "close": { "$ref": "#/$defs/decimal" }
+        }
+      }
+    },
+    "executions": {
+      "description": "Una por vela de bars (mismo orden): la orden decidida al cierre de esa vela. La última es null (no hay vela siguiente a la vista).",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "type": "null" },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["decision_close", "next_open", "moved_points", "fill_long", "fill_short"],
+            "properties": {
+              "decision_close": { "description": "Cierre de t: lo que se ve al decidir.", "$ref": "#/$defs/decimal" },
+              "next_open": { "description": "Apertura de t+1: el precio medio de la ejecución.", "$ref": "#/$defs/decimal" },
+              "moved_points": { "description": "apertura de t+1 − cierre de t, con signo: cuánto se movió el precio en el medio.", "$ref": "#/$defs/signed" },
+              "fill_long": { "description": "Precio de una compra: apertura de t+1 + adverse_points.", "$ref": "#/$defs/decimal" },
+              "fill_short": { "description": "Precio de una venta: apertura de t+1 − adverse_points.", "$ref": "#/$defs/decimal" }
+            }
+          }
+        ]
+      }
+    },
+    "spread_points": { "description": "Spread típico del CFD en puntos (catálogo).", "$ref": "#/$defs/decimal" },
+    "adverse_points": { "description": "Lo que se paga en contra en cada ejecución: medio spread + slippage (config/backtest.toml [costs]).", "$ref": "#/$defs/decimal" }
+  },
+  "$defs": {
+    "instrument_id": { "type": "string", "pattern": "^[A-Z0-9][A-Z0-9._-]{0,31}$" },
+    "seed": { "type": "string", "pattern": "^\\d{1,20}$" },
+    "decimal": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
+    "signed": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+    "request": {
+      "description": "El pedido: un instrumento del replay (si falta, el primero) y la semilla (si falta, la pone el gateway).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "instrument_id": { "oneOf": [{ "$ref": "#/$defs/instrument_id" }, { "type": "null" }] },
+        "seed": { "oneOf": [{ "$ref": "#/$defs/seed" }, { "type": "null" }] }
+      }
+    }
+  }
+}
