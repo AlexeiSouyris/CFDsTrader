@@ -32,10 +32,15 @@ operó, no quién agredió.
    tolerancia (lección 4.2).
 
 Las 20 velas son la misma ventana que usa el motor para el volumen de la barrida (lección 5.2).
-Los umbrales **2** y **0,5** son una **propuesta de esta lección, provisoria**: el motor **todavía
-no detecta absorciones** (su cálculo está pedido para el motor en Rust en el Issue #916), así que
-hoy nadie los probó. Cuando exista, va a marcar la vela recién al **cierre** (nunca la vela en
-curso) y no va a cambiar después.
+Los umbrales **2** y **0,5** son una **propuesta de esta lección, provisoria**: el dueño todavía
+no los aprobó y nadie los probó como ventaja. El motor ya la calcula (Issue #916): en
+**Liquidez**, con velas de 15 m de **futuros**, la capa **«Absorción aproximada»** (se abre al
+aprobar esta lección) marca la vela recién al **cierre** (nunca la vela en curso), y la marca no
+cambia después. Los niveles son los del motor: el mapa de liquidez, los niveles de sesión
+(lección 11.5) y los soportes y resistencias de pivotes confirmados. Además muestra, como
+**contexto** y no como condición, si en las 3 velas siguientes el precio cerró más allá del otro
+extremo de la vela (giro) o del propio (el nivel no aguantó). Con el CFD de IG dice «sin datos»:
+no hay volumen.
 
 *Ejemplo:* mediana del volumen de las 20 velas anteriores: 1.000 contratos. Una vela que toca el
 soporte de 5.980 tiene 3.200 contratos (volumen relativo 3,2) y un rango de 5 puntos con un ATR de
@@ -80,8 +85,8 @@ operación** de la bolsa con su hora exacta, precio, tamaño y lado del agresor 
 lo tenemos:** de los futuros solo hay velas de 1 minuto con su volumen total (Databento, lección
 11.1), y el CFD de IG no trae volumen. Con barras no se ven trades individuales: tres trades de 100
 y trescientos de 1 dan la misma barra. Por eso, con lo que hay, la única versión posible es la de
-la sección 3 (volumen relativo, rango y nivel), que es una **aproximación desde barras**; su
-detector para el motor está pedido en el Issue #916. Sumar trades uno por uno sería un dato nuevo
+la sección 3 (volumen relativo, rango y nivel), que es una **aproximación desde barras**: la
+que calcula el motor (Issue #916). Sumar trades uno por uno sería un dato nuevo
 (con su costo y su ADR, CLAUDE.md §6): no se hace sin que lo decida el dueño.
 
 > **Probá antes de seguir:** volumen relativo 2,5, rango 0,4 ATR, pero la vela está en el medio de
@@ -133,8 +138,9 @@ grandes, los datos que hacen falta y lo que la absorción no dice. Aprobás con 
 
 ## Desbloquea
 
-No abre ninguna herramienta: el motor todavía no detecta absorciones, y sin trades uno por uno no
-puede buscar las de trades grandes.
+Abre la capa **«Absorción aproximada»** de Liquidez (15 m, solo con futuros): la definición de la
+sección 3 calculada por el motor, con valores provisorios. La de trades grandes no existe: sin
+trades uno por uno el motor no la puede buscar.
 
 ## Cifras y fuentes
 
@@ -142,5 +148,11 @@ puede buscar las de trades grandes.
 |---|---|---|---|
 | Velas de la mediana del volumen (la misma ventana que la barrida) | 20 (`20`) | `config/liquidity.toml` `sweep_volume.median_bars` | A |
 | Velas del ATR | 14 (`14`) | `config/patterns.toml` `candles.atr_period` | A |
+| Velas de la mediana del detector del motor (provisorio) | 20 (`20`) | `config/liquidity.toml` `absorption.median_bars` | A |
+| Volumen relativo mínimo del detector (provisorio) | 2 (`2`) | `config/liquidity.toml` `absorption.min_relative_volume` | A |
+| Rango máximo del detector, en ATR (provisorio) | 0,5 (`0.5`) | `config/liquidity.toml` `absorption.max_range_atr` | A |
+| Velas del ATR del detector | 14 (`14`) | `config/liquidity.toml` `absorption.atr_period` | A |
+| Tolerancia del toque del detector, en ATR (provisorio) | 0,1 (`0.1`) | `config/liquidity.toml` `absorption.touch_tolerance_atr` | A |
+| Velas del giro (contexto, provisorio) | 3 (`3`) | `config/liquidity.toml` `absorption.confirm_bars` | A |
 | IG no da volumen ni libro | `IG no da volumen ni libro` | `docs/academia/nivel-11-1-flujo-de-ordenes.md` | A |
 | Porcentaje de respuestas correctas para aprobar (decisión del dueño del 30-11-2026, #947) | 90 % (`90`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |

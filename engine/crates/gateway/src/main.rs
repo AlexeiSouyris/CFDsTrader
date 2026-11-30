@@ -204,6 +204,8 @@ struct State {
     lens_cfg: cfds_gateway::bruni_lens::LensConfig,
     lens_feeds: cfds_market_data::FuturesFeeds,
     calendar: cfds_market_data::ExchangeCalendar,
+    /// Absorción aproximada desde velas (#916): ventana y reglas provisorias.
+    absorption_cfg: cfds_gateway::absorption::AbsorptionViewConfig,
 }
 
 async fn tradingview_reply(state: &State, req: Request<Incoming>) -> Reply {
@@ -613,6 +615,20 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
         paper_reply(&state, req).await
     } else if is_replay_route(req.uri().path()) {
         replay_reply(&state, req).await
+    } else if cfds_gateway::absorption::is_absorption_route(req.uri().path()) {
+        let store = cfds_gateway::absorption::PgAbsorption {
+            store: &state.source.store,
+            sources: &state.source.sources,
+        };
+        cfds_gateway::absorption::respond_absorption(
+            &store,
+            &state.absorption_cfg,
+            &state.calendar,
+            req.method().as_str(),
+            req.uri().query(),
+            chrono::Utc::now(),
+        )
+        .await
     } else if cfds_gateway::bruni_lens::is_bruni_lens_route(req.uri().path()) {
         let lens = cfds_gateway::bruni_lens::PgLens {
             store: &state.source.store,
@@ -1106,6 +1122,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let state = Arc::new(State {
         lens_cfg: cfds_gateway::bruni_lens::LensConfig::from_toml(GATEWAY, RESEARCH)?,
         lens_feeds: cfds_market_data::FuturesFeeds::from_toml(DATABENTO)?,
+        absorption_cfg: cfds_gateway::absorption::AbsorptionViewConfig::from_toml(
+            GATEWAY,
+            LIQUIDITY,
+            PATTERNS,
+            SESSION_FLOW,
+        )?,
         calendar,
         tv_cfg,
         tv_secret,
