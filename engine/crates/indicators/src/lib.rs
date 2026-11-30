@@ -11,6 +11,7 @@ pub mod floor_pivots;
 pub mod moving_average;
 pub mod tercile;
 pub mod trend;
+pub mod tv_compare;
 pub mod volatility;
 pub mod wilson;
 
@@ -21,5 +22,9 @@ pub use floor_pivots::{FloorPivots, floor_pivots};
 pub use moving_average::{ema, ema_values, sma, sma_values};
 pub use tercile::vol_terciles;
 pub use trend::{Trend, TrendConfig, trend};
+pub use tv_compare::{
+    DiffStats, FeedStats, IndicatorKind, TvBar, TvCompareConfig, TvExport, TvReport, compare,
+    parse_tv_csv,
+};
 pub use volatility::{DailyConfig, realized_volatility};
 pub use wilson::wilson;

@@ -1,5 +1,7 @@
 # Golden tests contra TradingView: cómo exportar los indicadores
 
+> **Desde #945 hay una herramienta más completa:** `docs/guides/comparar-con-tradingview.md`. Alinea la exportación con nuestras velas por hora UTC, separa las diferencias de fórmula de las de precio, toma la tolerancia de `config/tv_compare.toml` y escribe un informe. Este test sigue sirviendo como comprobación rápida de la fórmula.
+
 El motor dice que su ATR es «igual que `ta.atr`» y su EMA «igual que `ta.ema`» de TradingView. Hoy eso se prueba de dos formas que **no necesitan a nadie** (#666):
 
 - `engine/crates/indicators/tests/reference.rs` compara SMA, EMA y ATR con las fórmulas publicadas de Pine Script, en aritmética exacta, y con TA-Lib. Las velas son **sintéticas**: el fixture `tests/fixtures/reference_indicators.csv` lo genera `tools/verify/make_indicator_fixture.py`.
