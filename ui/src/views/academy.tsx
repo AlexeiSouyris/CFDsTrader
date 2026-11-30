@@ -10,11 +10,12 @@
  * preparación»), sin inventar nada.
  */
 import { ArrowUpRight, Check, Circle, Lock, LockOpen } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
 import { AcademyQuiz } from '@/components/ui/academy-quiz'
 import { LessonText } from '@/components/ui/lesson-text'
 import { LessonWalkthrough } from '@/components/ui/lesson-walkthrough'
+import { LESSON_WIDGETS } from '@/components/ui/lesson-widgets'
 import { ReplayExamStart } from '@/components/ui/replay-lesson'
 import { ToolLock } from '@/components/ui/tool-lock'
 import type {
@@ -333,6 +334,8 @@ function LessonPage({
         </Part>
       )}
 
+      <LessonWidget lessonId={lesson.id} />
+
       <Part title="Lección">
         {lesson.doc === null ? (
           <Preparing>
@@ -393,6 +396,25 @@ function LessonPage({
         )}
       </Part>
     </article>
+  )
+}
+
+/** El interactivo de la lección (#925), si tiene: se carga recién al abrirla. */
+function LessonWidget({ lessonId }: { lessonId: string }) {
+  const Widget = LESSON_WIDGETS[lessonId]
+  if (!Widget) return null
+  return (
+    <Part title="Interactivo">
+      <Suspense
+        fallback={
+          <p role="status" className="text-[12.5px] text-muted-foreground">
+            Cargando el interactivo…
+          </p>
+        }
+      >
+        <Widget />
+      </Suspense>
+    </Part>
   )
 }
 
