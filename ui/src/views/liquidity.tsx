@@ -15,6 +15,7 @@ import { ToolLock } from '@/components/ui/tool-lock'
 import { StaleNote } from '@/components/ui/data-honesty'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 
+import { BruniLensPanel, LensNote } from '@/components/ui/bruni-lens-panel'
 import { LiquidityChart } from '@/components/ui/liquidity-chart'
 import { PineExportButton } from '@/components/ui/pine-export-button'
 import { FvgTable, ImbalanceGauge, LevelsTable, StatsPanel } from '@/components/ui/liquidity-panels'
@@ -31,6 +32,7 @@ import {
 } from '@/lib/liquidity-api'
 import { chartBars } from '@/lib/liquidity-bars'
 import type { LiquidityViewData, SourceChoice, ViewTimeframe } from '@/lib/liquidity-contracts'
+import { LENS_INSTRUMENTS, lensMarks, useBruniLens } from '@/lib/bruni-lens'
 import { dateTimeUtc } from '@/lib/format'
 
 /**
@@ -243,6 +245,16 @@ export function LiquidityContent({
   const tf = data.timeframe ?? '15m'
   const source = data.source?.label ?? 'IG CFD'
   const futures = isFutures(data.source?.id)
+  // «Lente Bruni» (#968): solo en 15 m y donde se congelaron sus reglas; la pide el usuario.
+  const lensAvailable = tf === '15m' && LENS_INSTRUMENTS.includes(data.instrument_id)
+  const [lensOn, setLensOn] = useState(false)
+  const lensSource =
+    data.source?.id === 'futures' || data.source?.id === 'ibkr' ? data.source.id : 'ig'
+  const lens = useBruniLens(
+    lensAvailable && lensOn ? data.instrument_id : null,
+    lensSource,
+    data.as_of,
+  )
   if (data.as_of === null || data.candles.length === 0)
     return (
       <Note title="Sin datos todavía">
@@ -297,6 +309,8 @@ export function LiquidityContent({
             fvgs={data.fvgs}
             imbalance={data.imbalance}
             analysis={data.analysis}
+            signals={lens.status === 'ok' ? lensMarks(lens.data) : undefined}
+            signalsLabel="setup de la lente Bruni (educativo)"
             loadOlder={(before) =>
               fetchOlderBars(data.instrument_id, tf, before, data.source?.id ?? 'ig')
             }
@@ -358,6 +372,27 @@ export function LiquidityContent({
           )}
         </ToolLock>
       </Card>
+
+      {lensAvailable && (
+        <Card n="06" title="Lente Bruni: cómo lee el mercado Gianluca Bruni">
+          <div className="grid gap-3">
+            <label className="flex items-center gap-2 text-[12.5px]">
+              <input
+                type="checkbox"
+                checked={lensOn}
+                onChange={(e) => setLensOn(e.target.checked)}
+              />
+              Mostrar la lente en el gráfico (marca las velas con setup completo)
+            </label>
+            {!lensOn && <LensNote volume={lensSource !== 'ig'} />}
+            {lens.status === 'loading' && <p className="text-[12.5px]">Pidiendo la lente…</p>}
+            {lens.status === 'error' && (
+              <p className="text-[12.5px]">No se pudo leer la lente: {lens.message}</p>
+            )}
+            {lens.status === 'ok' && <BruniLensPanel lens={lens.data} />}
+          </div>
+        </Card>
+      )}
     </div>
   )
 }
