@@ -80,9 +80,9 @@ Nada: es la puerta de entrada.
 | Cifra | Valor | Fuente | Prueba |
 |---|---|---|---|
 | Meses fuera de muestra que no se tocan | 12 (`12`) | `config/data_split.toml` `out_of_sample.months` | A |
-| Umbral para aprobar un examen de preguntas (provisorio) | 80 % (`80`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |
+| Umbral para aprobar un examen de preguntas | 90 % (`90`, decisión del dueño del 30-11-2026, #947) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |
 | Herramientas bloqueadas visibles con candado | sí (`true`) | `config/academy.toml` `thresholds.locked_tools_visible` | A |
 | Candados prendidos (sin hacer la Academia, todo abierto si está en `false`) | no (`false`, pedido del dueño el 30-11-2026, #939) | `config/academy.toml` `thresholds.locks_enabled` | A |
-| Los umbrales son provisorios hasta que el dueño los apruebe | sí (`true`) | `config/academy.toml` `thresholds.provisional` | A |
+| Los umbrales son provisorios hasta que el dueño los apruebe | no (`false`, desde el 30-11-2026, #947) | `config/academy.toml` `thresholds.provisional` | A |
 | Modo por defecto: simulación; el dinero real pide un ADR aprobado por dos personas | `simulación/paper` | `CLAUDE.md` §5 (reglas del proyecto) | A |
 | Una operación ganadora sin stop reprueba (proceso antes que resultado) | `Una operación ganadora sin stop` | `docs/design/2026-11-academia.md` §1 (principios) | A |

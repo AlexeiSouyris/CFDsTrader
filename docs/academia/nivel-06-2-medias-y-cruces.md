@@ -82,7 +82,7 @@ abajo que el del día del cruce. No hay una clave: depende de los datos. Anotalo
 
 ## Examen
 
-7 preguntas (cálculos y conceptos). Para aprobar hace falta el 80 % (umbral provisorio).
+7 preguntas (cálculos y conceptos). Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

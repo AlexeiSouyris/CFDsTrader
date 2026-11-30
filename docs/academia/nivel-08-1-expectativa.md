@@ -100,7 +100,7 @@ Cinco casos. Calculá E neta y decí si gana o pierde:
 
 ## Examen
 
-6 preguntas (cálculos y conceptos). Para aprobar hace falta el 80 % (umbral provisorio).
+6 preguntas (cálculos y conceptos). Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

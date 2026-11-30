@@ -106,8 +106,7 @@ no puede ser martillo (cuerpo < 0,05 × rango).
 
 ## Examen
 
-7 preguntas (4 de lectura de velas y 3 de concepto). Para aprobar hace falta el 80 % (umbral
-provisorio).
+7 preguntas (4 de lectura de velas y 3 de concepto). Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

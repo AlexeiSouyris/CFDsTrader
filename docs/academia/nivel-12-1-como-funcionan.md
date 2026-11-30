@@ -82,7 +82,7 @@ realizar. C tiene el problema del tiempo, pero un margen igual al objetivo; A es
 
 ## Examen
 
-6 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+6 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

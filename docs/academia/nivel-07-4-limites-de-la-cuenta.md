@@ -88,7 +88,7 @@ Con un máximo de 10.000 €, decí el factor de la reducción gradual con estos
 
 ## Examen
 
-7 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+7 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

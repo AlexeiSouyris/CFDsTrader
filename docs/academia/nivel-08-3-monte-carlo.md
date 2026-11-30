@@ -97,8 +97,7 @@ caminos tuvo una caída peor que 35,58 %? (3) La caída real fue de 29,55 %: ¿f
 
 ## Examen
 
-6 preguntas (lectura de percentiles, cálculos y conceptos). Para aprobar hace falta el 80 %
-(umbral provisorio).
+6 preguntas (lectura de percentiles, cálculos y conceptos). Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

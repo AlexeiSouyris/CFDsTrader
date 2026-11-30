@@ -69,7 +69,7 @@ y compararlo con el 74 % a 89 % general.
 
 ## Examen
 
-6 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+6 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

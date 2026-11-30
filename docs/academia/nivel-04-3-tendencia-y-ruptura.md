@@ -95,7 +95,7 @@ pivotes **no** es una tendencia definida.
 
 ## Examen
 
-6 preguntas. Para aprobar hace falta el 80 % (umbral provisorio). (El temario sumaba un replay;
+6 preguntas. Para aprobar hace falta el 90 %. (El temario sumaba un replay;
 el motor todavía no califica la clasificación de tendencias en un replay, así que por ahora son
 solo preguntas.)
 

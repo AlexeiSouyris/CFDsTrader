@@ -74,7 +74,7 @@ Los ATR son de ejemplo; en el interactivo el motor usa el ATR real de la vela.
 
 ## Examen
 
-5 preguntas de cálculo y lectura. Para aprobar hace falta el 80 % (umbral provisorio).
+5 preguntas de cálculo y lectura. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

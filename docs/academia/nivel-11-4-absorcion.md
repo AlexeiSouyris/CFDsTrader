@@ -92,8 +92,7 @@ es mucho volumen. C: volumen relativo 3, pero rango 30 > 8: mucho avance, no es 
 ## Examen
 
 Preguntas que corrige el motor sobre la definición, el volumen relativo, los datos que hacen falta
-y lo que la absorción no dice. Aprobás con el 80 % de respuestas correctas (umbral **provisorio**,
-el mismo de todas las lecciones).
+y lo que la absorción no dice. Aprobás con el 90 % de respuestas correctas (el mismo umbral de todas las lecciones).
 
 ## Desbloquea
 
@@ -106,4 +105,4 @@ No abre ninguna herramienta: el motor todavía no detecta absorciones.
 | Velas de la mediana del volumen (la misma ventana que la barrida) | 20 (`20`) | `config/liquidity.toml` `sweep_volume.median_bars` | A |
 | Velas del ATR | 14 (`14`) | `config/patterns.toml` `candles.atr_period` | A |
 | IG no da volumen ni libro | `IG no da volumen ni libro` | `docs/academia/nivel-11-1-flujo-de-ordenes.md` | A |
-| Porcentaje de respuestas correctas para aprobar (provisorio) | 80 % (`80`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |
+| Porcentaje de respuestas correctas para aprobar (decisión del dueño del 30-11-2026, #947) | 90 % (`90`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |

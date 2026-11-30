@@ -92,7 +92,7 @@ toda la historia metería datos del futuro (mirar el futuro, CLAUDE.md §5b).
 
 ## Examen
 
-7 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+7 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

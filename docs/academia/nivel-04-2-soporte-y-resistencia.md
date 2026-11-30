@@ -86,7 +86,7 @@ examen**, mirando las últimas 200 velas.
 - **precisión** = marcas que aciertan ÷ marcas; **cobertura** = niveles del motor que marcaste ÷
   niveles del motor.
 
-Aprobás con una precisión de al menos el 80 %; la cobertura se muestra para aprender, pero no
+Aprobás con una precisión de al menos el 90 %; la cobertura se muestra para aprender, pero no
 decide. Los umbrales son **provisorios** hasta que el dueño los apruebe.
 
 ## Desbloquea
@@ -103,7 +103,7 @@ decide. Los umbrales son **provisorios** hasta que el dueño los apruebe.
 | Rechazo: toca y cierra del lado correcto | `L[t] ≤ nivel × (1 + 0,15 %) y C[t] > nivel` | `docs/spec/fase-1-especificacion.md` §5.3 | A |
 | El nivel es el promedio del grupo; grupos por precio ordenado | `nivel = ese promedio` | `engine/crates/patterns/src/levels.rs` | A |
 | Tolerancia del examen de niveles (provisoria) | 0,25 ATR (`0.25`) | `config/academy.toml` `replay.level_tolerance_atr` | A |
-| Precisión para aprobar (provisorio) | 80 % (`80`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |
+| Precisión para aprobar (decisión del dueño del 30-11-2026, #947) | 90 % (`90`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |
 | Velas de calentamiento y de examen | 300 (`300`) | `config/academy.toml` `replay.warmup_bars` | A |
 | Velas del examen | 400 (`400`) | `config/academy.toml` `replay.exam_bars` | A |
 | El examen compara con los niveles del motor hasta el cursor final | `con las velas hasta el cursor final` | `engine/crates/academy/src/grade.rs` | A |

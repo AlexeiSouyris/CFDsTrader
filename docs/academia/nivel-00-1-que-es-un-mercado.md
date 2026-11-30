@@ -78,7 +78,7 @@ invierno se restan 5 horas (Nueva York está en UTC−5 en noviembre).
 
 ## Examen
 
-5 preguntas. Para aprobar hace falta el 80 % (umbral provisorio hasta que el dueño lo apruebe).
+5 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 
@@ -95,6 +95,6 @@ invierno se restan 5 horas (Nueva York está en UTC−5 en noviembre).
 | Zona horaria de la bolsa de Nueva York | `America/New_York` | `config/sessions.toml` `sessions.XNYS.timezone` | A |
 | Spread del CFD medido de 00:00 a 06:00 UTC | franja `00–06` | `docs/research/ig-spreads-2026-11.md` (mediana por hora, demo de IG, 09 al 20-11-2026) | A |
 | Nueva York en UTC−5 en noviembre | `UTC−5` | `docs/research/ig-spreads-2026-11.md` | A |
-| Umbral para aprobar un examen (provisorio) | 80 % (`80`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |
+| Umbral para aprobar un examen | 90 % (`90`, decisión del dueño del 30-11-2026, #947) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |
 | Definición de CFD y de "proveedor de CFD" | — | [ESMA, aviso de las decisiones sobre CFD (ESMA35-43-1135, 2018), artículo 1](https://www.esma.europa.eu/sites/default/files/library/esma35-43-1135_notice_of_pi_decisions_on_cfds_and_binary_options.pdf), leído el 26-11-2026 | A |
 | Cómo funciona un mercado (órdenes, compradores y vendedores) | — | [Harris, *Trading and Exchanges: Market Microstructure for Practitioners*, Oxford University Press (fechado 24-10-2002 por la editorial; se cita como 2003)](https://ideas.repec.org/b/oxp/obooks/9780195144703.html) | B |

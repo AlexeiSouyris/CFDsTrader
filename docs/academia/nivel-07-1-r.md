@@ -77,7 +77,7 @@ Cinco conversiones, todas con tamaño 2 € por punto y stop a 40 puntos (1 R = 
 
 ## Examen
 
-6 cálculos. Para aprobar hace falta el 80 % (umbral provisorio).
+6 cálculos. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

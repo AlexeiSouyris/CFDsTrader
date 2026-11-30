@@ -82,8 +82,8 @@ en su mínimo. Para un precio exacto, mirá el OHLC bajo el cursor.
 ## Examen
 
 Preguntas que corrige el motor: qué herramienta usar, cómo medir y borrar, qué pasa con un dibujo
-al cambiar de timeframe y cómo se arma una vela de 1 h. Aprobás con el 80 % de respuestas correctas
-(umbral **provisorio**, el mismo de todas las lecciones).
+al cambiar de timeframe y cómo se arma una vela de 1 h. Aprobás con el 90 % de respuestas correctas
+(el mismo umbral de todas las lecciones).
 
 ## Desbloquea
 
@@ -94,6 +94,6 @@ No abre ninguna herramienta: cada una se abre en su lección (la regla en la 3.3
 
 | Cifra | Valor | Fuente | Prueba |
 |---|---|---|---|
-| Porcentaje de respuestas correctas para aprobar (provisorio) | 80 % (`80`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |
+| Porcentaje de respuestas correctas para aprobar (decisión del dueño del 30-11-2026, #947) | 90 % (`90`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |
 | La regla se abre en la lección 3.3 | `unlocks = ["tool.replay_practice", "tool.ruler"]` | `config/academy.toml` | A |
 | El dibujo se abre en la lección 4.2 | `unlocks = ["tool.drawing"]` | `config/academy.toml` | A |

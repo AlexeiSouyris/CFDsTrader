@@ -99,7 +99,7 @@ R010, R017 y R040.
 
 ## Examen
 
-6 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+6 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

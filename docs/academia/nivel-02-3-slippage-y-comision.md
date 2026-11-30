@@ -82,7 +82,7 @@ Calculá la comisión de ida y vuelta (abrir y cerrar) de:
 
 ## Examen
 
-7 preguntas. Para aprobar hace falta el 80 % (umbral provisorio).
+7 preguntas. Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

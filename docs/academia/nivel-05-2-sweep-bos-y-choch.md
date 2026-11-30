@@ -92,7 +92,7 @@ cerró del otro lado (eso es una ruptura), o usar un pivote de 15 m en lugar del
 
 ## Examen
 
-6 preguntas. Para aprobar hace falta el 80 % (umbral provisorio). (El temario pedía un replay donde
+6 preguntas. Para aprobar hace falta el 90 %. (El temario pedía un replay donde
 marcar 5 eventos; el motor todavía no califica marcas de sweeps ni de rupturas, así que por ahora
 son preguntas.)
 

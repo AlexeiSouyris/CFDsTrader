@@ -102,7 +102,7 @@ con más σ_h por operación. Si pasara con α_j = 1,25 %: paga 1,2658 % y W que
 
 ## Examen
 
-6 preguntas (cálculos y conceptos). Para aprobar hace falta el 80 % (umbral provisorio).
+6 preguntas (cálculos y conceptos). Para aprobar hace falta el 90 %.
 
 ## Desbloquea
 

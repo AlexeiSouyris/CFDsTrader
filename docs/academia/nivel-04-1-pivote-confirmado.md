@@ -87,7 +87,7 @@ compara con los pivotes del motor (N = 3), calculados con las velas que viste:
   suposición): no cuenta como acierto;
 - **error**: el motor no tiene un pivote de ese tipo en esa vela.
 
-Aprobás con al menos 5 pivotes marcados y una precisión (aciertos ÷ marcas) de al menos el 80 %.
+Aprobás con al menos 5 pivotes marcados y una precisión (aciertos ÷ marcas) de al menos el 90 %.
 Los umbrales son **provisorios** hasta que el dueño los apruebe.
 
 ## Desbloquea
@@ -107,7 +107,7 @@ Los umbrales son **provisorios** hasta que el dueño los apruebe.
 | Una vela posterior más alta cancela el pivote | `a_later_higher_candle_cancels_the_pivot` | `engine/crates/patterns/src/pivots.rs` (test) | A |
 | Un pivote no cambia al llegar velas nuevas | `pivots_never_change_when_new_candles_arrive` | `engine/crates/patterns/src/pivots.rs` (test) | A |
 | Pivotes marcados como mínimo en el examen (provisorio) | 5 (`5`) | `config/academy.toml` `replay.pivots_per_exam` | A |
-| Precisión para aprobar (provisorio, el mismo umbral que las preguntas) | 80 % (`80`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |
+| Precisión para aprobar (el mismo umbral que las preguntas, decisión del dueño del 30-11-2026, #947) | 90 % (`90`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |
 | Velas del examen después del calentamiento | 400 (`400`) | `config/academy.toml` `replay.exam_bars` | A |
 | Marca antes de la confirmación: «adelantada» | `Early` | `engine/crates/academy/src/grade.rs` | A |
 | Definir los patrones con un algoritmo quita la subjetividad | — | [Lo, Mamaysky y Wang (2000), *Foundations of Technical Analysis*, Journal of Finance 55(4) (versión NBER w7613)](https://www.nber.org/papers/w7613), resumen leído el 26-11-2026 | A |

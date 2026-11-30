@@ -34,7 +34,7 @@ fn all_right_passes_and_the_result_follows_the_contract() {
     assert_eq!((r.correct, r.total), (2, 2));
     let doc = serde_json::to_value(&r).unwrap();
     assert_eq!(doc["score_pct"], json!("100"));
-    assert_eq!(doc["pass_pct"], json!("80"));
+    assert_eq!(doc["pass_pct"], json!("90"));
     assert_valid("quiz_result.v1.schema.json", &doc);
     assert_eq!(serde_json::from_value::<QuizResult>(doc).unwrap(), r);
 }
