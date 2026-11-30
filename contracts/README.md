@@ -25,6 +25,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`academy_tool_atr.v1`](academy_tool_atr.v1.schema.json) | Academy tool ATR v1 | El ATR con período elegido de la lección 6.1 de la Academia (#925) |
 | [`academy_tool_daily_vol.v1`](academy_tool_daily_vol.v1.schema.json) | Academy tool daily volatility v1 | La tabla de volatilidad diaria de la lección 6.3 de la Academia (#925) |
 | [`academy_tool_edge_filter.v1`](academy_tool_edge_filter.v1.schema.json) | Academy tool edge filter v1 | El filtro de borde bruto de la lección 10.2 de la Academia (#925) |
+| [`academy_tool_fvg_placebo.v1`](academy_tool_fvg_placebo.v1.schema.json) | Academy tool FVG placebo v1 | El caso real del FVG frente al placebo para la lección 5.4 de la Academia (#925) |
 | [`academy_tool_r.v1`](academy_tool_r.v1.schema.json) | Academy tool R v1 | El conversor puntos ↔ dinero ↔ R de la lección 7.1 de la Academia (#925) |
 | [`academy_tool_streak.v1`](academy_tool_streak.v1.schema.json) | Academy tool streak v1 | El simulador de una mala racha de la lección 7.4 de la Academia (#925) |
 | [`academy_tool_trend.v1`](academy_tool_trend.v1.schema.json) | Academy tool trend v1 | La prueba R016 para la lección 10.5 de la Academia (#925) |
@@ -540,6 +541,7 @@ Diseño en `docs/design/2026-11-academia.md` (§4 y §5.5). Todo lo calcula el m
 | `academy_tool_edge_filter.v1` | `GET /api/v1/academy/tools/edge_filter?sigma=&cost=[&ic=]` (#925) | Lección 10.2: filtro de borde bruto `IC × σ_h ≥ k × C`. |
 | `academy_tool_atr.v1` | `GET /api/v1/academy/tools/atr?instrument=&period=` (#925) | Lección 6.1: las últimas 96 velas cerradas de 15 m de IG y su ATR de Wilder con el período elegido (2 a 100), calculado por el motor. |
 | `academy_tool_trend.v1` | `GET /api/v1/academy/tools/trend_r016` (#925) | Lección 10.5: R016 mes a mes (tendencia de 12 meses frente a comprar y mantener, EUR) desde el CSV de la ronda 2, con la cartera de igual peso y el crecimiento acumulado. |
+| `academy_tool_fvg_placebo.v1` | `GET /api/v1/academy/tools/fvg_placebo` (#925) | Lección 5.4: H5.1 mes a mes (real − placebo, en ATR) desde la serie exportada del programa 5, con promedio, banda de ± 2 errores estándar simples y promedio por año. |
 
 - **Solo agregar:** `academy_events` nunca se edita; cada intento queda guardado. El estado no se guarda aparte: se reconstruye.
 - **Desbloqueo a mano:** `unlock` abre la herramienta aunque no se haya aprobado su lección; `relock` quita ese desbloqueo (vuelve a lo que digan las lecciones: lo aprobado sigue abierto). El último evento que alcanza a una herramienta (el suyo o uno de `*`) decide. Desbloquear no cambia nada del motor, del riesgo ni del paper.

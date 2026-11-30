@@ -116,6 +116,9 @@ const RESEARCH: &str = include_str!("../../../../config/research.toml");
 const REGISTRO: &str = include_str!("../../../../docs/analysis/registro-de-resultados.md");
 /// Los retornos mensuales de R016 (#925, lección 10.5).
 const RONDA2_EUR: &str = include_str!("../../../../docs/analysis/2026-11-ronda2-retornos-eur.csv");
+/// H5.1 mes a mes (#925, lección 5.4).
+const P5_SERIE: &str =
+    include_str!("../../../../docs/analysis/2026-11-programa-5-h51-serie-mensual.csv");
 
 /// `config/` del repo (sesiones y feriados del calendario se leen de ahí).
 fn config_dir() -> PathBuf {
@@ -688,7 +691,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let academy_cfg = AcademyConfig::from_toml(ACADEMY)?;
     let lesson_docs = LessonDocs::load(&academy_cfg, &repo_root())?;
     let academy_routes = AcademyRoutes::from_toml(GATEWAY)?;
-    let academy_data = AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO, RONDA2_EUR)?;
+    let academy_data =
+        AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO, RONDA2_EUR, P5_SERIE)?;
     let ui_cfg = UiConfig::from_toml(GATEWAY)?;
     let replay_deps = ReplayDeps::from_config(
         &academy_cfg,

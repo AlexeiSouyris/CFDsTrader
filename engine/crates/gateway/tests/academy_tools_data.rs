@@ -18,6 +18,7 @@ const RESEARCH: &str = include_str!("../../../../config/research.toml");
 const INDICATORS: &str = include_str!("../../../../config/indicators.toml");
 const REGISTRO: &str = include_str!("../../../../docs/analysis/registro-de-resultados.md");
 const RONDA2: &str = include_str!("../../../../docs/analysis/2026-11-ronda2-retornos-eur.csv");
+const P5: &str = include_str!("../../../../docs/analysis/2026-11-programa-5-h51-serie-mensual.csv");
 
 fn contracts() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../contracts")
@@ -98,7 +99,7 @@ impl DailyStore for Fake {
 }
 
 fn deps() -> AcademyDataDeps {
-    AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO, RONDA2).unwrap()
+    AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO, RONDA2, P5).unwrap()
 }
 
 fn today() -> NaiveDate {
@@ -160,7 +161,7 @@ fn ledger_is_read_from_the_registro() {
     assert_eq!(deps().ledger.unwrap().1, dec!(0.0475));
     // un libro ilegible no frena el arranque: solo la ruta falla
     assert!(
-        AcademyDataDeps::from_config(RESEARCH, INDICATORS, "x", RONDA2)
+        AcademyDataDeps::from_config(RESEARCH, INDICATORS, "x", RONDA2, P5)
             .unwrap()
             .ledger
             .is_err()
@@ -315,7 +316,7 @@ async fn trend_r016_matches_contract() {
     assert_eq!(v["series"][0]["id"], "cartera");
     assert_eq!(v["series"][0]["months"].as_array().unwrap().len(), 153);
     // un CSV ilegible no frena el arranque: solo la ruta falla
-    let d = AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO, "x").unwrap();
+    let d = AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO, "x", P5).unwrap();
     let r = respond_academy_data(
         &fake(0),
         &d,
@@ -326,4 +327,29 @@ async fn trend_r016_matches_contract() {
     )
     .await;
     assert_eq!(r.status, 500);
+}
+
+#[tokio::test]
+async fn fvg_placebo_reproduces_r035_and_matches_contract() {
+    let r = get(&fake(0), "/api/v1/academy/tools/fvg_placebo", None).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    let v = validate("academy_tool_fvg_placebo.v1.schema.json", &r.body);
+    let s = &v["series"][0];
+    assert_eq!(
+        (s["timeframe"].as_str(), s["votes"].as_bool()),
+        (Some("15m"), Some(true))
+    );
+    assert_eq!(s["months"].as_array().unwrap().len(), 153);
+    // R035: −0,0233 ATR por mes; R036 (1 h): −0,063
+    let mean = |x: &Value| {
+        x["mean"]
+            .as_str()
+            .unwrap()
+            .parse::<rust_decimal::Decimal>()
+            .unwrap()
+            .round_dp(4)
+    };
+    assert_eq!(mean(s), dec!(-0.0233));
+    assert_eq!(mean(&v["series"][1]), dec!(-0.0629));
+    assert_eq!(s["years"].as_array().unwrap().len(), 13);
 }

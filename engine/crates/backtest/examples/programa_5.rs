@@ -5,10 +5,14 @@
 //!
 //! ```text
 //! DATABASE_URL=...?options=-c%20default_transaction_read_only%3Don \
-//! cargo run --release -p cfds-backtest --example programa_5 -- h51
+//! cargo run --release -p cfds-backtest --example programa_5 -- h51 [--serie-mensual <archivo.csv>]
 //! cargo run --release -p cfds-backtest --example programa_5 -- h52 \
 //!     --escenario-financiacion EUR=../docs/analysis/2026-11-eur-eonia-estr.csv
 //! ```
+//!
+//! `--serie-mensual` (#925, lección 5.4) escribe además la serie mensual de cada prueba de H5.1:
+//! `timeframe,mes,d,` + una columna `d_<instrumento>` por instrumento (`D̄_m` combinada y `D_m` de cada
+//! uno, en ATR, vacío si ese mes no tuvo eventos). No cambia nada de lo que se imprime.
 #![allow(
     clippy::float_arithmetic,
     reason = "estadísticos de una muestra (medias, pruebas t, percentiles): no son dinero"
@@ -342,14 +346,26 @@ fn half_means(series: &[((i32, u32), f64)], rule: &RuleConfig) -> (f64, f64, usi
 /// Prueba y criterios de H5.1 sobre un timeframe; devuelve si pasa (solo vota el principal).
 fn verdict51(
     name: &str,
+    tf: &str,
     per: &[(InstrumentId, Vec<Row51>)],
     months: &[(i32, u32)],
     rule: &RuleConfig,
     cfg: &Program5Config,
+    series: &mut Vec<String>,
 ) -> bool {
     let d8: Vec<BTreeMap<(i32, u32), f64>> = per.iter().map(|(_, r)| monthly51(r, 0)).collect();
     let d4: Vec<BTreeMap<(i32, u32), f64>> = per.iter().map(|(_, r)| monthly51(r, 1)).collect();
     let c8 = combined(&d8, months);
+    for ((y, m), d) in &c8 {
+        let cols: Vec<String> = d8
+            .iter()
+            .map(|x| {
+                x.get(&(*y, *m))
+                    .map_or(String::new(), |v| format!("{v:.8}"))
+            })
+            .collect();
+        series.push(format!("{tf},{y:04}-{m:02},{d:.8},{}", cols.join(",")));
+    }
     let c4 = combined(&d4, months);
     let xs: Vec<f64> = c8.iter().map(|x| x.1).collect();
     let alpha = f(rule.alpha);
@@ -528,7 +544,13 @@ fn describe51(per: &[(InstrumentId, Vec<Row51>)], rule: &RuleConfig, cfg: &Progr
     }
 }
 
-async fn run_h51(rule: &RuleConfig, cfg: &Program5Config) -> Res<()> {
+async fn run_h51(args: &[String], rule: &RuleConfig, cfg: &Program5Config) -> Res<()> {
+    let series_path = match args {
+        [] => None,
+        [flag, path] if flag == "--serie-mensual" => Some(PathBuf::from(path)),
+        _ => return Err("uso: programa_5 h51 [--serie-mensual <archivo.csv>]".into()),
+    };
+    let mut series = Vec::new();
     let store = read_only_store().await?;
     let sources = CandleSources::from_toml(cfg!("candle_sources.toml"))?;
     let split_cfg = SplitConfig::from_toml(cfg!("data_split.toml"))?;
@@ -661,10 +683,12 @@ async fn run_h51(rule: &RuleConfig, cfg: &Program5Config) -> Res<()> {
 
     let pass = verdict51(
         &format!("H5.1 ({}, vota)", cfg.timeframe),
+        &cfg.timeframe,
         &per_main,
         &months,
         rule,
         cfg,
+        &mut series,
     );
     println!(
         "  VEREDICTO H5.1: {}",
@@ -757,12 +781,24 @@ async fn run_h51(rule: &RuleConfig, cfg: &Program5Config) -> Res<()> {
     println!("\n══ descriptivo {} (sin voto)", cfg.descriptive_timeframe);
     let _ = verdict51(
         &format!("{} (descriptivo)", cfg.descriptive_timeframe),
+        &cfg.descriptive_timeframe,
         &per_desc,
         &months,
         rule,
         cfg,
+        &mut series,
     );
     describe51(&per_desc, rule, cfg);
+    if let Some(path) = series_path {
+        let header: Vec<String> = per_main.iter().map(|(id, _)| format!("d_{id}")).collect();
+        let mut text = format!("timeframe,mes,d,{}\n", header.join(","));
+        for line in &series {
+            text.push_str(line);
+            text.push('\n');
+        }
+        std::fs::write(&path, text)?;
+        println!("\nserie mensual: {}", path.display());
+    }
     Ok(())
 }
 
@@ -1278,10 +1314,10 @@ async fn main() -> Res<()> {
     let research = ResearchConfig::from_toml(cfg!("research.toml"))?;
     let (rule, cfg) = (research.rule_program5, research.program5);
     match args.first().map(String::as_str) {
-        Some("h51") => run_h51(&rule, &cfg).await,
+        Some("h51") => run_h51(&args[1..], &rule, &cfg).await,
         Some("h52") => run_h52(&args[1..], &rule, &cfg).await,
         _ => Err(
-            "uso: programa_5 h51 | h52 --escenario-financiacion <ETIQUETA>=<archivo.csv>".into(),
+            "uso: programa_5 h51 [--serie-mensual <archivo.csv>] | h52 --escenario-financiacion <ETIQUETA>=<archivo.csv>".into(),
         ),
     }
 }

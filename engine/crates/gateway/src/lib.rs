@@ -28,6 +28,7 @@
 //! No calcula nada nuevo, no envía órdenes ni escribe en la base.
 
 pub mod academy;
+pub mod academy_fvg;
 pub mod academy_replay;
 pub mod academy_tools;
 pub mod academy_tools_data;

@@ -7,6 +7,7 @@
 //! | `GET /api/v1/academy/tools/edge_filter?sigma=&cost=[&ic=]` | `academy_tool_edge_filter.v1` | 10.2 |
 //! | `GET /api/v1/academy/tools/atr?instrument=&period=` | `academy_tool_atr.v1` | 6.1 |
 //! | `GET /api/v1/academy/tools/trend_r016` | `academy_tool_trend.v1` | 10.5 |
+//! | `GET /api/v1/academy/tools/fvg_placebo` | `academy_tool_fvg_placebo.v1` | 5.4 |
 //!
 //! - `daily_vol`: los últimos días de `daily_indicators` y `daily_vol_terciles` (lo que escribe el
 //!   ejemplo `daily_indicators` de `cfds-ingest`), con los parámetros de `config/indicators.toml`.
@@ -32,12 +33,13 @@ use serde::Serialize;
 use crate::{Reply, param};
 
 const PREFIX: &str = "/api/v1/academy/tools/";
-const ROUTES: [&str; 5] = [
+const ROUTES: [&str; 6] = [
     "daily_vol",
     "alpha_budget",
     "edge_filter",
     "atr",
     "trend_r016",
+    "fvg_placebo",
 ];
 /// Velas de 15 m que se muestran y las que se cargan (el resto es el calentamiento del ATR).
 pub const ATR_SHOW: usize = 96;
@@ -81,6 +83,8 @@ pub struct AcademyDataDeps {
     pub daily: DailyConfig,
     /// R016 mes a mes ([`crate::academy_trend`]). Como el libro: si no se lee, solo esa ruta falla.
     pub trend: Result<crate::academy_trend::TrendReport, String>,
+    /// H5.1 mes a mes ([`crate::academy_fvg`]). Igual: si no se lee, solo esa ruta falla.
+    pub fvg: Result<crate::academy_fvg::FvgReport, String>,
 }
 
 /// `"4,7500 %"` → `0.047500`.
@@ -141,6 +145,7 @@ impl AcademyDataDeps {
         indicators: &str,
         registro: &str,
         trend_csv: &str,
+        fvg_csv: &str,
     ) -> Result<Self, String> {
         let budget = ResearchConfig::from_toml(research)?.alpha_budget;
         let ledger = parse_ledger(registro).and_then(|rows| {
@@ -149,9 +154,14 @@ impl AcademyDataDeps {
             Ok((rows, w))
         });
         let trend = crate::academy_trend::trend_report(trend_csv);
-        for e in [ledger.as_ref().err(), trend.as_ref().err()]
-            .into_iter()
-            .flatten()
+        let fvg = crate::academy_fvg::fvg_report(fvg_csv);
+        for e in [
+            ledger.as_ref().err(),
+            trend.as_ref().err(),
+            fvg.as_ref().err(),
+        ]
+        .into_iter()
+        .flatten()
         {
             eprintln!("gateway: herramientas de la Academia: {e}");
         }
@@ -160,6 +170,7 @@ impl AcademyDataDeps {
             ledger,
             daily: DailyConfig::from_toml(indicators)?,
             trend,
+            fvg,
         })
     }
 }
@@ -396,6 +407,10 @@ pub async fn respond_academy_data<S: DailyStore + M15Store>(
             }
         }
         "trend_r016" => match &deps.trend {
+            Ok(r) => json(r),
+            Err(e) => internal(e),
+        },
+        "fvg_placebo" => match &deps.fvg {
             Ok(r) => json(r),
             Err(e) => internal(e),
         },
