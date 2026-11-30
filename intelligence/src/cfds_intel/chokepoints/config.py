@@ -41,10 +41,21 @@ class ConflictConfig:
 
 
 @dataclass(frozen=True)
+class AisConfig:
+    url: str
+    box_half_deg: float
+    sample_minutes: int
+    ship_type_min: int
+    ship_type_max: int
+    max_run_secs: int
+
+
+@dataclass(frozen=True)
 class ChokepointsConfig:
     portwatch: PortWatchConfig
     conflict: ConflictConfig
     chokepoints: tuple[Chokepoint, ...]
+    ais: AisConfig
 
     def by_id(self) -> dict[str, Chokepoint]:
         return {c.id: c for c in self.chokepoints}
@@ -127,6 +138,29 @@ def load_config(text: str) -> ChokepointsConfig:
         )
     if not out:
         raise ChokepointConfigError("no hay ningún [[chokepoint]]")
+    ais = _ais(raw.get("ais"))
     if len({c.id for c in out}) != len(out):
         raise ChokepointConfigError("hay un id de paso repetido")
-    return ChokepointsConfig(portwatch=portwatch, conflict=conflict, chokepoints=tuple(out))
+    return ChokepointsConfig(
+        portwatch=portwatch, conflict=conflict, chokepoints=tuple(out), ais=ais
+    )
+
+
+def _ais(a: object) -> AisConfig:
+    if not isinstance(a, dict):
+        raise ChokepointConfigError("falta [ais]")
+    url = _str(a.get("url"), "ais.url")
+    if not url.startswith("wss://"):
+        raise ChokepointConfigError("ais.url tiene que ser wss://")
+    lo = _int(a.get("ship_type_min"), "ais.ship_type_min", 80, 89)
+    hi = _int(a.get("ship_type_max"), "ais.ship_type_max", 80, 89)
+    if lo > hi:
+        raise ChokepointConfigError("ais.ship_type_min > ais.ship_type_max")
+    return AisConfig(
+        url=url,
+        box_half_deg=_num(a.get("box_half_deg"), "ais.box_half_deg", 0.1, 5),
+        sample_minutes=_int(a.get("sample_minutes"), "ais.sample_minutes", 1, 1440),
+        ship_type_min=lo,
+        ship_type_max=hi,
+        max_run_secs=_int(a.get("max_run_secs"), "ais.max_run_secs", 10, 3600),
+    )

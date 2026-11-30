@@ -134,6 +134,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`treasury_yield.v1`](treasury_yield.v1.schema.json) | Treasury yield v1 | Un rendimiento diario de la curva par del Tesoro de EE |
 | [`variance_sim_report.v1`](variance_sim_report.v1.schema.json) | Variance simulation report v1 | Informe del simulador de varianza (docs/design/2026-11-laboratorio.md §4.2, #801) |
 | [`variance_sim_request.v1`](variance_sim_request.v1.schema.json) | Variance simulation request v1 | Pedido del simulador de varianza (docs/design/2026-11-laboratorio.md §4.2, #801) |
+| [`vessel_position.v1`](vessel_position.v1.schema.json) | Vessel position v1 | Una posición de un buque tanque (tipo AIS 80 a 89) dentro de la zona de un paso estrecho, leída de AISStream.io (ADR 0022 §1, §3 y §5, fase 2, #1000) |
 | [`vix_daily.v1`](vix_daily.v1.schema.json) | VIX daily v1 | Un día del Cboe Volatility Index (VIX) |
 | [`walk_forward_report.v1`](walk_forward_report.v1.schema.json) | Walk-forward report v1 | Evaluación de la Fase 5 (ROADMAP, #298) de un instrumento |
 <!-- indice-de-contratos:fin -->
@@ -366,6 +367,7 @@ Los escribe el motor (`cfds-journal`, tablas `proposals` y `outcomes` de `infra/
 | `chokepoint_transit_day.v1` | `chokepoint_transit_days` | Un día de IMF PortWatch por paso: `chokepoint_id` (`portid`), `portname`, `date`, `n_tanker`, `n_total`, `capacity_tanker` (toneladas métricas), `available_at` (primera vez que nuestra descarga vio esa versión) y `source_url`. |
 | `chokepoint_conflict_count.v1` | `chokepoint_conflict_counts` | Eventos de conflicto de GDELT en los países ribereños de un paso en los últimos `window_days`: `computed_at`, `countries` (FIPS), `quad_classes` y `n_events`. |
 | `gateway_chokepoints.v1` | `GET /api/v1/chokepoints` | Los pasos de `config/chokepoints.toml` con sus últimos días de PortWatch y su último conteo de GDELT, para el globo de la pestaña Energía. |
+| `vessel_position.v1` | ninguna todavía | Una posición de un buque tanque (tipo AIS 80 a 89) en la caja de un paso, de AISStream (fase 2): `mmsi`, `imo`, `name`, `ship_type`, `chokepoint_id`, `lat`, `lon`, `sog`, `cog`, `draught`, `destination` y `available_at` (hora de recepción). **No se guarda** hasta tener el permiso escrito de AISStream. |
 
 - Los escribe Python (`cfds_intel.chokepoints`); el gateway solo lee. La UI no calcula nada.
 - **Anti look-ahead:** un día de PortWatch vale desde `available_at`, nunca desde `date` (se publica los martes con atraso). Una revisión es una fila nueva; la vieja no se toca.
