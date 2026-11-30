@@ -74,7 +74,8 @@ trades_per_exam = 10
 pivots_per_exam = 5
 # Toques de un nivel de sesión marcados por el motor como mínimo en un examen de flujo (#981,
 # lección 11.7): solo se sortean días con al menos esta cantidad en su sesión, y terminar antes de
-# verlos reprueba. Aprueba con esa cantidad y la nota de los toques >= quiz_pass_pct. PROVISORIO.
+# verlos reprueba. Aprueba con esa cantidad y la nota de los toques >= quiz_pass_pct. Aprobado por el
+# dueño el 30-11-2026.
 flow_touches_per_exam = 3
 # Tolerancia de los niveles marcados contra los del motor, en múltiplos del ATR al cursor.
 level_tolerance_atr = "0.25"
@@ -88,7 +89,7 @@ max_draws = 20
 # Práctica de las reglas de Bruni (#968): siempre en el US100 (el NQ, con volumen real) y en 15 m,
 # donde se congelaron sus reglas. Se juzgan las condiciones en la vela del cursor y el motor las
 # corrige contra la «Lente Bruni». Un examen pide al menos estas velas juzgadas y la precisión >=
-# quiz_pass_pct.
+# quiz_pass_pct. `judgements_per_exam` aprobado por el dueño el 30-11-2026.
 bruni_instruments = ["US100"]
 judgements_per_exam = 8
 
