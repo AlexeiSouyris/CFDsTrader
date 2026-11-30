@@ -73,8 +73,9 @@ Arriba de este texto, en **Interactivo**, hay un ejercicio de replay sobre un **
 futuros (sorteado solo del período de investigación, como el replay de los exámenes): avanzás vela
 por vela o hasta el próximo toque y, en cada toque, elegís **qué nivel tocó** y **qué dice el flujo
 estimado** (agotamiento o no, divergencia o no). Después el motor te muestra su respuesta, con los
-deltas estimados de las últimas velas. Es práctica: no se guarda ni da nota. En **Paso a paso** hay
-además una animación con velas de ejemplo: el nivel primero, el flujo después.
+deltas estimados de las últimas velas. Es práctica: no se guarda ni da nota (el examen, abajo, es lo
+mismo pero calificado). En **Paso a paso** hay además una animación con velas de ejemplo: el nivel
+primero, el flujo después.
 
 ## Ejercicio
 
@@ -96,9 +97,18 @@ no hace de soporte. C: −500 es más grande que −300: las ventas no se achica
 
 ## Examen
 
-Preguntas que corrige el motor sobre el orden nivel → flujo, el toque, el agotamiento, la
-divergencia y lo que no se puede concluir. Aprobás con el 90 % de respuestas correctas (el mismo
-umbral de todas las lecciones).
+**Examen de replay de nivel y flujo.** El motor sortea un **día real** de los futuros (velas de
+15 m, solo del período de investigación, con la fecha oculta hasta el final) que tenga al menos
+**3 toques** marcados por él. Ves la sesión anterior y la noche; después avanzás por la sesión del
+día y el cursor **se para en cada toque**: ahí elegís **qué nivel tocó** (de los que ya existían al
+empezar la vela) y juzgás **agotamiento** (de vendedores, de compradores o ninguno) y
+**divergencia** (bajista, alcista o ninguna), con el delta estimado de cada vela a la vista. No
+podés seguir sin contestar, y nada te dice si acertaste hasta terminar.
+
+Al terminar, el motor califica contra **sus propias marcas**, calculadas con las mismas velas que
+viste: un toque acierta si el nivel está entre los que tocó la vela y agotamiento y divergencia son
+los del motor; un toque sin respuesta no acierta. Aprobás si viste al menos 3 toques y acertaste el
+90 % (el mismo umbral de todas las lecciones). Cada intento queda guardado.
 
 ## Desbloquea
 
@@ -113,4 +123,5 @@ No abre ninguna herramienta: nivel y flujo son solo informativos.
 | Velas del ATR | 14 (`14`) | `config/patterns.toml` `candles.atr_period` | A |
 | Velas de confirmación de un pivote (N) | 3 (`3`) | `config/patterns.toml` `pivots.strength` | A |
 | Ruptura del rango de apertura (familia C): retorno medio por mes | −0,504 % (`-0.504`) | `docs/analysis/registro-de-resultados.csv` `R014` | A |
+| Toques del motor como mínimo en el examen (provisorio) | 3 (`3`) | `config/academy.toml` `replay.flow_touches_per_exam` | A |
 | Porcentaje de respuestas correctas para aprobar (decisión del dueño del 30-11-2026, #947) | 90 % (`90`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |

@@ -14,7 +14,7 @@ use cfds_gateway::Reply;
 use cfds_gateway::academy::{AcademyRoutes, AcademyStore};
 use cfds_gateway::academy_replay::{ReplayDeps, ReplaySessions, respond_replay};
 use cfds_gateway::paper::HttpIn;
-use cfds_market_data::Catalog;
+use cfds_market_data::{Catalog, ExchangeCalendar};
 use cfds_risk::RiskConfig;
 use chrono::{DateTime, Datelike, Utc, Weekday};
 use rust_decimal::Decimal;
@@ -27,6 +27,7 @@ const RISK: &str = include_str!("../../../../config/risk.toml");
 const BACKTEST: &str = include_str!("../../../../config/backtest.toml");
 const SPLIT: &str = include_str!("../../../../config/data_split.toml");
 const PATTERNS: &str = include_str!("../../../../config/patterns.toml");
+const SESSION_FLOW: &str = include_str!("../../../../config/session_flow.toml");
 const TOKEN: &str = "token-local-de-prueba-123";
 
 struct Synthetic;
@@ -149,6 +150,18 @@ struct World {
 impl World {
     fn new() -> Self {
         Self::with(AcademyConfig::from_toml(ACADEMY).unwrap())
+    }
+
+    /// Con `config/session_flow.toml` y el calendario, como arranca el gateway (#981).
+    fn with_flow() -> Self {
+        let mut w = Self::new();
+        let catalog = Catalog::from_toml(CATALOG).unwrap();
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../config");
+        let calendar = ExchangeCalendar::load(&dir, catalog.exchange_map()).unwrap();
+        w.deps = deps(&w.academy)
+            .with_session_flow(&w.academy, SESSION_FLOW, &calendar)
+            .unwrap();
+        w
     }
 
     fn with(academy: AcademyConfig) -> Self {
@@ -639,4 +652,132 @@ async fn without_the_lens_config_its_routes_say_so() {
         .post(&format!("/api/v1/academy/replay/{id}/lens"), json!({}))
         .await;
     assert_eq!(status, 503);
+}
+
+/// #981: el examen de flujo de la lección 11.7 por las rutas, con sus contratos: el cursor se para
+/// en cada toque, no avanza sin respuesta, y el intento queda guardado con su nota.
+#[tokio::test]
+async fn the_flow_exam_of_lesson_11_7_runs_and_is_saved() {
+    // Sin config/session_flow.toml, el examen de flujo no se puede armar.
+    let (status, _) = World::new()
+        .post(
+            "/api/v1/academy/replay",
+            json!({"kind": "flow", "lesson_id": "11.7"}),
+        )
+        .await;
+    assert_eq!(status, 503);
+    let w = World::with_flow();
+    // 11.7 solo tiene examen de flujo.
+    let (status, _) = w
+        .post(
+            "/api/v1/academy/replay",
+            json!({"kind": "levels", "lesson_id": "11.7"}),
+        )
+        .await;
+    assert_eq!(status, 400);
+    let (status, s) = w
+        .post(
+            "/api/v1/academy/replay",
+            json!({"kind": "flow", "lesson_id": "11.7", "seed": "3"}),
+        )
+        .await;
+    assert_eq!(status, 200, "{s}");
+    assert_valid("replay_session.v1.schema.json", &s);
+    assert_eq!(
+        (s["kind"].clone(), s["timeframe"].clone()),
+        (json!("flow"), json!("15m"))
+    );
+    // la fecha real no viaja (ningún «AAAA-MM-DD»; estas velas no tienen volumen ni deltas)
+    let text = s.to_string();
+    assert!(!text.contains("-0") && !text.contains("-1"), "{text}");
+    let base = format!(
+        "/api/v1/academy/replay/{}",
+        s["session_id"].as_str().unwrap()
+    );
+    let mut cursor = s["cursor"].as_u64().unwrap();
+    assert!(s["flow"]["levels"].is_array());
+    let mut answered = 0;
+    loop {
+        let (status, st) = w.post(&format!("{base}/step"), json!({"bars": 100})).await;
+        assert_eq!(status, 200, "{st}");
+        assert_valid("replay_step.v1.schema.json", &st);
+        let next = st["cursor"].as_u64().unwrap();
+        assert!(next > cursor);
+        assert!(
+            st["bars"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|b| b["index"].as_u64().unwrap() <= next)
+        );
+        cursor = next;
+        let levels = st["flow"]["levels"].clone();
+        if st["flow"]["pending_touch"] == json!(cursor) {
+            // sin contestar no se avanza
+            let (status, _) = w.post(&format!("{base}/step"), json!({"bars": 1})).await;
+            assert_eq!(status, 400);
+            let level = levels
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|l| l["from_index"].as_u64().unwrap() <= cursor)
+                .unwrap()["kind"]
+                .clone();
+            let (status, a) = w
+                .post(
+                    &format!("{base}/flow"),
+                    json!({"level": level, "exhaustion": "none", "divergence": "none"}),
+                )
+                .await;
+            assert_eq!(status, 200, "{a}");
+            assert_valid("replay_flow_answer.v1.schema.json", &a);
+            assert_eq!(a["bar_index"], json!(cursor));
+            answered += 1;
+            let (status, _) = w
+                .post(
+                    &format!("{base}/flow"),
+                    json!({"level": level, "exhaustion": "none", "divergence": "none"}),
+                )
+                .await;
+            assert_eq!(status, 400, "una sola respuesta por toque");
+        }
+        if st["done"] == json!(true) {
+            break;
+        }
+    }
+    assert!(answered >= w.academy.replay.flow_touches_per_exam);
+    let (status, _) = w
+        .post(
+            &format!("{base}/flow"),
+            json!({"level": "pd_high", "exhaustion": "x"}),
+        )
+        .await;
+    assert_eq!(status, 400);
+    let (status, result) = w.post(&format!("{base}/finish"), json!({})).await;
+    assert_eq!(status, 200, "{result}");
+    assert_valid("exam_result.v1.schema.json", &result);
+    assert_eq!(result["flow"]["touches"], json!(answered));
+    assert_eq!(result["flow"]["answered"], json!(answered));
+    assert!(result["passed"].is_boolean());
+    let events = w.store.events.lock().unwrap().clone();
+    assert_eq!(events.len(), 1);
+    let saved = serde_json::to_value(&events[0]).unwrap();
+    assert_valid("academy_event.v1.schema.json", &saved);
+    assert_eq!(saved["lesson_id"], json!("11.7"));
+    assert_eq!(saved["replay"], result);
+    // En otra sesión no se contesta flujo.
+    let (_, other) = w
+        .post(
+            "/api/v1/academy/replay",
+            json!({"kind": "practice", "seed": "1"}),
+        )
+        .await;
+    let id = other["session_id"].as_str().unwrap();
+    let (status, _) = w
+        .post(
+            &format!("/api/v1/academy/replay/{id}/flow"),
+            json!({"level": "pd_high", "exhaustion": "none", "divergence": "none"}),
+        )
+        .await;
+    assert_eq!(status, 400);
 }

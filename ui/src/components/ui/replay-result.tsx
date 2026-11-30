@@ -1,12 +1,13 @@
 /**
  * Resultado de una sesión de replay (#790, diseño §5.1 y §5.4), tal cual lo calificó el motor
  * (`exam_result.v1`) y en este orden a propósito: primero el **proceso** regla por regla, después
- * los **niveles** y los **pivotes** (#800), al final el **R** (que se muestra y no aprueba ni reprueba) y recién ahí la
+ * los **niveles**, los **pivotes** (#800) y los **toques** del examen de flujo (#981), al final el **R** (que se muestra y no aprueba ni reprueba) y recién ahí la
  * **fecha real**. Una operación ganadora sin stop reprueba; una perdedora bien hecha aprueba.
  */
 import { Check, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
+import { FlowResult } from '@/components/ui/replay-flow'
 import { dateTimeUtc, decimal, signed } from '@/lib/format'
 import { instrumentLabel, type InstrumentNames } from '@/lib/liquidity-api'
 import type { ExamResult, ExamRule, Outcome, PivotGrade } from '@/lib/replay-contracts'
@@ -24,6 +25,8 @@ const RULE: Record<ExamRule['rule'], string> = {
   pivot_precision: 'Precisión de pivotes suficiente',
   enough_judgements: 'Velas juzgadas suficientes',
   judgement_accuracy: 'Juicios de las reglas de Bruni correctos (precisión suficiente)',
+  enough_touches: 'Toques del motor suficientes para el examen',
+  flow_score: 'Nota de los toques suficiente',
 }
 
 const PIVOT: Record<PivotGrade['marks'][number]['status'], string> = {
@@ -178,6 +181,12 @@ export function ReplayResult({
       {r.pivots && (
         <Part title={`${next()}. Pivotes`}>
           <Pivots g={r.pivots} pct={pct} barAt={barAt} />
+        </Part>
+      )}
+
+      {r.flow && (
+        <Part title={`${next()}. Nivel + flujo en cada toque`}>
+          <FlowResult g={r.flow} pct={pct} barAt={barAt} />
         </Part>
       )}
 

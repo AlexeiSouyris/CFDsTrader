@@ -1,13 +1,14 @@
 /**
  * Tipos de los contratos del replay de la Academia (#720) para la UI: `replay_session.v1`,
- * `replay_step.v1`, `replay_mark.v1`, `replay_order.v1` y `exam_result.v1` de `contracts/`. Son la misma forma del contrato. Las velas no traen la fecha real (día de la sesión y hora UTC): se
+ * `replay_step.v1`, `replay_mark.v1`, `replay_order.v1`, `replay_flow_answer.v1` (#981) y `exam_result.v1` de `contracts/`. Son la misma forma del contrato. Las velas no traen la fecha real (día de la sesión y hora UTC): se
  * revela recién en `exam_result.v1`. Precios como texto decimal.
  */
+import type { LevelKind } from '@/lib/widget-session-flow-api'
 
 type Decimal = string
 type Utc = string
 
-export type ReplayKind = 'practice' | 'levels' | 'trades' | 'pivots' | 'bruni'
+export type ReplayKind = 'practice' | 'levels' | 'trades' | 'pivots' | 'bruni' | 'flow'
 
 /** Una vela cerrada sin su fecha real. */
 export type ReplayBar = {
@@ -28,6 +29,8 @@ export type ReplayRules = {
   pivots_per_exam?: number
   /** velas juzgadas como mínimo en un examen de Bruni (#968); omitido en sesiones viejas */
   judgements_per_exam?: number
+  /** toques del motor como mínimo en un examen de flujo (#981); omitido en sesiones viejas */
+  flow_touches_per_exam?: number
   level_tolerance_atr: Decimal
   stop_min_atr: Decimal
   stop_max_atr: Decimal
@@ -48,14 +51,76 @@ export type ReplaySession = {
   exam_bars: number
   cursor: number
   bars: ReplayBar[]
+  /** solo en un examen de flujo (#981) */
+  flow?: FlowView
   rules: ReplayRules
+}
+
+/** Un nivel de sesión ya formado, con la primera vela que lo puede tocar. */
+export type FlowLevel = { kind: LevelKind; price: Decimal; from_index: number }
+
+/** El flujo ESTIMADO de una vela visible (no es el delta real). */
+export type FlowBarView = { index: number; est_delta: Decimal | null; cum_delta: Decimal | null }
+
+/** `replay_session.v1#/$defs/flow`: lo que calculó el motor con las velas hasta el cursor. */
+export type FlowView = {
+  params: {
+    touch_tolerance_atr: Decimal
+    exhaustion_bars: number
+    pivot_strength: number
+    atr_period: number
+  }
+  /** todos los niveles formados hasta el cierre de la vela del cursor */
+  levels: FlowLevel[]
+  /** al abrir, todas las velas visibles; en un paso, solo las nuevas */
+  bars: FlowBarView[]
+  /** la vela del cursor si el motor la marca como toque y espera respuesta */
+  pending_touch: number | null
+}
+
+export type ExhaustionRead = 'sellers' | 'buyers' | 'none'
+export type DivergenceRead = 'bearish' | 'bullish' | 'none'
+
+/** `replay_flow_answer.v1#/$defs/request` (`POST /replay/{id}/flow`, #981). */
+export type FlowAnswerRequest = {
+  level: LevelKind
+  exhaustion: ExhaustionRead
+  divergence: DivergenceRead
+}
+
+/** `replay_flow_answer.v1`: la respuesta guardada en el toque `bar_index` (no dice si acertó). */
+export type FlowAnswer = FlowAnswerRequest & { answer_id: number; bar_index: number }
+
+/** `exam_result.v1#/properties/flow` (#981): cada toque del motor contra la respuesta. */
+export type FlowGrade = {
+  touches: number
+  answered: number
+  correct: number
+  score_pct: Decimal | null
+  items: {
+    bar_index: number
+    touched: LevelKind[]
+    exhaustion: ExhaustionRead
+    divergence: DivergenceRead
+    answer: FlowAnswer | null
+    level_ok: boolean
+    exhaustion_ok: boolean
+    divergence_ok: boolean
+  }[]
 }
 
 /** `replay_session.v1#/$defs/request`. */
 export type SessionRequest = { kind: ReplayKind; lesson_id?: string; seed?: string }
 
 /** `replay_step.v1` (`POST /api/v1/academy/replay/{id}/step`): solo las velas nuevas. */
-export type ReplayStep = { session_id: string; cursor: number; bars: ReplayBar[]; done: boolean }
+export type ReplayStep = {
+  session_id: string
+  cursor: number
+  bars: ReplayBar[]
+  done: boolean
+  /** solo en un examen de flujo (#981): el cursor se para en el próximo toque */
+  flow?: FlowView
+}
 
 /** level: soporte o resistencia; pivot_high / pivot_low: máximo o mínimo local en una vela. */
 export type MarkKind = 'level' | 'pivot_high' | 'pivot_low'
@@ -107,6 +172,8 @@ export type ExamRule = {
     | 'pivot_precision'
     | 'enough_judgements'
     | 'judgement_accuracy'
+    | 'enough_touches'
+    | 'flow_score'
   passed: boolean
 }
 
@@ -206,6 +273,8 @@ export type ExamResult = {
   pivots?: PivotGrade | null
   /** los juicios de las reglas de Bruni contra la lente del motor (#968) */
   bruni?: BruniGrade
+  /** solo en un examen de flujo (#981) */
+  flow?: FlowGrade
   revealed: {
     instrument_id: string
     timeframe: '15m' | '1h'

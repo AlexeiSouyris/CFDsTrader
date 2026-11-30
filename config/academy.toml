@@ -25,9 +25,11 @@
 #   # unit = "pts"           # solo number, opcional
 #
 # Examen de replay (#759): `exam = "replay"` con `replay_kind = "levels"` (marcar niveles),
-# `"pivots"` (marcar pivotes confirmados, #800) o `"trades"` (operar con proceso), sin preguntas. Lo califica el motor al terminar la sesión
-# (exam_result.v1) y el intento queda guardado como evento; la lección se aprueba con el proceso
-# aprobado. Lo usan 4.1 (pivots), 4.2 (levels) y 7.2 (trades).
+# `"pivots"` (marcar pivotes confirmados, #800), `"trades"` (operar con proceso) o `"flow"` (en cada
+# toque de un nivel de sesión, elegir el nivel y juzgar agotamiento y divergencia, #981), sin
+# preguntas. Lo califica el motor al terminar la sesión (exam_result.v1) y el intento queda
+# guardado como evento; la lección se aprueba con el proceso aprobado. Lo usan 4.1 (pivots), 4.2
+# (levels), 7.2 (trades) y 11.7 (flow).
 
 [thresholds]
 # Parámetros EDUCATIVOS, no de trading; el dueño los puede cambiar cuando quiera. Mientras no los
@@ -70,6 +72,10 @@ trades_per_exam = 10
 # Pivotes marcados como mínimo en un examen de pivotes (#800; «marcar 5 pivotes», lección 4.1 del
 # temario). Aprueba con esa cantidad y la precisión >= quiz_pass_pct.
 pivots_per_exam = 5
+# Toques de un nivel de sesión marcados por el motor como mínimo en un examen de flujo (#981,
+# lección 11.7): solo se sortean días con al menos esta cantidad en su sesión, y terminar antes de
+# verlos reprueba. Aprueba con esa cantidad y la nota de los toques >= quiz_pass_pct. PROVISORIO.
+flow_touches_per_exam = 3
 # Tolerancia de los niveles marcados contra los del motor, en múltiplos del ATR al cursor.
 level_tolerance_atr = "0.25"
 # Mover el precio para que no se reconozca el año: no (cambia los números redondos). Solo false.
@@ -3681,76 +3687,13 @@ id = "11.7"
 title = "Nivel = dónde, flujo = qué"
 objective = "Combinar en un orden fijo y medible el nivel de sesión (dónde mirar) con el flujo estimado (agotamiento o divergencia) sin mirar el futuro, y saber por qué sigue siendo una lectura y no una señal probada."
 doc = "docs/academia/nivel-11-7-nivel-y-flujo.md"
-exam = "quiz"
+# Examen calificado de replay (#981; decisión del dueño del 30-11-2026: «Sí, examen calificado»):
+# un día real de los futuros del período de investigación; en cada toque que marca el motor se
+# elige el nivel y se juzgan agotamiento y divergencia con los valores de config/session_flow.toml.
+# Antes era un examen de preguntas: un examen de replay no lleva preguntas (lo califica el motor).
+exam = "replay"
+replay_kind = "flow"
 unlocks = []
-
-[[lessons.questions]]
-id = "11.7.1"
-kind = "choice"
-prompt = "¿En qué orden se combina nivel y flujo en esta lección?"
-options = [
-  { id = "a", text = "Primero el flujo, y el nivel se dibuja donde giró el precio." },
-  { id = "b", text = "Primero los niveles que ya existen; después, cuando una vela cerrada toca uno, se lee el flujo estimado en ese toque." },
-  { id = "c", text = "Da igual el orden." },
-  { id = "d", text = "Solo el flujo: los niveles sobran." },
-]
-answer = "b"
-
-[[lessons.questions]]
-id = "11.7.2"
-kind = "choice"
-prompt = "El ORB de hoy existe desde las 10:00 (hora de Nueva York). La vela de 09:45 a 10:00 llega a su máximo. ¿Tocó el ORB?"
-options = [
-  { id = "a", text = "Sí: llegó al precio." },
-  { id = "b", text = "No: el nivel tiene que existir antes de que empiece la vela, y esa vela es parte de su ventana." },
-  { id = "c", text = "Sí, si cerró arriba." },
-  { id = "d", text = "Depende del volumen." },
-]
-answer = "b"
-
-[[lessons.questions]]
-id = "11.7.3"
-kind = "number"
-prompt = "Con un ATR(14) de 12 puntos y la tolerancia de la lección (0,1 × ATR), ¿cuántos puntos de tolerancia tiene un toque?"
-answer = "1.2"
-tolerance = "0"
-unit = "pts"
-
-[[lessons.questions]]
-id = "11.7.4"
-kind = "choice"
-prompt = "En un soporte, las tres últimas velas tienen delta estimado −300, −500 y −200, y la del toque cierra arriba del nivel. ¿Hay agotamiento de vendedores con la definición de la lección?"
-options = [
-  { id = "a", text = "Sí: los tres son negativos." },
-  { id = "b", text = "No: cada delta tiene que ser más chico que el anterior en valor absoluto, y −500 es más grande que −300." },
-  { id = "c", text = "Sí: la última es la más chica." },
-  { id = "d", text = "No: hacen falta deltas positivos." },
-]
-answer = "b"
-
-[[lessons.questions]]
-id = "11.7.5"
-kind = "choice"
-prompt = "Viste agotamiento de vendedores en el mínimo del día anterior y después el precio subió 20 puntos. ¿Qué podés concluir?"
-options = [
-  { id = "a", text = "Que la combinación funciona." },
-  { id = "b", text = "Nada general: un caso no dice cuántas veces salió mal; para saberlo hace falta una hipótesis pre-registrada con el presupuesto global de error." },
-  { id = "c", text = "Que el delta estimado es igual al real." },
-  { id = "d", text = "Que hay que operarlo con más tamaño." },
-]
-answer = "b"
-
-[[lessons.questions]]
-id = "11.7.6"
-kind = "choice"
-prompt = "¿Por qué una zona de 20 puntos marcada a ojo sirve menos que un nivel de sesión?"
-options = [
-  { id = "a", text = "Porque es más fea." },
-  { id = "b", text = "Porque no dice dónde: el precio puede girar en cualquier parte de la zona o atravesarla; un nivel de sesión es un precio exacto con una definición medible." },
-  { id = "c", text = "Porque los niveles de sesión siempre aguantan." },
-  { id = "d", text = "No hay diferencia." },
-]
-answer = "b"
 
 [[lessons]]
 id = "12.1"

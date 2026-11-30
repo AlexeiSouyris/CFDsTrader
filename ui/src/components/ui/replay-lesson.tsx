@@ -22,6 +22,7 @@ const WHAT: Record<ExamKind, string> = {
   pivots:
     'marcar máximos y mínimos locales después de su confirmación; el motor los compara con sus pivotes',
   trades: 'operar con stop, tamaño y plan escrito; se califica el proceso, no si ganó',
+  flow: 'avanzar por un día de sesión y, en cada toque de un nivel que marca el motor, elegir el nivel y juzgar agotamiento y divergencia del flujo estimado; el motor lo compara con sus marcas',
 }
 
 const ERRORS: Record<number, string> = {

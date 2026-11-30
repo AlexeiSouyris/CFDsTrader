@@ -463,3 +463,144 @@ describe('examen de una lección (#826)', () => {
     ).toBeInTheDocument()
   })
 })
+
+describe('examen de nivel + flujo (#981)', () => {
+  const FLOW_SESSION: ReplaySession = {
+    ...SESSION,
+    kind: 'flow',
+    exam_bars: 3,
+    rules: { ...SESSION.rules, flow_touches_per_exam: 3 },
+    flow: {
+      params: { touch_tolerance_atr: '0.1', exhaustion_bars: 3, pivot_strength: 3, atr_period: 14 },
+      levels: [{ kind: 'pd_high', price: '101.5', from_index: 0 }],
+      bars: [0, 1, 2].map((index) => ({ index, est_delta: '-120.5', cum_delta: null })),
+      pending_touch: null,
+    },
+  }
+  // el motor para el cursor en la vela 3, que tocó un nivel; el ORB recién existe desde la 4
+  const TOUCH: ReplayStep = {
+    ...step(3, [bar(3)]),
+    flow: {
+      ...FLOW_SESSION.flow!,
+      levels: [
+        { kind: 'pd_high', price: '101.5', from_index: 0 },
+        { kind: 'or_high', price: '101.0', from_index: 4 },
+      ],
+      bars: [{ index: 3, est_delta: '-40', cum_delta: '-40' }],
+      pending_touch: 3,
+    },
+  }
+
+  it('en el toque pide nivel, agotamiento y divergencia, y no deja avanzar sin responder', async () => {
+    const posts = gateway((path, body) =>
+      path.endsWith('/step')
+        ? Response.json(TOUCH)
+        : path.endsWith('/flow')
+          ? Response.json({ answer_id: 1, bar_index: 3, ...(body as object) })
+          : Response.json(FLOW_SESSION),
+    )
+    keep(fresh(FLOW_SESSION))
+    render(<ReplayView />)
+    const session = screen.getByRole('region', { name: 'Sesión de replay' })
+    const panel = within(session).getByRole('region', { name: 'Toque del motor' })
+    expect(panel).toHaveTextContent('Avanzá: el motor para el cursor')
+    // ni marcas ni ticket en este examen
+    expect(within(session).queryByRole('button', { name: /Marcar/ })).not.toBeInTheDocument()
+    fireEvent.click(within(session).getByRole('button', { name: 'Avanzar 20' }))
+    expect(await within(panel).findByText(/Esta vela tocó un nivel/)).toBeInTheDocument()
+    expect(within(session).getByRole('button', { name: 'Avanzar 1' })).toBeDisabled()
+    // solo los niveles que ya existían al empezar la vela del toque
+    expect(within(panel).getByRole('button', { name: /Día anterior alto/ })).toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: /ORB alto/ })).not.toBeInTheDocument()
+    expect(panel).toHaveTextContent('−120,5 · −120,5 · −40 · acumulado del día −40')
+    const send = within(panel).getByRole('button', { name: 'Responder' })
+    expect(send).toBeDisabled()
+    fireEvent.click(within(panel).getByRole('button', { name: /Día anterior alto/ }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Agotamiento de vendedores' }))
+    fireEvent.click(within(panel).getByRole('button', { name: 'Ninguna divergencia' }))
+    fireEvent.click(send)
+    expect(await within(panel).findByText(/Respuestas dadas: 1/)).toBeInTheDocument()
+    expect(panel).toHaveTextContent('Avanzá')
+    expect(within(session).getByRole('button', { name: 'Avanzar 1' })).toBeEnabled()
+    expect(posts).toEqual([
+      ['/api/v1/academy/replay/rp-0123456789abcdef/step', { bars: 20 }],
+      [
+        '/api/v1/academy/replay/rp-0123456789abcdef/flow',
+        { level: 'pd_high', exhaustion: 'sellers', divergence: 'none' },
+      ],
+    ])
+  })
+
+  it('el resultado muestra cada toque del motor contra la respuesta; sin respuesta no acierta', async () => {
+    const RESULT: ExamResult = {
+      session_id: SESSION.session_id,
+      kind: 'flow',
+      lesson_id: null,
+      catalog_version: CATALOG.catalog_version,
+      passed: false,
+      rules: [
+        { rule: 'enough_touches', passed: false },
+        { rule: 'flow_score', passed: false },
+      ],
+      trades: [],
+      levels: null,
+      flow: {
+        touches: 2,
+        answered: 1,
+        correct: 0,
+        score_pct: '0',
+        items: [
+          {
+            bar_index: 3,
+            touched: ['pd_high'],
+            exhaustion: 'buyers',
+            divergence: 'none',
+            answer: {
+              answer_id: 1,
+              bar_index: 3,
+              level: 'pd_high',
+              exhaustion: 'sellers',
+              divergence: 'none',
+            },
+            level_ok: true,
+            exhaustion_ok: false,
+            divergence_ok: true,
+          },
+          {
+            bar_index: 4,
+            touched: ['or_high', 'pd_high'],
+            exhaustion: 'none',
+            divergence: 'bearish',
+            answer: null,
+            level_ok: false,
+            exhaustion_ok: false,
+            divergence_ok: false,
+          },
+        ],
+      },
+      revealed: {
+        instrument_id: 'US500',
+        timeframe: '15m',
+        source: 'futures',
+        first_bar_at: '2019-03-12T00:00:00Z',
+        last_bar_at: '2019-03-12T01:00:00Z',
+      },
+      graded_at: '2026-11-26T05:00:00Z',
+    }
+    gateway(() => Response.json(RESULT))
+    keep(fresh(FLOW_SESSION))
+    render(<ReplayView />)
+    fireEvent.click(screen.getByRole('button', { name: 'Terminar y calificar' }))
+    const result = await screen.findByRole('article')
+    expect(result).toHaveTextContent('Proceso no aprobado')
+    expect(result).toHaveTextContent('Toques del motor suficientes para el examen')
+    expect(result).toHaveTextContent('Nota de los toques suficiente')
+    expect(result).toHaveTextContent('Nivel + flujo en cada toque')
+    const items = within(result).getAllByTestId('flow-item')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent('Agotamiento de compradores')
+    expect(within(items[0]).getByLabelText('mal')).toBeInTheDocument()
+    expect(items[1]).toHaveTextContent('ORB alto, Día anterior alto')
+    expect(items[1]).toHaveTextContent('Sin respuesta: no acierta')
+  })
+})

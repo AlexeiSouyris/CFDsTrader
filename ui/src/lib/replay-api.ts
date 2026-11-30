@@ -9,6 +9,7 @@
  * | `POST /api/v1/academy/replay/{id}/orders` | `replay_order.v1#/$defs/request` → `replay_order.v1` (#791) |
  * | `POST /api/v1/academy/replay/{id}/judgements` | `replay_judgement.v1` (#968) |
  * | `POST /api/v1/academy/replay/{id}/lens` | → `bruni_lens.v1` hasta el cursor, sin fechas (#968) |
+ * | `POST /api/v1/academy/replay/{id}/flow` | `replay_flow_answer.v1#/$defs/request` → `replay_flow_answer.v1` (#981) |
  * | `POST /api/v1/academy/replay/{id}/finish` | → `exam_result.v1` (#790; la sesión se cierra) |
  *
  * El cursor vive en el motor: la UI pide «avanzar N» y dibuja solo las velas que vuelven. No hay
@@ -21,6 +22,9 @@ import type {
   ExamResult,
   JudgementRequest,
   ReplayJudgement,
+  FlowAnswer,
+  FlowAnswerRequest,
+  FlowView,
   MarkRequest,
   OrderRequest,
   ReplayBar,
@@ -43,6 +47,10 @@ export type Live = {
   /** las marcas y entradas tal como las devolvió el motor */
   marks: ReplayMark[]
   orders: ReplayOrder[]
+  /** examen de flujo (#981): niveles, flujo de todas las velas recibidas y el toque pendiente */
+  flow: FlowView | null
+  /** las respuestas en los toques, tal como las devolvió el motor */
+  answers: FlowAnswer[]
   /** la calificación del motor, al terminar (#790) */
   result: ExamResult | null
 }
@@ -63,6 +71,8 @@ export const fresh = (s: ReplaySession): Live => ({
   done: false,
   marks: [],
   orders: [],
+  flow: s.flow ?? null,
+  answers: [],
   result: null,
 })
 
@@ -79,6 +89,8 @@ export const judgeReplay = (id: string, req: JudgementRequest) =>
   postJson<ReplayJudgement>(`${session(id)}/judgements`, req)
 
 export const lensReplay = (id: string) => postJson<BruniLens>(`${session(id)}/lens`, {})
+export const answerFlow = (id: string, req: FlowAnswerRequest) =>
+  postJson<FlowAnswer>(`${session(id)}/flow`, req)
 
 export const finishReplay = (id: string) => postJson<ExamResult>(`${session(id)}/finish`, {})
 
@@ -93,3 +105,16 @@ export function withStep(bars: ReplayBar[], step: ReplayStep): ReplayBar[] {
 
 /** «día 2 · 14:30»: la vela sin su fecha real (día de la sesión y hora UTC del inicio). */
 export const barLabel = (b: ReplayBar) => `día ${b.day} · ${b.time}`
+
+/**
+ * Junta el flujo de un paso (#981) con el que ya se tiene: los niveles y el toque pendiente son los
+ * del paso; el flujo de las velas nuevas se suma por su número. No calcula nada.
+ */
+export function withFlow(flow: FlowView | null, step: ReplayStep): FlowView | null {
+  if (!step.flow) return flow
+  const last = flow?.bars.at(-1)?.index ?? -1
+  return {
+    ...step.flow,
+    bars: [...(flow?.bars ?? []), ...step.flow.bars.filter((b) => b.index > last)],
+  }
+}

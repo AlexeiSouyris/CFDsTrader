@@ -17,6 +17,8 @@ use chrono::{DateTime, TimeDelta, Utc};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
+use crate::flow_exam::{FlowAnswer, FlowExam, FlowView};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ReplayKind {
@@ -29,6 +31,9 @@ pub enum ReplayKind {
     /// Juzgar paso a paso las condiciones de las reglas de Bruni y compararlas con la lente del
     /// motor (#968). Siempre en `bruni_instruments` y en 15 m.
     Bruni,
+    /// En cada toque de un nivel de sesión que marca el motor, elegir el nivel y juzgar
+    /// agotamiento y divergencia del flujo estimado (#981, lección 11.7; [`crate::flow_exam`]).
+    Flow,
 }
 
 /// `[replay]` de `config/academy.toml`. Umbrales educativos y PROVISORIOS.
@@ -46,6 +51,9 @@ pub struct ReplayConfig {
     pub trades_per_exam: usize,
     /// Pivotes marcados como mínimo en un examen de pivotes (#800).
     pub pivots_per_exam: usize,
+    /// Toques del motor como mínimo en un examen de flujo (#981): un día con menos no se sortea, y
+    /// terminar antes de verlos reprueba.
+    pub flow_touches_per_exam: usize,
     pub level_tolerance_atr: Decimal,
     pub shift_prices: bool,
     pub max_step_bars: usize,
@@ -66,6 +74,7 @@ impl ReplayConfig {
             self.trades_per_exam,
             self.pivots_per_exam,
             self.judgements_per_exam,
+            self.flow_touches_per_exam,
         ]
         .iter()
         .chain(&[self.max_step_bars, self.max_sessions])
@@ -94,9 +103,12 @@ impl ReplayConfig {
     pub fn bars_for(&self, kind: ReplayKind) -> usize {
         match kind {
             ReplayKind::Practice => self.practice_bars,
-            ReplayKind::Levels | ReplayKind::Trades | ReplayKind::Pivots | ReplayKind::Bruni => {
-                self.exam_bars
-            }
+            // el de flujo es la sesión del día sorteado, no usa este número
+            ReplayKind::Levels
+            | ReplayKind::Trades
+            | ReplayKind::Pivots
+            | ReplayKind::Bruni
+            | ReplayKind::Flow => self.exam_bars,
         }
     }
 }
@@ -320,6 +332,10 @@ pub struct Step {
     pub cursor: usize,
     pub bars: Vec<ReplayBar>,
     pub done: bool,
+    /// Solo en el examen de flujo (#981): niveles, flujo estimado de las velas nuevas y el toque
+    /// que espera respuesta.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flow: Option<FlowView>,
 }
 
 /// Una sesión abierta. Las velas y la fecha real son privadas: solo salen hasta el cursor.
@@ -331,12 +347,15 @@ pub struct ReplaySession {
     pub seed: u64,
     pub draw: Draw,
     pub warmup_bars: usize,
-    bars: Vec<Candle>,
+    pub(crate) bars: Vec<Candle>,
     cursor: usize,
     pub marks: Vec<Mark>,
     pub orders: Vec<ReplayOrder>,
     /// Juicios de las condiciones de Bruni (#968).
     pub judgements: Vec<crate::bruni::Judgement>,
+    /// Lo del examen de flujo (#981): el día y su config; `None` en los demás.
+    pub(crate) flow: Option<FlowExam>,
+    pub flow_answers: Vec<FlowAnswer>,
     finished: bool,
 }
 
@@ -370,6 +389,8 @@ impl ReplaySession {
             marks: Vec::new(),
             orders: Vec::new(),
             judgements: Vec::new(),
+            flow: None,
+            flow_answers: Vec::new(),
             finished: false,
         })
     }
@@ -431,14 +452,27 @@ impl ReplaySession {
         if n == 0 {
             return Err(ReplayError::Bad("hay que avanzar al menos una vela".into()));
         }
-        let to = (self.cursor + n.min(max)).min(self.last_index());
-        let bars = (self.cursor + 1..=to).map(|i| self.hidden(i)).collect();
+        if self.pending_touch().is_some() {
+            return Err(ReplayError::Bad(
+                "la vela del cursor tocó un nivel: contestá antes de avanzar".into(),
+            ));
+        }
+        let mut to = (self.cursor + n.min(max)).min(self.last_index());
+        // en el examen de flujo el cursor se para en el próximo toque (#981)
+        if self.flow.is_some()
+            && let Some(t) = (self.cursor + 1..=to).find(|i| self.touch_at(*i))
+        {
+            to = t;
+        }
+        let from = self.cursor + 1;
+        let bars = (from..=to).map(|i| self.hidden(i)).collect();
         self.cursor = to;
         Ok(Step {
             session_id: self.id.clone(),
             cursor: to,
             bars,
             done: to == self.last_index(),
+            flow: self.flow_view(from),
         })
     }
 
@@ -473,6 +507,11 @@ impl ReplaySession {
     pub fn order(&mut self, req: OrderRequest) -> Result<ReplayOrder, ReplayError> {
         if self.finished {
             return Err(ReplayError::Finished);
+        }
+        if self.kind == ReplayKind::Flow {
+            return Err(ReplayError::Bad(
+                "el examen de flujo no lleva entradas: se contesta en cada toque".into(),
+            ));
         }
         let prices_ok = req.stop.is_none_or(|p| p > Decimal::ZERO)
             && req.target.is_none_or(|p| p > Decimal::ZERO);
@@ -567,10 +606,12 @@ impl ReplaySession {
             exam_bars: self.bars.len() - self.warmup_bars,
             cursor: self.cursor,
             bars: self.visible_hidden(),
+            flow: self.flow_view(0),
             rules: SessionRules {
                 trades_per_exam: cfg.trades_per_exam,
                 pivots_per_exam: cfg.pivots_per_exam,
                 judgements_per_exam: cfg.judgements_per_exam,
+                flow_touches_per_exam: cfg.flow_touches_per_exam,
                 level_tolerance_atr: cfg.level_tolerance_atr,
                 stop_min_atr: rules.stop_min_atr,
                 stop_max_atr: rules.stop_max_atr,
@@ -601,6 +642,9 @@ pub struct SessionRules {
     /// Opcional en el contrato (llegó con #968).
     #[serde(default)]
     pub judgements_per_exam: usize,
+    /// Opcional en el contrato (llegó con #981).
+    #[serde(default)]
+    pub flow_touches_per_exam: usize,
     pub level_tolerance_atr: Decimal,
     pub stop_min_atr: Decimal,
     pub stop_max_atr: Decimal,
@@ -624,6 +668,9 @@ pub struct SessionView {
     pub exam_bars: usize,
     pub cursor: usize,
     pub bars: Vec<ReplayBar>,
+    /// Solo en el examen de flujo (#981).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flow: Option<FlowView>,
     pub rules: SessionRules,
 }
 
