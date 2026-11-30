@@ -375,6 +375,46 @@ impl PgStore {
         from: DateTime<Utc>,
         to: DateTime<Utc>,
     ) -> Result<Vec<cfds_core::Candle>, StorageError> {
+        self.ibkr_spliced(f, timeframe.as_str(), from, to)
+            .await?
+            .into_iter()
+            .map(|r| {
+                Ok(cfds_core::Candle {
+                    instrument_id: r
+                        .instrument_id
+                        .parse()
+                        .map_err(|e| StorageError::CorruptRow(format!("{e}")))?,
+                    timeframe,
+                    start: r.start,
+                    open: r.open,
+                    high: r.high,
+                    low: r.low,
+                    close: r.close,
+                    volume: r.volume,
+                })
+            })
+            .collect()
+    }
+
+    /// Las barras de 1 minuto de la misma serie empalmada que [`PgStore::ibkr_candles`] (mismo
+    /// orden de contratos, sin mezclar ni repintar), con su contrato: el perfil de volumen de la
+    /// «Lente Bruni» (#968). Solo lectura.
+    pub async fn ibkr_minute_bars(
+        &self,
+        f: &crate::IbkrFeed<'_>,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<IbkrBarRow>, StorageError> {
+        self.ibkr_spliced(f, "1m", from, to).await
+    }
+
+    async fn ibkr_spliced(
+        &self,
+        f: &crate::IbkrFeed<'_>,
+        bar_size: &str,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<IbkrBarRow>, StorageError> {
         let rows: Vec<Row> = sqlx::query_as(concat!(
             "WITH k AS (
                  SELECT contract, min(inserted_at) AS first_in, max(start_at) AS last_start
@@ -396,29 +436,12 @@ impl PgStore {
         .bind(f.source)
         .bind(f.instrument)
         .bind(f.what_to_show)
-        .bind(timeframe.as_str())
+        .bind(bar_size)
         .bind(from)
         .bind(to)
         .fetch_all(self.pool())
         .await?;
-        rows.into_iter()
-            .map(|r| {
-                let r = into_row(r);
-                Ok(cfds_core::Candle {
-                    instrument_id: r
-                        .instrument_id
-                        .parse()
-                        .map_err(|e| StorageError::CorruptRow(format!("{e}")))?,
-                    timeframe,
-                    start: r.start,
-                    open: r.open,
-                    high: r.high,
-                    low: r.low,
-                    close: r.close,
-                    volume: r.volume,
-                })
-            })
-            .collect()
+        Ok(rows.into_iter().map(into_row).collect())
     }
 
     /// Todas las series guardadas, ordenadas. Solo lectura.
