@@ -18,6 +18,8 @@ const POST_WRITE_PREFIXES = [
   '/api/v1/academy/',
   '/api/v1/lab/',
   '/api/v1/backtest/',
+  // ingreso, alta y cierre de sesión (#960)
+  '/api/v1/auth/',
 ]
 
 /** `true` si es una escritura que lleva el token: los POST de paper, de la Academia y del

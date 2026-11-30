@@ -475,6 +475,18 @@ export const ROUTES: MockRoute[] = [
     schema: 'gateway_journal_notes.v1.schema.json',
     body: () => journalNotes,
   },
+  // el ingreso (#960): antes del alta la API está abierta, así la app abre sin pantalla de ingreso
+  {
+    path: '/api/v1/auth/status',
+    schema: 'auth_status.v1.schema.json',
+    body: () => ({
+      enrolled: false,
+      required: false,
+      signed_in: false,
+      session_expires_at: null,
+      login_available: true,
+    }),
+  },
   // alertas de TradingView (#944): una de ejemplo, solo informativa
   {
     path: '/api/v1/tradingview/alerts',
