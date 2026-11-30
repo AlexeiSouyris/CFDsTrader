@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use cfds_gateway::academy_tools::respond_academy_tools;
+use cfds_gateway::academy_widgets::respond_academy_tools;
 use cfds_risk::RiskConfig;
 use serde_json::Value;
 

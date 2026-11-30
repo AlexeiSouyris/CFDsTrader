@@ -14,7 +14,7 @@ import { RConverter } from '@/components/academy-widgets/r-converter'
 import { SweepReplay } from '@/components/academy-widgets/sweep-replay'
 import { TrendR016 } from '@/components/academy-widgets/trend-r016'
 import { ENGINE_DEBOUNCE_MS } from '@/components/academy-widgets/use-engine'
-import { LESSON_WIDGETS } from '@/components/ui/lesson-widgets'
+import { LESSON_WIDGETS } from '@/components/academy-widgets/registry'
 import type {
   AlphaBudget,
   AtrSeries,

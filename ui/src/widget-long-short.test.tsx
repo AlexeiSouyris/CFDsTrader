@@ -5,7 +5,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { LongShortWidget } from '@/components/ui/widget-long-short'
+import { LongShortWidget } from '@/components/academy-widgets/long-short'
 
 const posts: Record<string, string>[] = []
 

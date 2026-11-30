@@ -35,11 +35,10 @@ use cfds_gateway::academy::{AcademyRoutes, is_academy_route, respond_academy};
 use cfds_gateway::academy_replay::{
     PgBars, ReplayDeps, ReplaySessions, is_replay_route, respond_replay,
 };
-use cfds_gateway::academy_tools::{is_academy_tools_route, respond_academy_tools};
-use cfds_gateway::academy_tools_data::{
-    AcademyDataDeps, is_academy_data_route, respond_academy_data,
+use cfds_gateway::academy_widgets::{
+    self, AcademyDataDeps, PgReleases, WidgetRoute, respond_academy_data, respond_academy_tools,
+    respond_widgets,
 };
-use cfds_gateway::academy_widgets::{PgReleases, is_widget_route, respond_widgets};
 use cfds_gateway::context::{ContextConfig, is_context_route, respond_context};
 use cfds_gateway::emotions::{is_emotions_route, respond_emotions};
 use cfds_gateway::energy::{EnergyConfig, is_energy_route, respond_energy};
@@ -284,6 +283,30 @@ async fn replay_reply(state: &State, req: Request<Incoming>) -> Reply {
     .await
 }
 
+/// Los interactivos de las lecciones (#925, #956): un solo despacho para sus tres submódulos.
+async fn academy_widget_reply(state: &State, kind: WidgetRoute, req: Request<Incoming>) -> Reply {
+    match kind {
+        WidgetRoute::Data => {
+            respond_academy_data(
+                &state.source.store,
+                &state.academy_data,
+                req.method().as_str(),
+                req.uri().path(),
+                req.uri().query(),
+                chrono::Utc::now(),
+            )
+            .await
+        }
+        WidgetRoute::Tools => respond_academy_tools(
+            &state.lab.risk,
+            req.method().as_str(),
+            req.uri().path(),
+            req.uri().query(),
+        ),
+        WidgetRoute::Market => widget_reply(state, req).await,
+    }
+}
+
 async fn widget_reply(state: &State, req: Request<Incoming>) -> Reply {
     let max = state.academy_routes.max_body_bytes;
     let (method, path, token, content_type, body) = match read_request(state, req, max).await {
@@ -492,25 +515,8 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
         paper_reply(&state, req).await
     } else if is_replay_route(req.uri().path()) {
         replay_reply(&state, req).await
-    } else if is_academy_data_route(req.uri().path()) {
-        respond_academy_data(
-            &state.source.store,
-            &state.academy_data,
-            req.method().as_str(),
-            req.uri().path(),
-            req.uri().query(),
-            chrono::Utc::now(),
-        )
-        .await
-    } else if is_academy_tools_route(req.uri().path()) {
-        respond_academy_tools(
-            &state.lab.risk,
-            req.method().as_str(),
-            req.uri().path(),
-            req.uri().query(),
-        )
-    } else if is_widget_route(req.uri().path()) {
-        widget_reply(&state, req).await
+    } else if let Some(kind) = academy_widgets::route(req.uri().path()) {
+        academy_widget_reply(&state, kind, req).await
     } else if is_academy_route(req.uri().path()) {
         academy_reply(&state, req).await
     } else if is_status_route(req.uri().path()) {

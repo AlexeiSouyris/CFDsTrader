@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import instruments from '../e2e/fixtures/instruments.json'
-import { FundingWidget } from '@/components/ui/widget-funding'
+import { FundingWidget } from '@/components/academy-widgets/funding'
 
 const asked: URLSearchParams[] = []
 
