@@ -552,6 +552,10 @@ fn a_view_with_analysis_follows_the_contract() {
     assert!(!analysis.fibonacci.is_empty(), "el zigzag tiene tramos");
     assert!(analysis.vix.iter().any(Option::is_some));
     assert!(!analysis.floor_pivots.is_empty());
+    // capas de la Academia (#921): ATR por vela y pivotes confirmados
+    let layers = analysis.layers.as_ref().unwrap();
+    assert_eq!(layers.atr.len(), m15.len());
+    assert!(!layers.pivots.is_empty());
 
     let s = cfds_gateway::ViewSource::new(CandleSource::Ig, &sources());
     let mut view = cfds_gateway::LiquidityView::empty(id, s, M15, at("2026-11-19T00:00:00Z"));
@@ -571,8 +575,14 @@ fn a_view_with_analysis_follows_the_contract() {
         .build(&schema)
         .unwrap();
     assert!(!v.is_valid(&bad));
-    let mut bad = doc;
+    let mut bad = doc.clone();
     bad["analysis"]["fibonacci"][0]["end_price"] = serde_json::json!(20_100.5);
+    assert!(!v.is_valid(&bad));
+    let mut bad = doc.clone();
+    bad["analysis"]["layers"]["pivots"][0]["kind"] = Value::String("top".into());
+    assert!(!v.is_valid(&bad));
+    let mut bad = doc;
+    bad["analysis"]["layers"]["atr"][20] = serde_json::json!(12.5);
     assert!(!v.is_valid(&bad));
 }
 

@@ -71,6 +71,27 @@ export type FloorPivots = {
   s3: Decimal
 }
 
+/** Un pivote confirmado: existe desde `confirmed_index`, nunca antes. */
+export type SwingPivot = {
+  kind: 'high' | 'low'
+  /** vela del máximo o mínimo */
+  index: number
+  confirmed_index: number
+  price: Decimal
+}
+
+/**
+ * Capas de la Academia (#921), de `cfds_backtest::chart_layers`: opcional (el gateway las manda en
+ * la vista; el export de backtest no).
+ */
+export type ChartLayers = {
+  atr_period: number
+  /** un valor por vela de `candles`; null en el calentamiento */
+  atr: (Decimal | null)[]
+  pivot_strength: number
+  pivots: SwingPivot[]
+}
+
 export type VixRegime = 'calm' | 'normal' | 'elevated' | 'stress'
 
 export type ChartAnalysis = {
@@ -85,4 +106,5 @@ export type ChartAnalysis = {
   floor_pivots: FloorPivots[]
   /** un valor por vela de `candles`; null sin dato */
   vix: ({ close: Decimal; regime: VixRegime } | null)[]
+  layers?: ChartLayers
 }
