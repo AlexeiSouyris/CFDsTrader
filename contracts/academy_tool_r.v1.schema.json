@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/academy_tool_r.v1.schema.json",
+  "title": "Academy tool R v1",
+  "description": "El conversor puntos ↔ dinero ↔ R de la lección 7.1 de la Academia (#925): respuesta de GET /api/v1/academy/tools/r?size=&stop=&points= (o &money= en lugar de points). Lo calcula cfds_risk::drill::r_measures: 1 R = tamaño × distancia al stop, sin el colchón por gaps (la medida del examen de replay). Solo lectura; la UI no calcula nada. Decimales como texto (dinero a 2 decimales, puntos y R a 4).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["size_per_point", "stop_points", "one_r", "points", "money", "r"],
+  "properties": {
+    "size_per_point": { "description": "Tamaño pedido, en moneda de la cuenta por punto (> 0).", "$ref": "#/$defs/decimal" },
+    "stop_points": { "description": "Distancia al stop pedida, en puntos (> 0).", "$ref": "#/$defs/decimal" },
+    "one_r": { "description": "1 R en dinero: tamaño × distancia al stop.", "$ref": "#/$defs/decimal" },
+    "points": { "description": "El resultado en puntos (negativo: en contra).", "$ref": "#/$defs/signed" },
+    "money": { "description": "El resultado en dinero.", "$ref": "#/$defs/signed" },
+    "r": { "description": "El resultado en R: dinero ÷ 1 R.", "$ref": "#/$defs/signed" }
+  },
+  "$defs": {
+    "decimal": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
+    "signed": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" }
+  }
+}

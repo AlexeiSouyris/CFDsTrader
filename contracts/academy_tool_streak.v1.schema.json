@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/academy_tool_streak.v1.schema.json",
+  "title": "Academy tool streak v1",
+  "description": "El simulador de una mala racha de la lección 7.4 de la Academia (#925): respuesta de GET /api/v1/academy/tools/streak?equity=. Lo calcula cfds_risk::drill::losing_streak con config/risk.toml (el mismo del broker simulado): desde un capital que es también el máximo, pérdidas de 1 R seguidas; en cada una el riesgo es el riesgo por operación × el factor de la reducción gradual por caída × el capital de ese momento, redondeado al centavo, hasta la pérdida que lleva la caída al kill switch (incluida). No mira la pérdida diaria: cada pérdida puede ser de un día distinto. Solo lectura; la UI no calcula nada.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["equity", "risk_per_trade_pct", "max_drawdown_pct", "max_daily_loss_pct", "kill_switch_equity", "steps"],
+  "properties": {
+    "equity": { "description": "Capital inicial (y máximo), en la moneda de la cuenta.", "$ref": "#/$defs/decimal" },
+    "risk_per_trade_pct": { "description": "Riesgo por operación de config/risk.toml, en %.", "$ref": "#/$defs/decimal" },
+    "max_drawdown_pct": { "description": "Caída desde el máximo que activa el kill switch, en %.", "$ref": "#/$defs/decimal" },
+    "max_daily_loss_pct": { "description": "Pérdida diaria que corta las entradas, en % (informativo: la racha no la aplica).", "$ref": "#/$defs/decimal" },
+    "kill_switch_equity": { "description": "Capital con el que salta el kill switch: máximo × (1 − max_drawdown_pct/100).", "$ref": "#/$defs/decimal" },
+    "steps": {
+      "description": "Las pérdidas en orden (hasta 200); la última tiene kill_switch true si la racha llegó al tope.",
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["n", "equity_before", "drawdown_pct", "factor", "risk_pct", "risk_money", "equity_after", "drawdown_after_pct", "kill_switch"],
+        "properties": {
+          "n": { "description": "Número de la pérdida (1, 2, …).", "type": "integer", "minimum": 1 },
+          "equity_before": { "description": "Capital antes de la operación.", "$ref": "#/$defs/decimal" },
+          "drawdown_pct": { "description": "Caída desde el máximo antes de la operación, en %.", "$ref": "#/$defs/decimal" },
+          "factor": { "description": "Factor de la reducción gradual con esa caída.", "$ref": "#/$defs/decimal" },
+          "risk_pct": { "description": "Riesgo de la operación en % (riesgo por operación × factor).", "$ref": "#/$defs/decimal" },
+          "risk_money": { "description": "1 R en dinero: lo que se pierde en este paso.", "$ref": "#/$defs/decimal" },
+          "equity_after": { "description": "Capital después de la pérdida.", "$ref": "#/$defs/decimal" },
+          "drawdown_after_pct": { "description": "Caída desde el máximo después de la pérdida, en %.", "$ref": "#/$defs/decimal" },
+          "kill_switch": { "description": "Esta pérdida llevó la caída al kill switch: no hay más operaciones.", "type": "boolean" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "decimal": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" }
+  }
+}

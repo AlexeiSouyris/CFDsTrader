@@ -35,6 +35,7 @@ use cfds_gateway::academy::{AcademyRoutes, is_academy_route, respond_academy};
 use cfds_gateway::academy_replay::{
     PgBars, ReplayDeps, ReplaySessions, is_replay_route, respond_replay,
 };
+use cfds_gateway::academy_tools::{is_academy_tools_route, respond_academy_tools};
 use cfds_gateway::context::{ContextConfig, is_context_route, respond_context};
 use cfds_gateway::emotions::{is_emotions_route, respond_emotions};
 use cfds_gateway::energy::{EnergyConfig, is_energy_route, respond_energy};
@@ -436,6 +437,13 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
         paper_reply(&state, req).await
     } else if is_replay_route(req.uri().path()) {
         replay_reply(&state, req).await
+    } else if is_academy_tools_route(req.uri().path()) {
+        respond_academy_tools(
+            &state.lab.risk,
+            req.method().as_str(),
+            req.uri().path(),
+            req.uri().query(),
+        )
     } else if is_academy_route(req.uri().path()) {
         academy_reply(&state, req).await
     } else if is_status_route(req.uri().path()) {
