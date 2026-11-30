@@ -53,11 +53,15 @@ export default defineConfig({
           }),
       },
     },
-    // El diccionario interactivo lee `docs/GLOSARIO.md` (única fuente de las definiciones, #171).
+    // El diccionario interactivo lee `docs/GLOSARIO.md` (única fuente de las definiciones, #171) y
+    // el gráfico de TradingView, `config/tradingview.toml` (#943).
     fs: {
       allow: [
         fileURLToPath(new URL('.', import.meta.url)),
         fileURLToPath(new URL('../docs', import.meta.url)),
+        // los símbolos de TradingView (#943). Vite pide una carpeta para `?raw`; `config/` no tiene
+        // secretos (van en `.env`, que Vite niega siempre)
+        fileURLToPath(new URL('../config', import.meta.url)),
       ],
     },
   },
