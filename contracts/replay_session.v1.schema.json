@@ -18,6 +18,7 @@
     "exam_bars": { "type": "integer", "minimum": 1 },
     "cursor": { "description": "Número de la última vela visible (empieza en warmup_bars − 1).", "type": "integer", "minimum": 0 },
     "bars": { "description": "Las velas visibles hasta el cursor (al crear, el calentamiento).", "type": "array", "items": { "$ref": "#/$defs/bar" } },
+    "flow": { "description": "Solo en un examen de flujo (#981): niveles de sesión formados hasta el cursor, flujo estimado de cada vela visible y el toque que espera respuesta. Las demás sesiones no lo traen.", "$ref": "#/$defs/flow" },
     "rules": {
       "description": "Las reglas con las que se califica, para mostrarlas antes (umbrales provisorios del dueño y límites de config/risk.toml).",
       "type": "object",
@@ -27,6 +28,7 @@
         "trades_per_exam": { "type": "integer", "minimum": 1 },
         "pivots_per_exam": { "description": "Pivotes marcados como mínimo en un examen de pivotes (#800). Opcional: las sesiones de antes no lo traen.", "type": "integer", "minimum": 1 },
         "judgements_per_exam": { "description": "Velas juzgadas como mínimo en un examen de Bruni (#968). Opcional: las sesiones de antes no lo traen.", "type": "integer", "minimum": 1 },
+        "flow_touches_per_exam": { "description": "Toques del motor como mínimo en un examen de flujo (#981). Opcional: las sesiones de antes no lo traen.", "type": "integer", "minimum": 1 },
         "level_tolerance_atr": { "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" },
         "stop_min_atr": { "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" },
         "stop_max_atr": { "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" },
@@ -38,7 +40,56 @@
   "$defs": {
     "session_id": { "type": "string", "pattern": "^rp-[0-9a-f]{16}$" },
     "seed": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
-    "kind": { "description": "practice: sin nota; levels: marcar niveles; trades: operar con proceso; pivots: marcar pivotes confirmados (#800); bruni: juzgar las condiciones de las reglas de Bruni contra la lente del motor (#968), siempre en el US100 y en 15 m.", "enum": ["practice", "levels", "trades", "pivots", "bruni"] },
+    "kind": { "description": "practice: sin nota; levels: marcar niveles; trades: operar con proceso; pivots: marcar pivotes confirmados (#800); bruni: juzgar las condiciones de las reglas de Bruni contra la lente del motor (#968), siempre en el US100 y en 15 m; flow: en cada toque de un nivel de sesión que marca el motor, elegir el nivel y juzgar agotamiento y divergencia (#981; siempre velas de 15 m de un día con sesión).", "enum": ["practice", "levels", "trades", "pivots", "bruni", "flow"] },
+    "signed": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+    "flow": {
+      "description": "Lo visible de un examen de flujo (#981), calculado por el motor (cfds_liquidity::session_flow) solo con las velas hasta el cursor, con los parámetros de config/session_flow.toml.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["params", "levels", "bars", "pending_touch"],
+      "properties": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["touch_tolerance_atr", "exhaustion_bars", "pivot_strength", "atr_period"],
+          "properties": {
+            "touch_tolerance_atr": { "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" },
+            "exhaustion_bars": { "type": "integer", "minimum": 2 },
+            "pivot_strength": { "type": "integer", "minimum": 1 },
+            "atr_period": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "levels": {
+          "description": "Los niveles de sesión formados hasta el cierre de la vela del cursor (todos, cada vez).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "price", "from_index"],
+            "properties": {
+              "kind": { "$ref": "academy_session_flow.v1.schema.json#/$defs/level_kind" },
+              "price": { "$ref": "#/$defs/price" },
+              "from_index": { "description": "La primera vela que empezó con el nivel ya formado (la primera que lo puede tocar).", "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "bars": {
+          "description": "El flujo estimado de las velas: al abrir, todas las visibles; en un paso (replay_step.v1), solo las nuevas.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["index", "est_delta", "cum_delta"],
+            "properties": {
+              "index": { "type": "integer", "minimum": 0 },
+              "est_delta": { "description": "Delta ESTIMADO de la vela (no es el delta real); null sin volumen.", "oneOf": [{ "$ref": "#/$defs/signed" }, { "type": "null" }] },
+              "cum_delta": { "description": "Acumulado desde la apertura de la sesión del día; null fuera de la sesión.", "oneOf": [{ "$ref": "#/$defs/signed" }, { "type": "null" }] }
+            }
+          }
+        },
+        "pending_touch": { "description": "La vela del cursor si el motor la marca como toque y todavía no tiene respuesta (replay_flow_answer.v1); mientras tanto no se puede avanzar. null si no.", "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }] }
+      }
+    },
     "price": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
     "bar": {
       "description": "Una vela cerrada, sin su fecha real.",

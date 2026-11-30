@@ -8,6 +8,7 @@
 //! - [`progress`]: eventos (`academy_event.v1`) → `academy_progress.v1`.
 //! - [`pg::PgAcademy`]: la tabla `academy_events` (migración 0052), de solo agregar.
 //! - [`replay`]: sesiones de replay de los exámenes (semilla, fecha oculta, cursor del motor).
+//! - [`flow_exam`]: el examen de replay de nivel + flujo de la lección 11.7 (#981).
 //! - [`grade::grade`]: la calificación de una sesión terminada (`exam_result.v1`), proceso
 //!   separado del R.
 //! - [`lesson_doc`]: el texto de cada lección (`docs/academia/*.md`): formato, aviso, sin
@@ -19,6 +20,7 @@
 
 pub mod bruni;
 pub mod catalog;
+pub mod flow_exam;
 pub mod grade;
 pub mod lesson_doc;
 pub mod pg;

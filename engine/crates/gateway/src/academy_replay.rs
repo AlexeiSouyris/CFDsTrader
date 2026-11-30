@@ -10,6 +10,7 @@
 //! | `POST /api/v1/academy/replay/{id}/orders` | `replay_order.v1#/$defs/request` → `replay_order.v1` |
 //! | `POST /api/v1/academy/replay/{id}/judgements` | `replay_judgement.v1#/$defs/request` → `replay_judgement.v1` (#968) |
 //! | `POST /api/v1/academy/replay/{id}/lens` | → `bruni_lens.v1` con las velas hasta el cursor, sin fechas (#968) |
+//! | `POST /api/v1/academy/replay/{id}/flow` | `replay_flow_answer.v1#/$defs/request` → `replay_flow_answer.v1` (examen de flujo, #981) |
 //! | `POST /api/v1/academy/replay/{id}/finish` | → `exam_result.v1` (y la sesión se cierra) |
 //!
 //! Todas son `POST` con los chequeos de escritura del gateway ([`crate::paper::write_guard`]):
@@ -23,6 +24,7 @@ use std::collections::BTreeMap;
 use std::sync::Mutex;
 
 use cfds_academy::bruni::{JudgementRequest, LensDeps, session_lens};
+use cfds_academy::flow_exam::{FlowAnswerRequest, open_flow_session};
 use cfds_academy::grade::{GradeConfig, ReplayCosts, grade, with_bruni};
 use cfds_academy::replay::{
     BarRange, BarStore, MarkRequest, OrderRequest, ProcessRules, ReplayError, ReplayKind,
@@ -372,6 +374,10 @@ pub async fn respond_replay<B: BarStore, S: AcademyStore>(
             Err(reply) => return reply,
         },
         "lens" => return lens(bars, sessions, deps, id).await,
+        "flow" => match parse::<FlowAnswerRequest>(req.body, "replay_flow_answer") {
+            Ok(r) => sessions.with(id, |s| s.answer_flow(r).map(|v| json(&v))),
+            Err(reply) => return reply,
+        },
         "finish" => {
             let member = routes.member_id.as_str();
             return finish(bars, store, member, sessions, deps, academy, id, now).await;
@@ -515,7 +521,19 @@ async fn open<B: BarStore>(
         Err(e) => return error(e),
     };
     let cfg = &academy.replay;
-    match open_session(bars, cfg, &deps.split, r.kind, r.lesson_id, seed, nanos).await {
+    let opened = if r.kind == ReplayKind::Flow {
+        // el examen de flujo (#981) sortea un día con sesión y necesita config/session_flow.toml
+        let Some(flow) = deps.session_flow.as_ref() else {
+            return text(
+                503,
+                "el examen de flujo no está disponible (sin config/session_flow.toml)",
+            );
+        };
+        open_flow_session(bars, cfg, &deps.split, flow, r.lesson_id, seed, nanos).await
+    } else {
+        open_session(bars, cfg, &deps.split, r.kind, r.lesson_id, seed, nanos).await
+    };
+    match opened {
         Ok(s) => {
             let view = json(&s.view(cfg, deps.rules));
             sessions.insert(s, cfg.max_sessions);

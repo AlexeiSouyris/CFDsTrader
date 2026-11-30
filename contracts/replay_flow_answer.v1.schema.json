@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/replay_flow_answer.v1.schema.json",
+  "title": "Replay flow answer v1",
+  "description": "La respuesta del estudiante en un toque de un examen de flujo de la Academia (#981, lección 11.7): respuesta de POST /api/v1/academy/replay/{session_id}/flow (el pedido es $defs/request). Solo vale en la vela del cursor, si el motor la marca como toque, una vez, y con un nivel que ya existía al empezar esa vela. No dice si acertó: eso sale en exam_result.v1 al terminar.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["answer_id", "bar_index", "level", "exhaustion", "divergence"],
+  "properties": {
+    "answer_id": { "description": "Número de la respuesta dentro de la sesión (1, 2, ...).", "type": "integer", "minimum": 1 },
+    "bar_index": { "description": "La vela del toque (el cursor cuando se contestó).", "type": "integer", "minimum": 0 },
+    "level": { "$ref": "academy_session_flow.v1.schema.json#/$defs/level_kind" },
+    "exhaustion": { "$ref": "#/$defs/exhaustion" },
+    "divergence": { "$ref": "#/$defs/divergence" }
+  },
+  "$defs": {
+    "exhaustion": { "description": "sellers: agotamiento de vendedores; buyers: de compradores; none: ninguno.", "enum": ["sellers", "buyers", "none"] },
+    "divergence": { "description": "bearish: divergencia bajista confirmada en la vela; bullish: alcista; none: ninguna.", "enum": ["bearish", "bullish", "none"] },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "exhaustion", "divergence"],
+      "properties": {
+        "level": { "$ref": "academy_session_flow.v1.schema.json#/$defs/level_kind" },
+        "exhaustion": { "$ref": "#/$defs/exhaustion" },
+        "divergence": { "$ref": "#/$defs/divergence" }
+      }
+    }
+  }
+}

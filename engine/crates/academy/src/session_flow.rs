@@ -11,8 +11,8 @@ use cfds_backtest::research_period;
 use cfds_core::{Candle, InstrumentId, Timeframe, decimal_str};
 use cfds_indicators::wilder_atr;
 use cfds_liquidity::{
-    FlowBar, SessionFlowConfig, SessionLevel, SessionLevelKind, prior_session, session_flow,
-    session_levels,
+    FlowBar, SessionFlowConfig, SessionLevel, SessionLevelKind, SessionLevels, prior_session,
+    session_flow, session_levels,
 };
 use cfds_market_data::{Period, Session, SplitConfig, plan};
 use chrono::{DateTime, NaiveDate, TimeDelta, Utc};
@@ -123,27 +123,117 @@ pub async fn session_flow_day<S: BarStore>(
             "ese instrumento no está en el replay de la Academia",
         ));
     }
-    let (Some(session), Some(tick)) = (deps.sessions.get(id), deps.cfg.ticks.get(id)) else {
+    if !deps.sessions.contains_key(id) || !deps.cfg.ticks.contains_key(id) {
         return Err(WidgetError::Invalid(
             "ese instrumento no tiene sesión o tick en config/session_flow.toml",
         ));
+    }
+    let mut rng = SplitMix64::new(seed);
+    let accept = |_: &[Candle], _: &SessionLevels| true;
+    let drawn = match draw_day(store, split, id, deps, &mut rng, max_draws, accept).await {
+        Ok(Some(d)) => d,
+        Ok(None) => return Err(WidgetError::NoCandle(max_draws)),
+        Err(DrawFail::NoData) => return Err(WidgetError::NoData(id.to_string())),
+        Err(DrawFail::Store(e)) => return Err(WidgetError::Store(e)),
+    };
+    let DrawnDay {
+        day,
+        p_open,
+        levels,
+        bars,
+        ..
+    } = drawn;
+    let tf = Timeframe::M15;
+    let atr = wilder_atr(&bars, deps.atr_period);
+    let flow = session_flow(&bars, &atr, &levels, deps.pivot_strength, &deps.cfg);
+    let skip = bars.partition_point(|c| c.start < p_open);
+    Ok(SessionFlowDay {
+        instrument_id: id.clone(),
+        instruments: instruments.to_vec(),
+        seed: seed.to_string(),
+        timeframe: tf,
+        day,
+        open: levels.open,
+        close: levels.close,
+        prior_day: levels.prior.map(|p| p.0),
+        params: FlowParams {
+            opening_range_minutes: deps.cfg.opening_range_minutes,
+            initial_balance_minutes: deps.cfg.initial_balance_minutes,
+            value_area: deps.cfg.value_area,
+            touch_tolerance_atr: deps.cfg.touch_tolerance_atr,
+            exhaustion_bars: deps.cfg.exhaustion_bars,
+            pivot_strength: deps.pivot_strength,
+            atr_period: deps.atr_period,
+        },
+        candles: bars[skip..]
+            .iter()
+            .map(|c| FlowCandle {
+                start: c.start,
+                open: c.open,
+                high: c.high,
+                low: c.low,
+                close: c.close,
+                volume: c.volume,
+            })
+            .collect(),
+        atr: atr[skip..]
+            .iter()
+            .map(|a| AtrValue(a.map(|v| v.round_dp(4).normalize())))
+            .collect(),
+        levels: levels.levels,
+        flow: flow[skip..].to_vec(),
+    })
+}
+
+/// Un día sorteado con su sesión anterior: las velas cerradas desde el calentamiento hasta el
+/// cierre del día y sus niveles de sesión.
+#[derive(Debug, Clone)]
+pub(crate) struct DrawnDay {
+    pub day: NaiveDate,
+    /// Apertura de la sesión anterior (desde acá se muestra el día).
+    pub p_open: DateTime<Utc>,
+    pub levels: SessionLevels,
+    pub bars: Vec<Candle>,
+    /// El período de investigación del instrumento (hasta el inicio del fuera de muestra).
+    pub research: Period,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum DrawFail {
+    NoData,
+    Store(String),
+}
+
+/// Sortea con `rng` un día con sesión del período de investigación de `id` (velas de 15 m). Un día
+/// sirve si tiene el rango de apertura y el día anterior completos, todas sus velas cerraron antes
+/// del fuera de muestra y `accept` lo acepta. `Ok(None)` si en `max_draws` sorteos no apareció.
+/// Lo usan el interactivo de las lecciones 11.5 a 11.7 y el examen de flujo (#981).
+pub(crate) async fn draw_day<S: BarStore>(
+    store: &S,
+    split: &SplitConfig,
+    id: &InstrumentId,
+    deps: &SessionFlowDeps,
+    rng: &mut SplitMix64,
+    max_draws: usize,
+    accept: impl Fn(&[Candle], &SessionLevels) -> bool,
+) -> Result<Option<DrawnDay>, DrawFail> {
+    let (Some(session), Some(tick)) = (deps.sessions.get(id), deps.cfg.ticks.get(id)) else {
+        return Err(DrawFail::NoData);
     };
     let tf = Timeframe::M15;
-    let no_data = || WidgetError::NoData(id.to_string());
     let (first, last) = store
         .range(id, tf)
         .await
-        .map_err(WidgetError::Store)?
-        .ok_or_else(no_data)?;
-    let split_plan = plan(first, last, split).map_err(|_| no_data())?;
+        .map_err(DrawFail::Store)?
+        .ok_or(DrawFail::NoData)?;
+    let split_plan = plan(first, last, split).map_err(|_| DrawFail::NoData)?;
     let research_end = split_plan.out_of_sample.start;
     // el primer día sorteable deja lugar a la sesión anterior y al calentamiento
     let earliest = first + TimeDelta::days(WARMUP_DAYS + 7);
     let days = (research_end - earliest).num_days() - 1;
     if days <= 0 {
-        return Err(no_data());
+        return Err(DrawFail::NoData);
     }
-    let mut rng = SplitMix64::new(seed);
     for _ in 0..max_draws {
         let offset =
             i64::try_from(rng.below(usize::try_from(days).unwrap_or(usize::MAX))).unwrap_or(0);
@@ -165,7 +255,7 @@ pub async fn session_flow_day<S: BarStore>(
         let bars: Vec<Candle> = store
             .bars(id, tf, from, close)
             .await
-            .map_err(WidgetError::Store)?
+            .map_err(DrawFail::Store)?
             .into_iter()
             .filter(|c| c.end() <= close)
             .collect();
@@ -173,48 +263,22 @@ pub async fn session_flow_day<S: BarStore>(
             continue;
         };
         let has = |k: SessionLevelKind| levels.levels.iter().any(|l| l.kind == k);
-        if !has(SessionLevelKind::OrHigh) || !has(SessionLevelKind::PdHigh) {
+        if !has(SessionLevelKind::OrHigh)
+            || !has(SessionLevelKind::PdHigh)
+            || !accept(&bars, &levels)
+        {
             continue;
         }
-        let atr = wilder_atr(&bars, deps.atr_period);
-        let flow = session_flow(&bars, &atr, &levels, deps.pivot_strength, &deps.cfg);
-        let skip = bars.partition_point(|c| c.start < p_open);
-        return Ok(SessionFlowDay {
-            instrument_id: id.clone(),
-            instruments: instruments.to_vec(),
-            seed: seed.to_string(),
-            timeframe: tf,
+        return Ok(Some(DrawnDay {
             day,
-            open: levels.open,
-            close: levels.close,
-            prior_day: levels.prior.map(|p| p.0),
-            params: FlowParams {
-                opening_range_minutes: deps.cfg.opening_range_minutes,
-                initial_balance_minutes: deps.cfg.initial_balance_minutes,
-                value_area: deps.cfg.value_area,
-                touch_tolerance_atr: deps.cfg.touch_tolerance_atr,
-                exhaustion_bars: deps.cfg.exhaustion_bars,
-                pivot_strength: deps.pivot_strength,
-                atr_period: deps.atr_period,
+            p_open,
+            levels,
+            bars,
+            research: Period {
+                start: first,
+                end: research_end,
             },
-            candles: bars[skip..]
-                .iter()
-                .map(|c| FlowCandle {
-                    start: c.start,
-                    open: c.open,
-                    high: c.high,
-                    low: c.low,
-                    close: c.close,
-                    volume: c.volume,
-                })
-                .collect(),
-            atr: atr[skip..]
-                .iter()
-                .map(|a| AtrValue(a.map(|v| v.round_dp(4).normalize())))
-                .collect(),
-            levels: levels.levels,
-            flow: flow[skip..].to_vec(),
-        });
+        }));
     }
-    Err(WidgetError::NoCandle(max_draws))
+    Ok(None)
 }

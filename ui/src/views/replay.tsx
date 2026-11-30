@@ -7,12 +7,14 @@
  * viaja hasta el final. La UI no calcula nada de trading.
  *
  * El examen de una lección (#826) se empieza desde la Academia y se sigue acá: al terminar, se
- * vuelve a pedir el progreso y se muestra lo que dice el motor de la lección.
+ * vuelve a pedir el progreso y se muestra lo que dice el motor de la lección. En el examen de nivel
+ * + flujo (#981) el motor para el cursor en cada toque y el panel pide la respuesta.
  */
 import { useState, type KeyboardEvent } from 'react'
 
 import { BruniPractice, BruniResult } from '@/components/ui/replay-bruni'
 import { ReplayChart } from '@/components/ui/replay-chart'
+import { FlowPanel } from '@/components/ui/replay-flow'
 import { LessonExamBanner, LessonVerdict } from '@/components/ui/replay-lesson'
 import { MarkForm, SessionLog, StudyTicket, type Picked } from '@/components/ui/replay-tools'
 import { ReplayResult } from '@/components/ui/replay-result'
@@ -25,6 +27,7 @@ import { instrumentLabel, useInstrumentNames } from '@/lib/liquidity-api'
 import { GatewayError } from '@/lib/paper-api'
 import { cn } from '@/lib/utils'
 import {
+  answerFlow,
   barLabel,
   finishReplay,
   fresh,
@@ -34,10 +37,18 @@ import {
   openReplay,
   orderReplay,
   stepReplay,
+  withFlow,
   withStep,
   type Live,
 } from '@/lib/replay-api'
-import type { MarkRequest, OrderRequest, ReplayKind, SessionRequest } from '@/lib/replay-contracts'
+import type {
+  FlowAnswerRequest,
+  MarkRequest,
+  OrderRequest,
+  ReplayKind,
+  SessionRequest,
+} from '@/lib/replay-contracts'
+import { LEVEL_NAME } from '@/lib/widget-session-flow-api'
 
 const STEPS = [1, 5, 20, 100] as const
 
@@ -94,7 +105,13 @@ export function ReplayView() {
     live &&
     run(async () => {
       const st = await stepReplay(live.session.session_id, n)
-      setLive({ ...live, bars: withStep(live.bars, st), cursor: st.cursor, done: st.done })
+      setLive({
+        ...live,
+        bars: withStep(live.bars, st),
+        cursor: st.cursor,
+        done: st.done,
+        flow: withFlow(live.flow, st),
+      })
     })
   const mark = (req: MarkRequest) =>
     live &&
@@ -107,6 +124,14 @@ export function ReplayView() {
     run(async () => {
       const o = await orderReplay(live.session.session_id, req)
       setLive({ ...live, orders: [...live.orders, o] })
+    })
+
+  const answer = (req: FlowAnswerRequest) =>
+    live &&
+    run(async () => {
+      const a = await answerFlow(live.session.session_id, req)
+      const flow = live.flow && { ...live.flow, pending_touch: null }
+      setLive({ ...live, answers: [...live.answers, a], flow })
     })
 
   const finish = () =>
@@ -177,7 +202,7 @@ export function ReplayView() {
     )
   }
 
-  const { session: s, bars, cursor, done, marks, orders, result } = live
+  const { session: s, bars, cursor, done, marks, orders, flow, answers, result } = live
   const closed = result !== null
   const lessonId = s.lesson_id
   const total = s.warmup_bars + s.exam_bars
@@ -187,9 +212,11 @@ export function ReplayView() {
   const bruni =
     s.kind === 'bruni' ||
     (s.kind === 'practice' && s.timeframe === '15m' && LENS_INSTRUMENTS.includes(s.instrument_id))
+  // examen de flujo: el motor no deja avanzar con un toque sin respuesta (#981)
+  const waiting = flow !== null && flow.pending_touch === cursor
   const onKey = (e: KeyboardEvent) => {
     const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement
-    if (e.key === 'ArrowRight' && !busy && !done && !closed && !typing) {
+    if (e.key === 'ArrowRight' && !busy && !done && !closed && !waiting && !typing) {
       e.preventDefault()
       void step(1)
     }
@@ -222,6 +249,12 @@ export function ReplayView() {
             digits={digits}
             onPick={closed ? undefined : setPicked}
             lines={[
+              // examen de flujo: los niveles de sesión que ya formó el motor
+              ...(flow?.levels ?? []).map((l) => ({
+                price: l.price,
+                label: LEVEL_NAME[l.kind],
+                tone: 'order' as const,
+              })),
               // al terminar, los niveles del motor (calculados hasta el cursor del final)
               ...(result?.levels?.engine_levels ?? []).map((price) => ({
                 price,
@@ -258,7 +291,7 @@ export function ReplayView() {
               <button
                 key={n}
                 type="button"
-                disabled={busy || done || closed}
+                disabled={busy || done || closed || waiting}
                 onClick={() => void step(n)}
                 className={button}
               >
@@ -303,8 +336,20 @@ export function ReplayView() {
                 busy={busy}
               />
             )}
-            <MarkForm picked={picked} busy={busy} onMark={(r) => void mark(r)} />
-            <StudyTicket at={bars.at(-1)} busy={busy || done} onOrder={(r) => void order(r)} />
+            {flow ? (
+              <FlowPanel
+                flow={flow}
+                cursor={cursor}
+                answers={answers}
+                busy={busy}
+                onAnswer={(r) => void answer(r)}
+              />
+            ) : (
+              <>
+                <MarkForm picked={picked} busy={busy} onMark={(r) => void mark(r)} />
+                <StudyTicket at={bars.at(-1)} busy={busy || done} onOrder={(r) => void order(r)} />
+              </>
+            )}
           </div>
         )}
       </div>
@@ -339,6 +384,9 @@ export function ReplayView() {
         {decimal(r.max_risk_pct)} % por operación; niveles con tolerancia de{' '}
         {decimal(r.level_tolerance_atr)} ATR.{' '}
         {s.kind === 'practice' && 'En la práctica no hay nota.'}
+        {s.kind === 'flow' &&
+          r.flow_touches_per_exam !== undefined &&
+          ` En el de nivel + flujo: al menos ${r.flow_touches_per_exam} toques del motor y la nota de los toques al umbral de la Academia.`}
       </p>
     </section>
   )

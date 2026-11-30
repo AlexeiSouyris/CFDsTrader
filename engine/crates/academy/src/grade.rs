@@ -7,7 +7,8 @@
 //!   risk_within_limit (risk_pct <= el del ticket), plan_written, one_position (ninguna anterior
 //!   abierta en t)
 //! sesión: enough_trades (examen de operaciones), level_precision (examen de niveles),
-//!   enough_pivots y pivot_precision (examen de pivotes, #800)
+//!   enough_pivots y pivot_precision (examen de pivotes, #800), enough_touches y flow_score
+//!   (examen de flujo, #981; ver crate::flow_exam)
 //! niveles: los soportes y resistencias del motor (patterns) con las velas hasta el cursor final;
 //!   una marca acierta si queda a level_tolerance_atr × ATR(cursor) de un nivel del motor
 //! pivotes: los pivotes confirmados del motor (fuerza N de patterns) con las velas hasta el cursor
@@ -35,6 +36,7 @@ use chrono_tz::Tz;
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde::{Deserialize, Serialize};
 
+use crate::flow_exam::{FlowGrade, flow_grade};
 use crate::replay::{
     MarkKind, OrderSide, ProcessRules, ReplayConfig, ReplayError, ReplayKind, ReplaySession,
 };
@@ -58,6 +60,10 @@ pub enum Rule {
     EnoughJudgements,
     /// Examen de Bruni (#968): precisión de los juicios >= el umbral de preguntas.
     JudgementAccuracy,
+    /// Al menos `flow_touches_per_exam` toques del motor vistos (#981).
+    EnoughTouches,
+    /// Nota de los toques >= el umbral de preguntas (#981).
+    FlowScore,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -195,6 +201,9 @@ pub struct ExamResult {
     /// Opcional en el contrato (llegó con #968): los juicios de las reglas de Bruni.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bruni: Option<crate::bruni::BruniGrade>,
+    /// Solo en el examen de flujo (#981); opcional en el contrato.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flow: Option<FlowGrade>,
     pub revealed: Revealed,
     pub graded_at: DateTime<Utc>,
 }
@@ -219,7 +228,7 @@ pub struct GradeConfig<'a> {
     pub catalog_version: &'a str,
 }
 
-fn pct(n: usize, d: usize) -> Option<Decimal> {
+pub(crate) fn pct(n: usize, d: usize) -> Option<Decimal> {
     (d > 0).then(|| {
         (Decimal::from(n) * Decimal::ONE_HUNDRED / Decimal::from(d))
             .round_dp_with_strategy(2, RoundingStrategy::ToZero)
@@ -354,6 +363,7 @@ pub fn grade(
     }
     let mut rules = Vec::new();
     let mut levels = None;
+    let mut flow = None;
     match s.kind {
         ReplayKind::Trades => rules.push(check(
             Rule::EnoughTrades,
@@ -366,6 +376,16 @@ pub fn grade(
             levels = Some(g);
         }
         ReplayKind::Pivots | ReplayKind::Practice | ReplayKind::Bruni => {}
+        ReplayKind::Flow => {
+            let g = flow_grade(s)?;
+            rules.push(check(
+                Rule::EnoughTouches,
+                g.touches >= cfg.replay.flow_touches_per_exam,
+            ));
+            let ok = g.score_pct.is_some_and(|p| p >= cfg.pass_pct);
+            rules.push(check(Rule::FlowScore, ok));
+            flow = Some(g);
+        }
     }
     // Los pivotes se califican en su examen; en otra sesión con marcas de pivotes, solo se muestran.
     let pivot_marks = s.marks.iter().any(|m| m.kind != MarkKind::Level);
@@ -395,6 +415,7 @@ pub fn grade(
         levels,
         pivots,
         bruni: None,
+        flow,
         revealed: Revealed {
             instrument_id: s.draw.instrument_id.clone(),
             timeframe: s.draw.timeframe,
