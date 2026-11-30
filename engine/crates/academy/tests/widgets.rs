@@ -3,19 +3,23 @@
 
 mod common;
 
+use cfds_academy::grade::ReplayCosts;
 use cfds_academy::replay::{BarStore, OrderSide};
 use cfds_academy::widgets::{
-    CandleSpreadRequest, PositionPnlRequest, WidgetError, candle_spread, position_pnl,
+    CandleSpreadRequest, NewsFillRequest, NewsRelease, PositionPnlRequest, ReleaseStore,
+    WidgetError, candle_spread, news_fill, position_pnl,
 };
+use cfds_backtest::{BacktestConfig, Commission, InstrumentCosts};
 use cfds_core::{Candle, InstrumentId, Timeframe};
 use cfds_market_data::{SplitConfig, plan};
-use chrono::{DateTime, Datelike, Utc, Weekday};
+use chrono::{DateTime, Datelike, NaiveTime, Utc, Weekday};
 use common::{assert_valid, def_validator};
 use rust_decimal::Decimal;
 use rust_decimal::dec;
 use serde_json::json;
 
 const SPLIT: &str = include_str!("../../../../config/data_split.toml");
+const BACKTEST: &str = include_str!("../../../../config/backtest.toml");
 
 fn pnl(side: OrderSide, size: Decimal, entry: Decimal, exit: Decimal) -> PositionPnlRequest {
     PositionPnlRequest {
@@ -328,5 +332,185 @@ fn candle_spread_request_follows_its_contract() {
     ] {
         assert!(!v.is_valid(&bad), "{bad}");
         assert!(serde_json::from_value::<CandleSpreadRequest>(bad).is_err());
+    }
+}
+
+/// Publicaciones de prueba (las de antes de `to` y después de `from`).
+struct Releases(Vec<NewsRelease>);
+
+impl ReleaseStore for Releases {
+    async fn releases(
+        &self,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<NewsRelease>, String> {
+        Ok(self
+            .0
+            .iter()
+            .filter(|r| r.published_at >= from && r.published_at <= to)
+            .cloned()
+            .collect())
+    }
+}
+
+fn release(series: &str, at: &str) -> NewsRelease {
+    NewsRelease {
+        series: series.into(),
+        published_at: at.parse().unwrap(),
+    }
+}
+
+fn cfd_costs() -> ReplayCosts {
+    ReplayCosts {
+        costs: InstrumentCosts {
+            spread: dec!(0.9),
+            tick: dec!(0.1),
+            commission: Commission::None,
+            funding_admin_fee_pct: dec!(3),
+            funding_day_count: dec!(360),
+        },
+        execution: BacktestConfig::from_toml(BACKTEST).unwrap().costs,
+        funding_cutoff: NaiveTime::from_hms_opt(22, 0, 0).unwrap(),
+        funding_tz: chrono_tz::UTC,
+    }
+}
+
+const NO_REQ: NewsFillRequest = NewsFillRequest {
+    instrument_id: None,
+    seed: None,
+};
+
+#[tokio::test]
+async fn news_fill_executes_each_decision_at_the_next_open_with_costs() {
+    let store = synthetic();
+    // un CPI (13:30 UTC) y un FOMC con hora en mitad de una vela (19:07 UTC); y uno en el fuera de muestra
+    let news = Releases(vec![
+        release("cpi", "2017-03-15T12:30:00Z"),
+        release("fomc_statement", "2018-06-13T18:07:00Z"),
+        release("cpi", "2020-11-12T13:30:00Z"),
+    ]);
+    let oos = plan(store.first, store.last, &split())
+        .unwrap()
+        .out_of_sample
+        .start;
+    let mut seen = std::collections::BTreeSet::new();
+    for seed in 0..20u64 {
+        let r = news_fill(
+            &store,
+            &news,
+            &split(),
+            &ids(),
+            &cfd_costs(),
+            &NO_REQ,
+            seed,
+            20,
+        )
+        .await
+        .unwrap();
+        assert!(r.release.published_at < oos, "nunca el fuera de muestra");
+        let at = &r.bars[r.release_index];
+        assert!(at.start <= r.release.published_at);
+        assert!(r.release.published_at < at.start + chrono::TimeDelta::minutes(15));
+        assert_eq!(r.executions.len(), r.bars.len());
+        assert_eq!(r.executions.last(), Some(&None));
+        // medio spread + slippage = 0,45 + (0,1 × 0,9 + 1 tick de 0,1) = 0,64
+        assert_eq!(r.adverse_points, dec!(0.64));
+        for (k, e) in r.executions.iter().enumerate().take(r.bars.len() - 1) {
+            let e = e.as_ref().unwrap();
+            assert_eq!(e.decision_close, r.bars[k].close);
+            assert_eq!(e.next_open, r.bars[k + 1].open);
+            assert_eq!(e.moved_points, r.bars[k + 1].open - r.bars[k].close);
+            assert_eq!(e.fill_long, e.next_open + dec!(0.64));
+            assert_eq!(e.fill_short, e.next_open - dec!(0.64));
+        }
+        assert_valid(
+            "academy_news_fill.v1.schema.json",
+            &serde_json::to_value(&r).unwrap(),
+        );
+        seen.insert(r.release.published_at);
+    }
+    assert_eq!(
+        seen.len(),
+        2,
+        "las dos publicaciones del período de investigación"
+    );
+    let fomc = Releases(vec![release("fomc_statement", "2018-06-13T18:07:00Z")]);
+    let r = news_fill(
+        &store,
+        &fomc,
+        &split(),
+        &ids(),
+        &cfd_costs(),
+        &NO_REQ,
+        3,
+        20,
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        r.bars[r.release_index].start.to_rfc3339(),
+        "2018-06-13T18:00:00+00:00"
+    );
+    assert_eq!((r.release_index, r.bars.len()), (8, 21));
+}
+
+#[tokio::test]
+async fn news_fill_without_releases_or_room_says_so() {
+    let store = synthetic();
+    let none = Releases(vec![]);
+    let e = news_fill(
+        &store,
+        &none,
+        &split(),
+        &ids(),
+        &cfd_costs(),
+        &NO_REQ,
+        1,
+        20,
+    )
+    .await;
+    assert!(matches!(e, Err(WidgetError::NoRelease(_))), "{e:?}");
+    // un sábado: no hay velas alrededor
+    let weekend = Releases(vec![release("cpi", "2017-03-18T12:30:00Z")]);
+    let e = news_fill(
+        &store,
+        &weekend,
+        &split(),
+        &ids(),
+        &cfd_costs(),
+        &NO_REQ,
+        1,
+        5,
+    )
+    .await;
+    assert!(matches!(e, Err(WidgetError::NoCandle(5))), "{e:?}");
+    let other = NewsFillRequest {
+        instrument_id: Some(InstrumentId::try_from("DE40".to_owned()).unwrap()),
+        seed: None,
+    };
+    let e = news_fill(
+        &store,
+        &weekend,
+        &split(),
+        &ids(),
+        &cfd_costs(),
+        &other,
+        1,
+        5,
+    )
+    .await;
+    assert!(matches!(e, Err(WidgetError::Invalid(_))), "{e:?}");
+}
+
+#[test]
+fn news_fill_request_follows_its_contract() {
+    let v = def_validator("academy_news_fill.v1.schema.json", "request");
+    for ok in [json!({}), json!({"instrument_id": "US100", "seed": "9"})] {
+        assert!(v.is_valid(&ok), "{ok}");
+        serde_json::from_value::<NewsFillRequest>(ok).unwrap();
+    }
+    for bad in [json!({"seed": 9}), json!({"x": 1})] {
+        assert!(!v.is_valid(&bad), "{bad}");
+        assert!(serde_json::from_value::<NewsFillRequest>(bad).is_err());
     }
 }

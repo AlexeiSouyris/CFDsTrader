@@ -49,8 +49,10 @@ El mínimo pesa mucho en operaciones chicas: 100 acciones de EE. UU. pagan 15 US
 
 ## Interactivo
 
-**Todavía no está en la app:** mientras tanto, la lección se aprende con el texto, el ejemplo y el ejercicio. Lo que va a haber: el replay de un día con una noticia fuerte: la orden se marca en una vela y se ejecuta en la
-siguiente, y se ve cuánto se movió el precio en el medio.
+Arriba de este texto, en **Interactivo**, está el replay de un día con una publicación oficial
+fuerte (comunicado del FOMC, CPI o informe de empleo): avanzás vela por vela, mandás la orden al
+cierre de una vela y se ejecuta en la apertura de la siguiente. El motor muestra cuánto se movió el
+precio en el medio y a qué precio te tocó, con medio spread y slippage.
 
 ## Ejemplo resuelto
 

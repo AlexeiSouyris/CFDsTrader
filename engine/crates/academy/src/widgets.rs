@@ -6,15 +6,23 @@
 //! - [`candle_spread`]: lección 2.1, `academy_candle_spread.v1`: una vela real de 15 minutos
 //!   sorteada con una semilla **solo dentro del período de investigación** (la misma guardia que
 //!   el replay), con el spread típico del catálogo al lado.
+//! - [`news_fill`]: lección 2.3, `academy_news_fill.v1`: las velas de 15 minutos alrededor de una
+//!   publicación oficial (FOMC, CPI o empleo) del período de investigación, y para cada vela `t`
+//!   lo que pasa si la orden se decide al cierre de `t`: se ejecuta en la apertura de `t+1`, con
+//!   medio spread y slippage (`fill_price` del backtest).
+
+use std::future::Future;
 
 use cfds_backtest::research::program4::SplitMix64;
-use cfds_backtest::research_period;
-use cfds_core::{InstrumentId, Timeframe, decimal_str};
+use cfds_backtest::{Execution, fill_price, research_period};
+use cfds_core::{Candle, InstrumentId, Timeframe, decimal_str};
 use cfds_market_data::{Period, SplitConfig, plan};
+use cfds_strategy::Side;
 use chrono::{DateTime, TimeDelta, Utc};
 use rust_decimal::{Decimal, RoundingStrategy};
 use serde::{Deserialize, Serialize};
 
+use crate::grade::ReplayCosts;
 use crate::replay::{BarStore, OrderSide};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -25,7 +33,9 @@ pub enum WidgetError {
     NoData(String),
     #[error("ningún día sorteado tuvo velas ({0} intentos)")]
     NoCandle(usize),
-    #[error("no se pudieron leer las velas: {0}")]
+    #[error("no hay publicaciones oficiales en el período de investigación de {0}")]
+    NoRelease(String),
+    #[error("no se pudieron leer las velas o las publicaciones: {0}")]
     Store(String),
 }
 
@@ -242,6 +252,201 @@ pub async fn candle_spread<S: BarStore>(
             spread_pct_of_range: ratio(spread_points * Decimal::ONE_HUNDRED, range),
             stop_points: req.stop_points,
             spread_r: req.stop_points.and_then(|s| ratio(spread_points, s)),
+        });
+    }
+    Err(WidgetError::NoCandle(max_draws))
+}
+
+/// Una publicación oficial (`official_release.v1`): qué serie y cuándo estuvo disponible.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NewsRelease {
+    pub series: String,
+    pub published_at: DateTime<Utc>,
+}
+
+/// Las publicaciones oficiales guardadas. En producción, `official_releases` (el gateway).
+pub trait ReleaseStore: Sync {
+    /// Las no canceladas con hora en `[from, to]` y publicadas hasta `to`, en orden.
+    fn releases(
+        &self,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> impl Future<Output = Result<Vec<NewsRelease>, String>> + Send;
+}
+
+/// `academy_news_fill.v1#/$defs/request`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NewsFillRequest {
+    #[serde(default)]
+    pub instrument_id: Option<InstrumentId>,
+    #[serde(default)]
+    pub seed: Option<String>,
+}
+
+/// Qué pasa si la orden se decide al cierre de una vela.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NewsExecution {
+    /// Cierre de `t`: el precio que se ve al decidir.
+    #[serde(with = "decimal_str")]
+    pub decision_close: Decimal,
+    /// Apertura de `t+1`: el precio medio al que se ejecuta.
+    #[serde(with = "decimal_str")]
+    pub next_open: Decimal,
+    /// apertura de `t+1` − cierre de `t` (con signo).
+    #[serde(with = "decimal_str::signed")]
+    pub moved_points: Decimal,
+    /// Precio de una compra: apertura de `t+1` + medio spread + slippage.
+    #[serde(with = "decimal_str")]
+    pub fill_long: Decimal,
+    /// Precio de una venta: apertura de `t+1` − medio spread − slippage.
+    #[serde(with = "decimal_str")]
+    pub fill_short: Decimal,
+}
+
+/// `academy_news_fill.v1`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NewsFill {
+    pub instrument_id: InstrumentId,
+    pub instruments: Vec<InstrumentId>,
+    pub seed: String,
+    pub timeframe: Timeframe,
+    pub release: NewsRelease,
+    /// La vela en la que salió la publicación.
+    pub release_index: usize,
+    pub bars: Vec<SpreadCandle>,
+    /// Una por vela (mismo orden); la última es `None`: no hay vela siguiente a la vista.
+    pub executions: Vec<Option<NewsExecution>>,
+    #[serde(with = "decimal_str")]
+    pub spread_points: Decimal,
+    /// Lo que se paga en contra en cada ejecución: medio spread + slippage.
+    #[serde(with = "decimal_str")]
+    pub adverse_points: Decimal,
+}
+
+/// Velas a la vista antes y después de la de la publicación (15 m: 2 h antes, 3 h después). Es
+/// el tamaño de la ventana que se muestra, no un parámetro de trading.
+const NEWS_BEFORE: i32 = 8;
+const NEWS_AFTER: i32 = 12;
+
+fn spread_candle(c: &Candle) -> SpreadCandle {
+    SpreadCandle {
+        start: c.start,
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close,
+    }
+}
+
+/// Lección 2.3: sortea con `seed` una publicación oficial del período de investigación del
+/// instrumento y devuelve las velas de 15 m de alrededor, con la ejecución de cada vela `t` en la
+/// apertura de `t+1` (medio spread y slippage de `fill_price`, los costos del CFD del catálogo).
+/// Nunca toca el fuera de muestra. Hasta `max_draws` publicaciones.
+#[allow(clippy::too_many_arguments)]
+pub async fn news_fill<S: BarStore, R: ReleaseStore>(
+    store: &S,
+    releases: &R,
+    split: &SplitConfig,
+    instruments: &[InstrumentId],
+    costs: &ReplayCosts,
+    req: &NewsFillRequest,
+    seed: u64,
+    max_draws: usize,
+) -> Result<NewsFill, WidgetError> {
+    let Some(id) = req.instrument_id.as_ref().or(instruments.first()) else {
+        return Err(WidgetError::Invalid(
+            "no hay instrumentos en el replay de la Academia",
+        ));
+    };
+    if !instruments.contains(id) {
+        return Err(WidgetError::Invalid(
+            "ese instrumento no está en el replay de la Academia",
+        ));
+    }
+    let tf = Timeframe::M15;
+    let no_data = || WidgetError::NoData(id.to_string());
+    let (first, last) = store
+        .range(id, tf)
+        .await
+        .map_err(WidgetError::Store)?
+        .ok_or_else(no_data)?;
+    let split_plan = plan(first, last, split).map_err(|_| no_data())?;
+    let research_end = split_plan.out_of_sample.start;
+    let found = releases
+        .releases(first, research_end)
+        .await
+        .map_err(WidgetError::Store)?;
+    if found.is_empty() {
+        return Err(WidgetError::NoRelease(id.to_string()));
+    }
+    let step = tf.duration();
+    let side_fill =
+        |side, mid| fill_price(side, Execution::Entry, mid, &costs.costs, &costs.execution);
+    let adverse = side_fill(Side::Long, Decimal::ZERO);
+    let mut rng = SplitMix64::new(seed);
+    for _ in 0..max_draws {
+        let release = &found[rng.below(found.len())];
+        let at = release.published_at;
+        // inicio de la vela de 15 m en la que salió
+        let start = at - TimeDelta::seconds(at.timestamp().rem_euclid(step.num_seconds()));
+        let from = start - step * NEWS_BEFORE;
+        let to = start + step * (NEWS_AFTER + 1);
+        if from < first || to > research_end {
+            continue;
+        }
+        if research_period(
+            Period {
+                start: from,
+                end: to,
+            },
+            &split_plan,
+        )
+        .is_err()
+        {
+            continue;
+        }
+        let bars: Vec<Candle> = store
+            .bars(id, tf, from, to)
+            .await
+            .map_err(WidgetError::Store)?
+            .into_iter()
+            .filter(|c| c.start >= from && c.start + step <= to)
+            .collect();
+        let Some(release_index) = bars.iter().position(|c| c.start == start) else {
+            continue;
+        };
+        // hace falta ver algo antes y después de la publicación
+        if release_index < 2 || bars.len() - release_index < 3 {
+            continue;
+        }
+        let executions = bars
+            .iter()
+            .enumerate()
+            .map(|(k, c)| {
+                bars.get(k + 1).map(|next| NewsExecution {
+                    decision_close: c.close,
+                    next_open: next.open,
+                    moved_points: next.open - c.close,
+                    fill_long: side_fill(Side::Long, next.open),
+                    fill_short: side_fill(Side::Short, next.open),
+                })
+            })
+            .collect();
+        return Ok(NewsFill {
+            instrument_id: id.clone(),
+            instruments: instruments.to_vec(),
+            seed: seed.to_string(),
+            timeframe: tf,
+            release: release.clone(),
+            release_index,
+            bars: bars.iter().map(spread_candle).collect(),
+            executions,
+            spread_points: costs.costs.spread,
+            adverse_points: adverse,
         });
     }
     Err(WidgetError::NoCandle(max_draws))

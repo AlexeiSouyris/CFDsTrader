@@ -470,6 +470,12 @@ export const ROUTES: MockRoute[] = [
     body: candleSpread,
   },
   {
+    path: '/api/v1/academy/widgets/news_fill',
+    method: 'POST',
+    schema: 'academy_news_fill.v1.schema.json',
+    body: newsFill,
+  },
+  {
     path: '/api/v1/academy/events',
     method: 'POST',
     schema: 'academy_event.v1.schema.json',
@@ -512,6 +518,49 @@ function candleSpread(_query: URLSearchParams, request?: unknown): unknown {
     spread_pct_of_range: '20',
     stop_points: stop,
     spread_r: stop === null ? null : '0.23',
+  }
+}
+
+/**
+ * `academy_news_fill.v1` (#925): un día de ejemplo fijo con un CPI a las 12:30 UTC. El sorteo y
+ * las ejecuciones de verdad son del motor (`cfds_academy::widgets::news_fill`, con sus tests).
+ */
+function newsFill(_query: URLSearchParams, request?: unknown): unknown {
+  const req = (request ?? {}) as Record<string, string | null | undefined>
+  const bars = Array.from({ length: 21 }, (_, k) => {
+    const t = Date.parse('2017-03-15T10:30:00Z') + k * 900_000
+    const o = 2350 + (k % 7)
+    return {
+      start: new Date(t).toISOString().replace('.000', ''),
+      open: String(o),
+      high: String(o + 3),
+      low: String(o - 2),
+      close: String(o + 1),
+    }
+  })
+  const executions = bars.map((b, k) => {
+    const next = bars[k + 1]
+    if (!next) return null
+    const moved = Number(next.open) - Number(b.close)
+    return {
+      decision_close: b.close,
+      next_open: next.open,
+      moved_points: String(moved),
+      fill_long: `${next.open}.64`,
+      fill_short: `${Number(next.open) - 1}.36`,
+    }
+  })
+  return {
+    instrument_id: req.instrument_id ?? 'US500',
+    instruments: ['US500', 'US100', 'US30'],
+    seed: req.seed ?? '7',
+    timeframe: '15m',
+    release: { series: 'cpi', published_at: '2017-03-15T12:30:00Z' },
+    release_index: 8,
+    bars,
+    executions,
+    spread_points: '0.9',
+    adverse_points: '0.64',
   }
 }
 

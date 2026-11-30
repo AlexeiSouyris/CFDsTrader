@@ -96,3 +96,23 @@ for (const mobile of [false, true]) {
     expect(unmocked).toEqual([])
   })
 }
+
+for (const mobile of [false, true]) {
+  test(`2.3: orden al cierre, ejecución en la apertura siguiente${mobile ? ' (375 px)' : ''}`, async ({
+    page,
+  }) => {
+    if (mobile) await page.setViewportSize(MOBILE)
+    const { unmocked, errors } = await openView(page, 'academia', 'dark', async (p) => {
+      await p.route('**/api/v1/academy/lessons/*/doc', (r) => r.fulfill({ json: academyLessonDoc }))
+    })
+    const map = page.getByRole('navigation', { name: 'Mapa de niveles' })
+    await map.getByRole('button', { name: /^2\.3/ }).click()
+    const widget = page.locator('[data-widget="news-fill"]')
+    await widget.getByRole('button', { name: /Siguiente vela/ }).click()
+    await widget.getByRole('button', { name: 'Vender al cierre' }).click()
+    await expect(widget.locator('[data-news-fill]')).toContainText('Se ejecutó en la apertura')
+    await checks(page, '[data-widget="news-fill"]', mobile)
+    expect(errors).toEqual([])
+    expect(unmocked).toEqual([])
+  })
+}
