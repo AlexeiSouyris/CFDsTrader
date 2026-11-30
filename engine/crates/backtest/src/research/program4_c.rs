@@ -20,27 +20,20 @@
 //! Funciones puras sobre velas y barras cerradas: lo calculado para una vela no cambia con velas
 //! nuevas.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use cfds_core::{Candle, FuturesBar};
 use cfds_market_data::Session;
 use cfds_strategy::Side;
 use chrono::{DateTime, Datelike, Duration, NaiveDate, TimeZone, Utc, Weekday};
-use rust_decimal::prelude::ToPrimitive;
-use rust_decimal::{Decimal, RoundingStrategy};
+use rust_decimal::Decimal;
+
+pub use cfds_liquidity::profile::{Profile, ProfileBuilder};
 
 use super::program4::{Breakout, Structure, direction, execution_exit, is_valid, segment_starts};
 use super::{ChampionshipConfig, Plan, Program4Config, decision_allowed};
 
 // ── perfil de volumen ──────────────────────────────────────────────────────────────────────
-
-/// POC, borde de arriba (VAH) y de abajo (VAL) del área de valor.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Profile {
-    pub poc: Decimal,
-    pub vah: Decimal,
-    pub val: Decimal,
-}
 
 fn is_weekday(d: NaiveDate) -> bool {
     !matches!(d.weekday(), Weekday::Sat | Weekday::Sun)
@@ -84,109 +77,10 @@ pub fn session_minutes(cfg: &ChampionshipConfig) -> i64 {
     (day - (cfg.profile_session_start - cfg.profile_session_end)).num_minutes()
 }
 
-/// Ancho del casillero de una sesión que abre en `open`.
+/// Ancho del casillero de una sesión que abre en `open` (la regla está en
+/// [`cfds_liquidity::profile::bin_width`]).
 pub fn bin_width(open: Decimal, cfg: &ChampionshipConfig) -> Decimal {
-    let ticks = (cfg.profile_bin_fraction * open / cfg.tick)
-        .round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero)
-        .max(Decimal::ONE);
-    cfg.tick * ticks
-}
-
-/// Perfil de volumen que se arma barra a barra (casilleros en múltiplos de `w`).
-#[derive(Debug, Clone)]
-pub struct ProfileBuilder {
-    w: Decimal,
-    bins: BTreeMap<i64, Decimal>,
-    high: Option<Decimal>,
-    low: Option<Decimal>,
-}
-
-fn bin_of(price: Decimal, w: Decimal) -> i64 {
-    (price / w).floor().to_i64().unwrap_or(0)
-}
-
-impl ProfileBuilder {
-    pub fn new(w: Decimal) -> Self {
-        Self {
-            w,
-            bins: BTreeMap::new(),
-            high: None,
-            low: None,
-        }
-    }
-
-    /// Reparte el volumen de una barra en partes iguales a lo largo de [mínimo, máximo].
-    pub fn add(&mut self, high: Decimal, low: Decimal, volume: Decimal) {
-        self.high = Some(self.high.map_or(high, |h| h.max(high)));
-        self.low = Some(self.low.map_or(low, |l| l.min(low)));
-        if volume <= Decimal::ZERO {
-            return;
-        }
-        if high <= low {
-            *self.bins.entry(bin_of(low, self.w)).or_default() += volume;
-            return;
-        }
-        let range = high - low;
-        for k in bin_of(low, self.w)..=bin_of(high, self.w) {
-            let bottom = Decimal::from(k) * self.w;
-            let overlap = high.min(bottom + self.w) - low.max(bottom);
-            if overlap > Decimal::ZERO {
-                *self.bins.entry(k).or_default() += volume * overlap / range;
-            }
-        }
-    }
-
-    /// POC y área de valor (`va` del volumen), o `None` sin volumen.
-    pub fn profile(&self, va: Decimal) -> Option<Profile> {
-        let total: Decimal = self.bins.values().copied().sum();
-        if total <= Decimal::ZERO {
-            return None;
-        }
-        let (lo_k, hi_k) = (*self.bins.keys().next()?, *self.bins.keys().next_back()?);
-        let vol = |k: i64| self.bins.get(&k).copied().unwrap_or_default();
-        let mid = (self.high? + self.low?) / Decimal::TWO;
-        let center = |k: i64| Decimal::from(k) * self.w + self.w / Decimal::TWO;
-        let max = self.bins.values().copied().max()?;
-        // Empate: el más cercano al punto medio del rango; después, el más bajo.
-        let poc = self
-            .bins
-            .iter()
-            .filter(|(_, v)| **v == max)
-            .map(|(k, _)| *k)
-            .min_by_key(|k| ((center(*k) - mid).abs(), *k))?;
-        let (mut up, mut down) = (poc, poc);
-        let mut acc = vol(poc);
-        while acc < va * total {
-            let (has_up, has_down) = (up < hi_k, down > lo_k);
-            match (has_up, has_down) {
-                (false, false) => break,
-                (true, false) => {
-                    up += 1;
-                    acc += vol(up);
-                }
-                (false, true) => {
-                    down -= 1;
-                    acc += vol(down);
-                }
-                (true, true) => {
-                    let (a, b) = (vol(up + 1), vol(down - 1));
-                    if a >= b {
-                        up += 1;
-                        acc += a;
-                    }
-                    if b >= a {
-                        down -= 1;
-                        acc += b;
-                    }
-                }
-            }
-        }
-        Some(Profile {
-            poc: Decimal::from(poc) * self.w,
-            vah: Decimal::from(up + 1) * self.w,
-            val: Decimal::from(down) * self.w,
-        })
-    }
+    cfds_liquidity::profile::bin_width(open, cfg.profile_bin_fraction, cfg.tick)
 }
 
 /// Lo que se sabe del perfil al cierre de una vela de 15 m: el cerrado de la sesión anterior y

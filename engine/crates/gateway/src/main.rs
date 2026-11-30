@@ -116,6 +116,7 @@ const EIA: &str = include_str!("../../../../config/eia.toml");
 const LAB: &str = include_str!("../../../../config/lab.toml");
 const PROPSIM: &str = include_str!("../../../../config/propsim.toml");
 const RESEARCH: &str = include_str!("../../../../config/research.toml");
+const SESSION_FLOW: &str = include_str!("../../../../config/session_flow.toml");
 /// El libro del presupuesto global (#925, lección 10.2).
 const REGISTRO: &str = include_str!("../../../../docs/analysis/registro-de-resultados.md");
 /// Los retornos mensuales de R016 (#925, lección 10.5).
@@ -770,6 +771,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         &BacktestConfig::from_toml(BACKTEST)?,
         DATA_SPLIT,
         PATTERNS,
+    )?
+    .with_session_flow(
+        &academy_cfg,
+        SESSION_FLOW,
+        &cfds_market_data::ExchangeCalendar::load(&config_dir(), catalog.exchange_map())?,
     )?;
     // Logs sin secretos: el token local y la base se registran antes del primer log. Las líneas
     // ya redactadas del broker y de las alertas quedan además en memoria para la UI (#314) y se

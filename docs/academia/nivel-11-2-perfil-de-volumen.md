@@ -104,7 +104,7 @@ queda **pendiente**, y cuando exista se suma su candado.
 | Casillero: fracción de la apertura | `0.0002` | `config/research.toml` `program4_c.profile_bin_fraction` | A |
 | Tick del NQ | `0.25` | `config/research.toml` `program4_c.tick` | A |
 | Barras de 1 minuto del NQ | `con las barras de 1 minuto del NQ` | `config/research.toml` | A |
-| Volumen repartido a lo largo de la barra | `Reparte el volumen de una barra en partes iguales a lo largo de [mínimo, máximo].` | `engine/crates/backtest/src/research/program4_c.rs` | A |
+| Volumen repartido a lo largo de la barra | `Reparte el volumen de una barra en partes iguales a lo largo de [mínimo, máximo].` | `engine/crates/liquidity/src/profile.rs` | A |
 | H4.3: alfa por mes y operaciones | `-0.162 % (p 0.994; DSR 0.000; -0.226 % / -0.057 %; 85 < 100)` | `docs/analysis/registro-de-resultados.csv` `R033` | A |
 | H4.3: señales | `128 señales` | `docs/analysis/2026-11-programa-4-h43-resultados.md` | A |
 | H4.3: R por operación | `−0,31 veces el riesgo por operación después de costos (−0,17 antes de costos), 39 % de aciertos` | `docs/analysis/2026-11-programa-4-h43-resultados.md` | A |

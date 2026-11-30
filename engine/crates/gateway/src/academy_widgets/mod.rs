@@ -8,6 +8,7 @@
 //! | `POST /api/v1/academy/widgets/position_pnl` | `academy_position_pnl.v1` | 1.2 | [`market`] |
 //! | `POST /api/v1/academy/widgets/candle_spread` | `academy_candle_spread.v1` | 2.1 | [`market`] |
 //! | `POST /api/v1/academy/widgets/news_fill` | `academy_news_fill.v1` | 2.3 | [`market`] |
+//! | `POST /api/v1/academy/widgets/session_flow` | `academy_session_flow.v1` | 11.5–11.7 | [`market`] |
 //! | `GET /api/v1/academy/tools/r` | `academy_tool_r.v1` | 7.1 | [`tools`] |
 //! | `GET /api/v1/academy/tools/streak` | `academy_tool_streak.v1` | 7.4 | [`tools`] |
 //! | `GET /api/v1/academy/tools/daily_vol` | `academy_tool_daily_vol.v1` | 6.3 | [`tools_data`] |

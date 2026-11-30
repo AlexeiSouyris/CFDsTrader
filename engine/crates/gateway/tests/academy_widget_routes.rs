@@ -14,7 +14,7 @@ use cfds_gateway::academy::AcademyRoutes;
 use cfds_gateway::academy_replay::ReplayDeps;
 use cfds_gateway::academy_widgets::{WidgetRoute, is_widget_route, respond_widgets, route};
 use cfds_gateway::paper::HttpIn;
-use cfds_market_data::Catalog;
+use cfds_market_data::{Catalog, ExchangeCalendar};
 use cfds_risk::RiskConfig;
 use chrono::{DateTime, Datelike, Utc, Weekday};
 use rust_decimal::Decimal;
@@ -27,6 +27,7 @@ const RISK: &str = include_str!("../../../../config/risk.toml");
 const BACKTEST: &str = include_str!("../../../../config/backtest.toml");
 const SPLIT: &str = include_str!("../../../../config/data_split.toml");
 const PATTERNS: &str = include_str!("../../../../config/patterns.toml");
+const SESSION_FLOW: &str = include_str!("../../../../config/session_flow.toml");
 const TOKEN: &str = "token-local-de-prueba-123";
 
 /// Velas sintéticas; `empty` = la base no tiene velas de nada.
@@ -65,7 +66,7 @@ impl BarStore for Synthetic {
                     high: open + Decimal::from(4),
                     low: open - Decimal::from(5),
                     close: open + Decimal::ONE,
-                    volume: None,
+                    volume: Some(Decimal::from(100 + t.timestamp() / 900 % 13)),
                 });
             }
             t += tf.duration();
@@ -92,6 +93,12 @@ impl ReleaseStore for Releases {
             .filter(|r| r.published_at >= from && r.published_at <= to)
             .collect())
     }
+}
+
+fn calendar() -> ExchangeCalendar {
+    let catalog = Catalog::from_toml(CATALOG).unwrap();
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../config");
+    ExchangeCalendar::load(&dir, catalog.exchange_map()).unwrap()
 }
 
 fn contracts() -> PathBuf {
@@ -139,6 +146,8 @@ async fn call(
         SPLIT,
         PATTERNS,
     )
+    .unwrap()
+    .with_session_flow(&academy, SESSION_FLOW, &calendar())
     .unwrap();
     let routes = AcademyRoutes::from_toml(GATEWAY).unwrap();
     let body = serde_json::to_vec(&body).unwrap();
@@ -175,6 +184,51 @@ fn ok(r: &Reply) -> Value {
 const PNL: &str = "/api/v1/academy/widgets/position_pnl";
 const SPREAD: &str = "/api/v1/academy/widgets/candle_spread";
 const NEWS: &str = "/api/v1/academy/widgets/news_fill";
+const FLOW: &str = "/api/v1/academy/widgets/session_flow";
+
+#[tokio::test]
+async fn session_flow_answers_with_its_contract() {
+    let doc = ok(&post(FLOW, json!({"seed": "11"})).await);
+    assert_valid("academy_session_flow.v1.schema.json", &doc);
+    assert_eq!(doc["instrument_id"], json!("US500"));
+    let n = doc["candles"].as_array().unwrap().len();
+    assert_eq!(doc["flow"].as_array().unwrap().len(), n);
+    assert_eq!(doc["atr"].as_array().unwrap().len(), n);
+    let kinds: Vec<&str> = doc["levels"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| l["kind"].as_str().unwrap())
+        .collect();
+    for k in [
+        "or_high", "or_low", "ib_high", "pd_high", "pd_low", "pd_poc", "on_high",
+    ] {
+        assert!(kinds.contains(&k), "{k} en {kinds:?}");
+    }
+    // el día y su sesión anterior, antes del fuera de muestra (las velas son de 2011–2016)
+    assert!(doc["close"].as_str().unwrap() < "2016");
+    assert_eq!(
+        ok(&post(FLOW, json!({"seed": "11"})).await),
+        doc,
+        "misma semilla, mismo día"
+    );
+    assert_eq!(
+        post(FLOW, json!({"instrument_id": "DE40"})).await.status,
+        400
+    );
+    let empty = call(
+        &Synthetic { empty: true },
+        "POST",
+        FLOW,
+        Some(TOKEN),
+        json!({}),
+    )
+    .await;
+    assert_eq!(empty.status, 503, "{}", empty.body);
+    // sin el token anti-CSRF, no
+    let no_token = call(&Synthetic { empty: false }, "POST", FLOW, None, json!({})).await;
+    assert_ne!(no_token.status, 200);
+}
 
 #[tokio::test]
 async fn news_fill_answers_with_its_contract() {

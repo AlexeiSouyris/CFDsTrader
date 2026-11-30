@@ -22,6 +22,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`academy_news_fill.v1`](academy_news_fill.v1.schema.json) | Academy news fill v1 | Respuesta de POST /api/v1/academy/widgets/news_fill (#925, interactivo de la lección 2.3) |
 | [`academy_position_pnl.v1`](academy_position_pnl.v1.schema.json) | Academy position P/L v1 | Respuesta de POST /api/v1/academy/widgets/position_pnl (#925, interactivo de la lección 1.2) |
 | [`academy_progress.v1`](academy_progress.v1.schema.json) | Academy progress v1 | El estado de la Academia de una persona, calculado por el motor leyendo sus eventos (academy_event.v1) contra el catálogo vigente (docs/design/2026-11-academia… |
+| [`academy_session_flow.v1`](academy_session_flow.v1.schema.json) | Academy session flow v1 | Respuesta de POST /api/v1/academy/widgets/session_flow (#967, lecciones 11.5 a 11.7) |
 | [`academy_tool_alpha_budget.v1`](academy_tool_alpha_budget.v1.schema.json) | Academy tool alpha budget v1 | El presupuesto global de alfa para la plantilla de pre-registro de la lección 10.2 de la Academia (#925) |
 | [`academy_tool_atr.v1`](academy_tool_atr.v1.schema.json) | Academy tool ATR v1 | El ATR con período elegido de la lección 6.1 de la Academia (#925) |
 | [`academy_tool_daily_vol.v1`](academy_tool_daily_vol.v1.schema.json) | Academy tool daily volatility v1 | La tabla de volatilidad diaria de la lección 6.3 de la Academia (#925) |
@@ -567,6 +568,7 @@ Cálculos de ejemplo para los interactivos de las lecciones, en `cfds_academy::w
 | `academy_position_pnl.v1` | `POST /api/v1/academy/widgets/position_pnl` (pedido en `$defs/request`) | Lección 1.2: el resultado de una posición de ejemplo (largo o corto) cerrada a un precio, antes de costos: puntos a favor y `points × size`. |
 | `academy_candle_spread.v1` | `POST /api/v1/academy/widgets/candle_spread` (pedido en `$defs/request`) | Lección 2.1: una vela real de 15 minutos sorteada con una semilla **solo dentro del período de investigación** (las velas de los futuros, como el replay) con el spread típico del catálogo, el spread como % del rango de la vela y, con un stop, el spread en R. |
 | `academy_news_fill.v1` | `POST /api/v1/academy/widgets/news_fill` (pedido en `$defs/request`) | Lección 2.3: las velas de 15 minutos alrededor de una publicación oficial (FOMC, CPI o empleo, `official_release.v1`) sorteada **solo del período de investigación**, y para cada vela `t` la ejecución en la apertura de `t+1` con medio spread y slippage (`fill_price`), y cuánto se movió el precio entre el cierre de `t` y esa apertura. |
+| `academy_session_flow.v1` | `POST /api/v1/academy/widgets/session_flow` (pedido en `$defs/request`) | Lecciones 11.5 a 11.7 (#967): un día real de sesión de los futuros sorteado **solo del período de investigación**, con sus niveles de sesión (ORB, initial balance, overnight, día anterior y su área de valor) y, por vela, el delta **estimado** desde la vela (no es delta real), el acumulado de la sesión, los niveles tocados, el agotamiento y la divergencia con pivotes confirmados. |
 
 #### Replay de exámenes (#720)
 
