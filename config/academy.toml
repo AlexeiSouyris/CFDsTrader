@@ -301,7 +301,7 @@ title = "Tu propia estrategia: hipótesis, pre-registro, regímenes y noticias"
 
 [[levels]]
 level = 11
-title = "Avanzado, con advertencias: flujo de órdenes, perfil de volumen y GEX"
+title = "Avanzado, con advertencias: flujo de órdenes, perfil de volumen, GEX y niveles de sesión"
 
 [[levels]]
 level = 12
@@ -3474,6 +3474,155 @@ options = [
   { id = "a", text = "Que va a subir: alguien defendió el soporte." },
   { id = "b", text = "Nada seguro: tiene varias explicaciones posibles y no está probada como señal." },
   { id = "c", text = "Que va a romper el soporte." },
+]
+answer = "b"
+
+# Niveles de sesión, delta estimado y divergencia (#967, videos del dueño del 30-11-2026). Los
+# calcula el motor (cfds_liquidity::session_flow, config/session_flow.toml); son informativos, no
+# señales, y no abren nada.
+[[lessons]]
+id = "11.5"
+title = "Niveles de sesión"
+objective = "Definir de forma exacta, en UTC y con el horario de la sesión, el rango de apertura, el initial balance, el máximo y mínimo overnight y del día anterior y el área de valor del día anterior, y saber desde cuándo existe cada uno."
+doc = "docs/academia/nivel-11-5-niveles-de-sesion.md"
+exam = "quiz"
+unlocks = []
+
+[[lessons.questions]]
+id = "11.5.1"
+kind = "choice"
+prompt = "Con la sesión de Nueva York (09:30 a 16:00 hora local) y el ORB de 30 minutos, ¿desde qué hora local existe el ORB de hoy?"
+options = [
+  { id = "a", text = "Desde las 09:30: es la apertura." },
+  { id = "b", text = "Desde las 10:00: recién ahí cerró la última vela de su ventana." },
+  { id = "c", text = "Desde las 09:45, con la primera vela." },
+  { id = "d", text = "Desde el cierre del día." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.5.2"
+kind = "choice"
+prompt = "¿Qué es el máximo overnight de hoy?"
+options = [
+  { id = "a", text = "El máximo de las velas del futuro entre el cierre de la sesión anterior y la apertura de hoy." },
+  { id = "b", text = "El máximo de la sesión anterior." },
+  { id = "c", text = "El máximo de la primera hora de hoy." },
+  { id = "d", text = "El máximo de las últimas 24 horas, sin importar la sesión." },
+]
+answer = "a"
+
+[[lessons.questions]]
+id = "11.5.3"
+kind = "number"
+prompt = "Velas de 15 m desde la apertura: máximos 5.012, 5.020, 5.018 y 5.009; mínimos 4.998, 5.003, 5.001 y 4.990. ¿Cuál es el mínimo del initial balance de 60 minutos?"
+answer = "4990"
+tolerance = "0"
+unit = "pts"
+
+[[lessons.questions]]
+id = "11.5.4"
+kind = "choice"
+prompt = "Falta en los datos la segunda vela de 15 m de la sesión. ¿Qué hace el motor con el ORB de 30 minutos?"
+options = [
+  { id = "a", text = "Lo calcula con la primera vela sola." },
+  { id = "b", text = "No lo calcula: sin todas sus velas, el nivel no sale (no se inventa)." },
+  { id = "c", text = "Rellena la vela con la anterior." },
+  { id = "d", text = "Usa la vela del CFD de IG en su lugar." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.5.5"
+kind = "choice"
+prompt = "El domingo empezó el horario de verano en EE. UU. ¿Qué pasa con la apertura del lunes en UTC?"
+options = [
+  { id = "a", text = "Nada: siempre abre a las 14:30 UTC." },
+  { id = "b", text = "Se corre una hora antes (13:30 UTC), porque la sesión sigue siendo 09:30 hora de Nueva York." },
+  { id = "c", text = "Se corre una hora después (15:30 UTC)." },
+  { id = "d", text = "Ese lunes no hay ORB." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.5.6"
+kind = "choice"
+prompt = "¿Qué dio la única regla con uno de estos niveles que probamos, la ruptura del rango de apertura (familia C, R014)?"
+options = [
+  { id = "a", text = "Ganó y pasó." },
+  { id = "b", text = "Perdió en promedio −0,504 % por mes y no pasó." },
+  { id = "c", text = "No se pudo probar." },
+  { id = "d", text = "Pasó solo en US100." },
+]
+answer = "b"
+
+[[lessons]]
+id = "11.6"
+title = "Delta estimado y divergencia"
+objective = "Saber por qué el delta real necesita el lado de cada operación, cómo se estima desde una vela y cuánto se puede equivocar, y definir una divergencia con pivotes confirmados sin mirar el futuro."
+doc = "docs/academia/nivel-11-6-delta-y-divergencia.md"
+exam = "quiz"
+unlocks = []
+
+[[lessons.questions]]
+id = "11.6.1"
+kind = "number"
+prompt = "Una vela de futuros tiene máximo 10, mínimo 0, cierre 2,5 y 1.000 contratos. Con la fórmula del motor, V × (2C − H − L) ÷ (H − L), ¿cuánto vale su delta estimado?"
+answer = "-500"
+tolerance = "0"
+
+[[lessons.questions]]
+id = "11.6.2"
+kind = "choice"
+prompt = "¿Por qué nuestros CFD de IG no tienen delta ni volumen real?"
+options = [
+  { id = "a", text = "Porque IG lo cobra aparte." },
+  { id = "b", text = "Porque un CFD no se opera en una bolsa: el contrato es con el bróker, no hay cinta pública ni libro central, y nuestras velas de IG vienen sin volumen." },
+  { id = "c", text = "Porque el volumen del CFD es igual al del futuro." },
+  { id = "d", text = "Sí tienen: es el volumen de cada vela de IG." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.6.3"
+kind = "number"
+prompt = "Una vela tiene 800 contratos. El delta estimado va de −800 a +800 y el real también. En el peor caso, ¿en cuántos contratos se equivoca la estimación?"
+answer = "1600"
+tolerance = "0"
+
+[[lessons.questions]]
+id = "11.6.4"
+kind = "choice"
+prompt = "P1 es un pivote alto confirmado en 1.810 con acumulado +3.800; P2, el siguiente pivote alto de la sesión, está en 1.812 con acumulado −400. ¿Qué hay?"
+options = [
+  { id = "a", text = "Divergencia alcista." },
+  { id = "b", text = "Divergencia bajista: máximo más alto con acumulado más bajo." },
+  { id = "c", text = "Nada: los dos son máximos." },
+  { id = "d", text = "Agotamiento de vendedores." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.6.5"
+kind = "choice"
+prompt = "Con pivotes de N = 3, ¿en qué vela se marca la divergencia del segundo pivote P2?"
+options = [
+  { id = "a", text = "En P2 misma, apenas hace el máximo." },
+  { id = "b", text = "En la vela que confirma P2, tres velas después: antes no se sabe que es un pivote." },
+  { id = "c", text = "En la vela siguiente a P2." },
+  { id = "d", text = "Al cierre de la sesión." },
+]
+answer = "b"
+
+[[lessons.questions]]
+id = "11.6.6"
+kind = "choice"
+prompt = "¿Qué se sabe hoy de las divergencias del delta estimado en esta app?"
+options = [
+  { id = "a", text = "Que funcionan: lo muestran los videos." },
+  { id = "b", text = "Nada probado: no hay ninguna fila del registro de resultados sobre ellas; si se quieren probar, van como hipótesis pre-registrada." },
+  { id = "c", text = "Que pierden siempre." },
+  { id = "d", text = "Que solo sirven en US30." },
 ]
 answer = "b"
 
