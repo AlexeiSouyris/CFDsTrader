@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { useAnalogs, useEmotions, useLatestSentiment, useSentimentHistory } from '@/lib/context-api'
+import { clearFocusedContext, focusedContext } from '@/lib/terminal-focus'
 
 /**
  * Lo que mandó el motor para el instrumento elegido: índice, historia, análogos y estados. Lo usan
@@ -10,7 +11,9 @@ export function useMarketContext() {
   const latest = useLatestSentiment()
   const analogs = useAnalogs()
   const emotions = useEmotions()
-  const [picked, setPicked] = useState<string | null>(null)
+  // `COT US100` desde la paleta (#1075) abre el contexto en ese instrumento
+  const [picked, setPicked] = useState<string | null>(focusedContext)
+  useEffect(() => clearFocusedContext(), [])
 
   const ids = [
     ...new Set([

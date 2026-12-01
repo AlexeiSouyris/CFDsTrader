@@ -68,7 +68,13 @@ import { CursorSync } from '@/lib/cursor-sync'
 import { useIbkrInstruments } from '@/lib/ibkr-api'
 import type { ChartTimeframe } from '@/lib/liquidity-bars'
 import { closedAt, price, priceDigits } from '@/lib/format'
-import { clearFocusedTimeframe, TIMEFRAME_EVENT } from '@/lib/terminal-focus'
+import {
+  CHART_EVENT,
+  clearFocusedChart,
+  clearFocusedTimeframe,
+  focusedChart,
+  TIMEFRAME_EVENT,
+} from '@/lib/terminal-focus'
 import { LinkDot } from '@/components/ui/link-dot'
 import { linkColorOf, onLinkInstrument, publishLink } from '@/lib/link-groups'
 import { useChartTools } from '@/lib/use-chart-tools'
@@ -223,6 +229,23 @@ export function MultichartView({ single = false }: { single?: boolean }) {
       }),
     [single],
   )
+
+  // `US100 GP` desde la paleta (#1075): Gráficos abre con ese instrumento
+  const [wantChart, setWantChart] = useState(() => (single ? focusedChart() : null))
+  useEffect(() => {
+    if (!single) return
+    clearFocusedChart()
+    const onChart = (e: Event) => {
+      clearFocusedChart()
+      setWantChart((e as CustomEvent<string>).detail)
+    }
+    window.addEventListener(CHART_EVENT, onChart)
+    return () => window.removeEventListener(CHART_EVENT, onChart)
+  }, [single])
+  if (wantChart !== null) {
+    setWantChart(null)
+    setSlotInstrument(0, wantChart)
+  }
 
   // el timeframe que pide la paleta de comandos (#581) desde esta vista, para el gráfico activo
   // (solo si ese gráfico lo ofrece: los de IBKR tienen los suyos)
