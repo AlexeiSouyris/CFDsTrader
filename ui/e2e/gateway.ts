@@ -512,22 +512,16 @@ export const ROUTES: MockRoute[] = [
       },
     ],
   },
-  // el backtest visual (#965): lo que se puede elegir en el formulario
+  // el barrido de variantes (#1028): los mercados y el período de investigación
   {
-    path: '/api/v1/backtest/replay/options',
-    schema: 'backtest_replay.v1.schema.json#/$defs/options',
+    path: '/api/v1/backtest/sweep/options',
+    schema: 'backtest_sweep.v1.schema.json#/$defs/options',
     body: () => ({
-      max_days: 92,
-      warmup_days: 30,
+      period_days: 730,
+      max_markets: 4,
+      default_markets: ['US500'],
+      max_variants: 24,
       source_label: 'futuros CME/Eurex (base distinta al CFD)',
-      strategies: [
-        {
-          kind: 'engine',
-          id: 'confluence',
-          label: 'Confluencia del motor (spec §6)',
-          timeframes: ['15m'],
-        },
-      ],
       instruments: [
         {
           instrument_id: 'US500',
