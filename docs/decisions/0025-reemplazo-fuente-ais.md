@@ -1,8 +1,8 @@
 # 0025 – Reemplazo de AISStream como fuente AIS
 
-- **Estado:** propuesta — pendiente de aprobación del dueño
+- **Estado:** aprobada en parte (GFW y pruebas pagas); el receptor propio + AISHub no se aprobó
 - **Fecha:** 2026-12-01
-- **Aprobada por:** (pendiente; mientras el dueño construya solo, la aprueba el dueño. Ver `CLAUDE.md`, modo de un solo constructor). **Nada de este ADR habilita dinero real ni órdenes reales.**
+- **Aprobada por:** el dueño (Alexei), 01-12-2026, tarjeta: «Apruebo GFW (gratis)» y «Apruebo pruebas pagas». No eligió «Apruebo receptor + AISHub». Modo de un solo constructor (`CLAUDE.md`). **Nada de este ADR habilita dinero real ni órdenes reales.**
 - **Issue:** #1078
 - **Relacionados:** [ADR 0022](0022-buques-de-energia-ais.md) (PortWatch, GDELT y AIS en vivo con AISStream), módulo `chokepoints` (`docs/modules/chokepoints.md`).
 
