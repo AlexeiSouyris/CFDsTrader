@@ -245,4 +245,98 @@ impl PgStore {
             .collect::<Result<_, sqlx::Error>>()
             .map_err(Into::into)
     }
+
+    /// Todas las posiciones en `(since, until]` de los buques de `categories` (por sus datos
+    /// estáticos vigentes a `until`) que tuvieron al menos una posición dentro de alguna caja
+    /// `[sur, oeste, norte, este]` de `boxes` en esa ventana (flota oscura, #1120). Orden: MMSI y
+    /// hora.
+    pub async fn ais_box_tracks(
+        &self,
+        boxes: &[[f64; 4]],
+        categories: &[String],
+        since: DateTime<Utc>,
+        until: DateTime<Utc>,
+    ) -> Result<Vec<AisBoxFixRow>, StorageError> {
+        let col = |k: usize| boxes.iter().map(|b| b[k]).collect::<Vec<f64>>();
+        let rows = sqlx::query(
+            "WITH inbox AS (
+                 SELECT DISTINCT p.mmsi
+                 FROM ais_positions p,
+                      unnest($1::float8[], $2::float8[], $3::float8[], $4::float8[]) AS b(s, w, n, e)
+                 WHERE p.available_at > $5 AND p.available_at <= $6
+                   AND p.lat BETWEEN b.s AND b.n AND p.lon BETWEEN b.w AND b.e
+             ), st AS (
+                 SELECT DISTINCT ON (v.mmsi) v.mmsi, v.category, v.name, v.imo
+                 FROM ais_vessel_statics v JOIN inbox USING (mmsi)
+                 WHERE v.available_at <= $6
+                 ORDER BY v.mmsi, v.available_at DESC
+             )
+             SELECT p.mmsi, p.lat, p.lon, p.available_at, st.category, st.name, st.imo
+             FROM ais_positions p JOIN st USING (mmsi)
+             WHERE p.available_at > $5 AND p.available_at <= $6 AND st.category = ANY($7)
+             ORDER BY p.mmsi, p.available_at",
+        )
+        .bind(col(0))
+        .bind(col(1))
+        .bind(col(2))
+        .bind(col(3))
+        .bind(since)
+        .bind(until)
+        .bind(categories)
+        .fetch_all(self.pool())
+        .await?;
+        rows.iter()
+            .map(|r| {
+                Ok(AisBoxFixRow {
+                    mmsi: r.try_get("mmsi")?,
+                    lat: r.try_get("lat")?,
+                    lon: r.try_get("lon")?,
+                    available_at: r.try_get("available_at")?,
+                    category: r.try_get("category")?,
+                    name: r.try_get("name")?,
+                    imo: r.try_get("imo")?,
+                })
+            })
+            .collect::<Result<_, sqlx::Error>>()
+            .map_err(Into::into)
+    }
+
+    /// Las horas (su inicio, UTC) de `(since, until]` con alguna posición de cualquier buque dentro
+    /// de la caja `[sur, oeste, norte, este]`: si la fuente veía la caja (#1120).
+    pub async fn ais_box_hours(
+        &self,
+        bounds: [f64; 4],
+        since: DateTime<Utc>,
+        until: DateTime<Utc>,
+    ) -> Result<Vec<DateTime<Utc>>, StorageError> {
+        let [s, w, n, e] = bounds;
+        let rows: Vec<(DateTime<Utc>,)> = sqlx::query_as(
+            "SELECT DISTINCT date_trunc('hour', available_at, 'UTC') AS h
+             FROM ais_positions
+             WHERE available_at > $1 AND available_at <= $2
+               AND lat BETWEEN $3 AND $4 AND lon BETWEEN $5 AND $6
+             ORDER BY h",
+        )
+        .bind(since)
+        .bind(until)
+        .bind(s)
+        .bind(n)
+        .bind(w)
+        .bind(e)
+        .fetch_all(self.pool())
+        .await?;
+        Ok(rows.into_iter().map(|(h,)| h).collect())
+    }
+}
+
+/// Una posición de un buque que pasó por una caja de transbordo, con sus datos estáticos (#1120).
+#[derive(Debug, Clone, PartialEq)]
+pub struct AisBoxFixRow {
+    pub mmsi: String,
+    pub lat: f64,
+    pub lon: f64,
+    pub available_at: DateTime<Utc>,
+    pub category: String,
+    pub name: Option<String>,
+    pub imo: Option<i32>,
 }

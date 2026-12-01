@@ -10,21 +10,25 @@
  * - capa opcional de calor con la presencia diaria de Global Fishing Watch por celda
  *   (`/api/v1/chokepoints/presence`, #1107), con su atraso y su atribución;
  * - el Índice de Tensión de Chokepoints del motor (`/api/v1/chokepoints/tension`, #1119), con la
- *   opción de colorear los pasos del globo por su banda.
+ *   opción de colorear los pasos del globo por su banda;
+ * - los huecos de AIS de buques tanque en zonas de transbordo (`/api/v1/ais/dark-fleet`, #1120),
+ *   en lista y como capa opcional del globo.
  * La UI no calcula nada de trading. Es contexto con incertidumbre, no una señal.
  */
-import { Bell, BellOff, Flame, Gauge, Route } from 'lucide-react'
+import { Bell, BellOff, EyeOff, Flame, Gauge, Route } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   AisGlobe,
   type GlobeChokepoint,
+  type GlobeGap,
   type GlobePresence,
 } from '@/components/ui/ais-globe/ais-globe'
 import { Alerts, Legend, ShipCard } from '@/components/ui/ais-globe/panels'
 import { TensionPanel } from '@/components/ui/chokepoint-tension'
+import { DarkFleetPanel } from '@/components/ui/dark-fleet-panel'
 import { FILTERS, STATE_STYLE, styleOf, type Filter } from '@/components/ui/ais-globe/styles'
-import { fetchAisTrack, useAisStatus, useAisVessels } from '@/lib/ais-api'
+import { fetchAisTrack, useAisStatus, useAisVessels, useDarkFleet } from '@/lib/ais-api'
 import type { AisVessel, ChokepointState, GatewayAisTrack } from '@/lib/ais-contracts'
 import { useChokepoints, usePresence, useTension } from '@/lib/chokepoints-api'
 import type { ChokepointData, GatewayChokepoints } from '@/lib/chokepoints-contracts'
@@ -38,6 +42,7 @@ const ALL_KEY = 'cfds.energy.ais.all-routes'
 const NOTIFY_KEY = 'cfds.energy.ais.notify'
 const PRESENCE_KEY = 'cfds.energy.ais.gfw-presence'
 const TENSION_KEY = 'cfds.energy.ais.color-by-tension'
+const GAPS_KEY = 'cfds.energy.ais.dark-fleet'
 /** Con "rutas de todos", como mucho tantos trayectos (los primeros de la lista filtrada). */
 const ALL_LIMIT = 40
 
@@ -157,6 +162,22 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
   const [byTension, setByTension] = useState(() => load(TENSION_KEY, false, isBool))
   const tensionRemote = useTension()
   const tension = tensionRemote.status === 'ok' ? tensionRemote.data : null
+  const [showGaps, setShowGaps] = useState(() => load(GAPS_KEY, false, isBool))
+  const darkRemote = useDarkFleet()
+  const dark = darkRemote.status === 'ok' ? darkRemote.data : null
+  const gaps: GlobeGap[] | null = useMemo(
+    () =>
+      showGaps && dark
+        ? dark.gaps.map((g) => ({
+            id: `${g.mmsi}-${g.last_seen.at}`,
+            name: g.name ?? `MMSI ${g.mmsi}`,
+            note: `hueco de AIS de ${decimal(g.hours.toFixed(1))} h (no prueba un apagado intencional)`,
+            from: { lat: g.last_seen.lat, lon: g.last_seen.lon },
+            to: { lat: g.reappeared.lat, lon: g.reappeared.lon },
+          }))
+        : null,
+    [showGaps, dark],
+  )
   const presenceRemote = usePresence(heat)
   const presenceData = heat && presenceRemote.status === 'ok' ? presenceRemote.data : null
   const presenceDay = presenceData?.chokepoints.find((c) => c.date)?.date ?? null
@@ -378,6 +399,14 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
           >
             <Gauge className="size-3.5" aria-hidden /> Color de pasos por ITC
           </button>
+          <button
+            type="button"
+            aria-pressed={showGaps}
+            className={chip(showGaps)}
+            onClick={() => (setShowGaps(!showGaps), save(GAPS_KEY, !showGaps))}
+          >
+            <EyeOff className="size-3.5" aria-hidden /> Huecos de AIS (STS)
+          </button>
           {canNotify && (
             <button
               type="button"
@@ -415,6 +444,7 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
             onSelect={setSelected}
             now={now}
             presence={presence}
+            gaps={gaps}
             motion={motion}
             focus={gateFocus}
             label={`Globo con los buques AIS por categoría, los puertos y los pasos estrechos coloreados por ${byTension ? 'su índice de tensión' : 'su estado'}`}
@@ -515,6 +545,7 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
         </div>
       </div>
       <TensionPanel />
+      <DarkFleetPanel data={dark} state={darkRemote.status} />
       <p className="text-[11px] text-muted-foreground">
         La categoría de cada buque es una estimación (tipo AIS, medidas y, para desempatar, el
         nombre), con su confianza. El estado de cada paso compara los buques en movimiento de las

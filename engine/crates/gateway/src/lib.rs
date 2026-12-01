@@ -45,6 +45,7 @@ pub mod chokepoint_tension;
 pub mod chokepoints;
 pub mod context;
 pub mod crisis_exam;
+pub mod dark_fleet;
 pub mod emotions;
 pub mod energy;
 pub mod fund;

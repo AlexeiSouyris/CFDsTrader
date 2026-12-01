@@ -1,0 +1,31 @@
+{
+  "as_of": "2026-11-25T15:50:00Z",
+  "uncertainty": "Hueco de AIS ≠ apagado intencional: la cobertura tiene zonas ciegas, hay interferencia y pasados 7 días se guarda una posición por hora. Es contexto con incertidumbre, no una acusación ni una señal.",
+  "source": "AIS propio (ais_positions)",
+  "definition": {
+    "categories": ["tanker_crude", "tanker_product", "tanker"],
+    "min_gap_hours": 12,
+    "lookback_days": 14,
+    "min_coverage": 0.5
+  },
+  "boxes": [
+    { "id": "fujairah", "name": "Fujairah / Khor Fakkan (fondeadero)", "bounds": [24.9, 56.3, 25.6, 56.8] },
+    { "id": "johor_eopl", "name": "Johor, límite este del puerto (EOPL)", "bounds": [1.2, 104.1, 1.45, 104.6] }
+  ],
+  "gaps": [
+    {
+      "mmsi": "538000001",
+      "imo": 9123456,
+      "name": "TEST TANKER",
+      "category": "tanker_crude",
+      "box_id": "fujairah",
+      "last_seen": { "at": "2026-11-23T20:00:00Z", "lat": 25.2, "lon": 56.5 },
+      "reappeared": { "at": "2026-11-24T16:30:00Z", "lat": 25.4, "lon": 56.6 },
+      "hours": 20.5,
+      "moved_km": 24.3,
+      "reappeared_inside": true,
+      "coverage": 0.9,
+      "floating_storage": true
+    }
+  ]
+}

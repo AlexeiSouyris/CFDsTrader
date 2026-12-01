@@ -128,3 +128,36 @@ export type GatewayAisStatus = {
   }[]
   ports: AisPort[]
 }
+
+export type DarkFleetFix = { at: string; lat: number; lon: number }
+
+export type DarkFleetGap = {
+  mmsi: string
+  imo: number | null
+  name: string | null
+  category: string
+  box_id: string
+  last_seen: DarkFleetFix
+  reappeared: DarkFleetFix
+  hours: number
+  moved_km: number
+  reappeared_inside: boolean
+  coverage: number
+  /** De la última foto de buques tanque (#1058); no se recalcula. */
+  floating_storage: boolean
+}
+
+/** `gateway_dark_fleet.v1`: respuesta de `GET /api/v1/ais/dark-fleet` (#1120). */
+export type GatewayDarkFleet = {
+  as_of: string
+  uncertainty: string
+  source: string
+  definition: {
+    categories: string[]
+    min_gap_hours: number
+    lookback_days: number
+    min_coverage: number
+  }
+  boxes: { id: string; name: string; bounds: [number, number, number, number] }[]
+  gaps: DarkFleetGap[]
+}

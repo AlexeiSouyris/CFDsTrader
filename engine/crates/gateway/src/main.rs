@@ -27,6 +27,7 @@ use std::sync::Arc;
 use cfds_academy::crisis::CrisisConfig;
 use cfds_academy::pg::PgAcademy;
 use cfds_academy::{AcademyConfig, LessonDocs};
+use cfds_analytics::dark_fleet::DarkFleetConfig;
 use cfds_analytics::tension::TensionConfig;
 use cfds_auth::pg::PgAuthStore;
 use cfds_auth::{Auth, AuthConfig};
@@ -65,6 +66,7 @@ use cfds_gateway::context::{ContextConfig, is_context_route, respond_context};
 use cfds_gateway::crisis_exam::{
     CrisisDeps, CrisisSessions, PgCrisis, is_crisis_route, respond_crisis,
 };
+use cfds_gateway::dark_fleet::{DarkFleetCache, is_dark_fleet_route, respond_dark_fleet};
 use cfds_gateway::emotions::{is_emotions_route, respond_emotions};
 use cfds_gateway::energy::{EnergyConfig, is_energy_route, respond_energy};
 use cfds_gateway::fund::{is_fund_route, respond_fund};
@@ -192,6 +194,8 @@ struct State {
     chokepoints_cfg: ChokepointsConfig,
     tension_cfg: TensionConfig,
     tension_cache: TensionCache,
+    dark_fleet_cfg: DarkFleetConfig,
+    dark_fleet_cache: DarkFleetCache,
     vessels_cfg: VesselsConfig,
     /// Buques AIS del globo (#1033): config, puertos y carriles.
     ais_cfg: AisConfig,
@@ -1020,6 +1024,17 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             chrono::Utc::now(),
         )
         .await
+    } else if is_dark_fleet_route(req.uri().path()) {
+        respond_dark_fleet(
+            &state.source.store,
+            &state.dark_fleet_cfg,
+            state.tankers_cfg.max_age_minutes,
+            &state.dark_fleet_cache,
+            req.method().as_str(),
+            req.uri().path(),
+            chrono::Utc::now(),
+        )
+        .await
     } else if is_ais_route(req.uri().path()) {
         respond_ais(
             &state.source.store,
@@ -1480,6 +1495,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         chokepoints_cfg: ChokepointsConfig::from_toml(GATEWAY, CHOKEPOINTS)?,
         tension_cfg: TensionConfig::from_toml(ANALYTICS).map_err(|e| e.to_string())?,
         tension_cache: TensionCache::default(),
+        dark_fleet_cfg: DarkFleetConfig::from_toml(ANALYTICS).map_err(|e| e.to_string())?,
+        dark_fleet_cache: DarkFleetCache::default(),
         vessels_cfg: VesselsConfig::from_toml(GATEWAY)?,
         ais_cfg: AisConfig::from_toml(GATEWAY)?,
         ais_geo: Geo::from_toml(PORTS, SEA_LANES)?,

@@ -53,6 +53,18 @@ export type GlobePresence = {
   hoursMax: number
 }
 
+/** Un hueco de AIS (flota oscura, #1120): dónde se lo vio por última vez y dónde reapareció. */
+export type GlobeGap = {
+  id: string
+  name: string
+  note: string
+  from: { lat: number; lon: number }
+  to: { lat: number; lon: number }
+}
+
+/** Color de los huecos de AIS: ámbar, distinto de las categorías de buques. */
+const GAP_COLOR = '#e8a33d'
+
 export type GlobeChokepoint = {
   id: string
   name: string
@@ -77,6 +89,8 @@ type Props = {
   now: number
   /** Capa de calor de presencia; null o ausente = apagada. */
   presence?: GlobePresence | null
+  /** Capa de huecos de AIS; null o ausente = apagada. */
+  gaps?: readonly GlobeGap[] | null
   label: string
   motion?: 'full' | 'reduced'
   className?: string
@@ -105,7 +119,7 @@ function subscribeReduced(on: () => void): () => void {
 }
 
 type Hit = {
-  kind: 'ship' | 'port' | 'gate'
+  kind: 'ship' | 'port' | 'gate' | 'gap'
   id: string
   x: number
   y: number
@@ -122,6 +136,7 @@ export function AisGlobe({
   onSelect,
   now,
   presence = null,
+  gaps = null,
   label,
   motion,
   className,
@@ -141,7 +156,7 @@ export function AisGlobe({
     reset: () => void
     focus: (lon: number, lat: number, zoom?: number) => void
   }>(null)
-  const data = useRef({ vessels, ports, chokepoints, tracks, selected, now, presence })
+  const data = useRef({ vessels, ports, chokepoints, tracks, selected, now, presence, gaps })
   const select = useRef(onSelect)
 
   useEffect(() => {
@@ -326,6 +341,27 @@ export function AisGlobe({
             ctx.fillText(text, mid.x + 10, mid.y + 2)
           }
         }
+      }
+      // Huecos de AIS: aro hueco donde se lo vio por última vez, línea punteada hasta donde
+      // reapareció (no es la ruta: no se sabe por dónde fue).
+      for (const gp of d.gaps ?? []) {
+        drawPath(
+          ctx,
+          [
+            [gp.from.lat, gp.from.lon],
+            [gp.to.lat, gp.to.lon],
+          ],
+          g,
+          { color: GAP_COLOR, width: 1.2, dash: [3, 3], alpha: 0.8 },
+        )
+        const s = projectV(toVec(gp.from.lon, gp.from.lat), g)
+        if (s.z <= 0.02) continue
+        ctx.strokeStyle = GAP_COLOR
+        ctx.lineWidth = 1.6
+        ctx.beginPath()
+        ctx.arc(s.x, s.y, z >= 6 ? 6 : 4.5, 0, Math.PI * 2)
+        ctx.stroke()
+        hits.push({ kind: 'gap', id: gp.id, x: s.x, y: s.y, name: gp.name, note: gp.note })
       }
       // Puertos: punto chico con aro.
       const portSize = z >= 6 ? 3.6 : z >= 2.5 ? 3 : 2.4
@@ -602,10 +638,10 @@ export function AisGlobe({
 
   // Datos nuevos: se guardan para el dibujo y se vuelve a dibujar la capa de arriba.
   useEffect(() => {
-    data.current = { vessels, ports, chokepoints, tracks, selected, now, presence }
+    data.current = { vessels, ports, chokepoints, tracks, selected, now, presence, gaps }
     select.current = onSelect
     api.current?.redraw()
-  }, [vessels, ports, chokepoints, tracks, selected, now, presence, onSelect])
+  }, [vessels, ports, chokepoints, tracks, selected, now, presence, gaps, onSelect])
 
   // Al elegir un buque, el globo lo pone en el centro y se acerca.
   const focused = useRef<string | null>(null)
