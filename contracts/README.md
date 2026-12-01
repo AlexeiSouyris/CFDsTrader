@@ -47,6 +47,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`chart_export.v1`](chart_export.v1.schema.json) | Chart export v1 | Lo que el motor exporta para la verificación visual y la comparación con una referencia (ROADMAP 3b, #81) |
 | [`chokepoint_conflict_count.v1`](chokepoint_conflict_count.v1.schema.json) | Chokepoint conflict count v1 | Cuántos eventos de conflicto de GDELT (tabla gdelt_events, ADR 0020) hubo cerca de un paso estrecho en una ventana de días, calculado por Python (ADR 0022 §1,… |
 | [`chokepoint_transit_day.v1`](chokepoint_transit_day.v1.schema.json) | Chokepoint transit day v1 | Un día de tránsitos por un paso estrecho según IMF PortWatch (Daily_Chokepoints_Data), tal como lo leyó la ingesta (ADR 0022 §3 y §4, #995) |
+| [`cloud_sync_run.v1`](cloud_sync_run.v1.schema.json) | Cloud sync run v1 | Una fila de auditoría de la sincronización de un solo sentido Mac mini → Supabase (ADR 0019 fase 3b, #962) |
 | [`daily_candle.v1`](daily_candle.v1.schema.json) | Daily candle v1 | Vela diaria de un instrumento (#103), para los análogos v1 y las medidas propias de sentimiento (ADR 0004 y 0005) |
 | [`daily_drawdown.v1`](daily_drawdown.v1.schema.json) | Daily drawdown v1 | Caída desde el máximo de una vela diaria cerrada de un instrumento (#213, spec §9.1) |
 | [`daily_indicator.v1`](daily_indicator.v1.schema.json) | Daily indicator v1 | Indicadores de una vela diaria cerrada de un instrumento (#148, spec §13) |
@@ -656,3 +657,13 @@ Diseño: `docs/design/2026-11-laboratorio.md`. El ejemplo `laboratorio` los lee 
 - **Trabajos idempotentes:** el id del trabajo es el SHA-256 del pedido normalizado (hashes de las specs y capital) y su intento: el mismo pedido devuelve el mismo trabajo mientras no haya fallado ni se haya cancelado; después, el intento siguiente.
 - **Solo agregar:** `lab_jobs`, `lab_job_events`, `lab_reports` y `lab_trials` no se modifican ni se borran (trigger). El estado de un trabajo es su último evento. Los informes, las variantes y el `done` se guardan en una sola transacción: un trabajo cancelado antes no deja nada.
 - Las reglas de cuentas fondeadas (`prop_rules.v1`) y su simulación son de la Academia (`docs/design/2026-11-academia.md`), no del laboratorio.
+
+### Nube: sincronización a Supabase (ADR 0019 fase 3b, #962)
+
+| Contrato | Tabla | Contenido |
+|---|---|---|
+| `cloud_sync_run.v1` | `cloud_sync_log` (en la nube) | Una fila por tabla y corrida de `cfds-cloud-sync`: `owner_id`, `run_id`, `table_name`, `rows_read`, `rows_pruned`, `started_at`, `finished_at` y `origin` (`mac-mini`). |
+
+- El esquema de la nube está en `infra/supabase/schema.sql` y se aplica a mano (`docs/guides/supabase-sync.md`). No es una migración local.
+- Las tablas sincronizadas tienen las columnas de sus propios contratos (`academy_event.v1`, `journal_note.v1`, `backtest_run.v1`, `news_item.v1`, `eia_release.v1`, `eia_weekly_value.v1`, `gdelt_article.v1` y `gdelt_event.v1`), con estas diferencias: se agregan `owner_id` (el usuario de Supabase Auth del dueño) y `synced_at`; `academy_events` no tiene `replay` (trae niveles con precios), sino `replay_passed`; y `backtest_runs` no tiene `news`.
+- **Un solo sentido:** la nube no escribe nada que baje al Mac mini. RLS en cada tabla: solo el dueño lee sus filas (`owner_id = auth.uid()`).

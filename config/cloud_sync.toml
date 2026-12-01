@@ -1,0 +1,93 @@
+# Sincronización de un solo sentido Mac mini -> Supabase (ADR 0019 fase 3b, #962).
+#
+# APAGADA hasta que el dueño ponga SUPABASE_DB_URL y SUPABASE_OWNER_ID en .env
+# (docs/guides/supabase-sync.md). La lee `cargo run -p cfds-cloud-sync --example cloud_sync`
+# y se valida al arrancar:
+# - solo entran tablas de la lista blanca del crate (las cuatro categorías que eligió el dueño el
+#   30-11-2026); una tabla con datos licenciados (IG, IBKR, Databento, VIX), credenciales,
+#   órdenes, broker o riesgo hace fallar el arranque;
+# - los nombres de tablas y columnas solo pueden tener [a-z0-9_].
+# El esquema de la nube está en infra/supabase/schema.sql: cada tabla de acá tiene que existir
+# allá con estas mismas columnas (más owner_id y synced_at).
+
+[sync]
+# Filas por lote, en cada pedido a la nube.
+batch_rows = 500
+# Cuánto se vuelve atrás en el cursor de tiempo en cada corrida, en minutos: una fila insertada
+# por una transacción que confirmó tarde no se pierde. Lo repetido no se duplica (ON CONFLICT DO
+# NOTHING).
+overlap_minutes = 30
+# Tope de la base de la nube, en MB. El plan gratis tiene 500 MB por proyecto; si la base ya pesa
+# más que esto, la corrida no sube nada y sale con error (para que el log lo muestre).
+max_cloud_mb = 400
+# Archivo del checkpoint local (relativo a la raíz del repo; logs/ está en .gitignore).
+state_path = "logs/cloud_sync_state.json"
+
+# --- Progreso de la Academia ---
+# academy_events.replay (exam_result.v1) NO sube: trae niveles y resultados calculados con precios.
+# De ese intento sube solo `replay_passed` (aprobó o no), que arma el crate.
+[[tables]]
+name = "academy_events"
+category = "academy"
+cursor = "inserted_at"
+key = ["seq"]
+columns = ["seq", "member_id", "kind", "lesson_id", "tool_id", "action", "quiz", "catalog_version", "recorded_at", "inserted_at"]
+
+# --- Diario y notas (sin cifrar por decisión del dueño, 30-11-2026) ---
+# Solo las notas: proposals y outcomes llevan entradas y stops (precios) y no suben.
+[[tables]]
+name = "journal_notes"
+category = "journal"
+cursor = "written_at"
+key = ["id"]
+columns = ["id", "followed_plan", "what_happened", "what_to_change", "written_at"]
+
+# --- Resultados de backtest (métricas agregadas; la curva backtest_run_curves no sube) ---
+[[tables]]
+name = "backtest_runs"
+category = "backtest"
+cursor = "inserted_at"
+key = ["run_id"]
+columns = ["run_id", "instruments", "timeframe", "from_at", "to_at", "config_sha256", "initial_equity", "costs", "metrics", "started_at", "finished_at", "inserted_at"]
+
+# --- Noticias y energía (fuentes públicas: Fed, BCE, EIA, GDELT) ---
+[[tables]]
+name = "news_items"
+category = "news_energy"
+cursor = "inserted_at"
+key = ["source", "item_id"]
+columns = ["source", "feed", "item_id", "title", "url", "published_at", "retrieved_at", "inserted_at"]
+
+[[tables]]
+name = "eia_releases"
+category = "news_energy"
+cursor = "inserted_at"
+key = ["report", "period_end", "status", "scheduled_at"]
+columns = ["report", "period_end", "status", "scheduled_at", "published_at", "time_rule", "source_url", "inserted_at"]
+
+[[tables]]
+name = "eia_weekly_values"
+category = "news_energy"
+cursor = "inserted_at"
+key = ["series_id", "period_end", "vintage", "value"]
+columns = ["series_id", "period_end", "value", "unit", "vintage", "released_at", "retrieved_at", "source_url", "inserted_at"]
+
+# GDELT es lo más pesado (unos 45 MB por semana con índices, medido el 30-11-2026): solo sube una
+# ventana reciente, y en la nube se borra lo que queda fuera de ella en cada corrida.
+[[tables]]
+name = "gdelt_articles"
+category = "news_energy"
+cursor = "inserted_at"
+key = ["gkg_record_id"]
+columns = ["gkg_record_id", "batch_at", "available_at", "retrieved_at", "source_domain", "url", "title", "translated", "themes", "countries", "tone", "tone_positive", "tone_negative", "tone_polarity", "word_count", "inserted_at"]
+window_column = "available_at"
+window_days = 7
+
+[[tables]]
+name = "gdelt_events"
+category = "news_energy"
+cursor = "inserted_at"
+key = ["global_event_id"]
+columns = ["global_event_id", "batch_at", "available_at", "retrieved_at", "event_date", "event_code", "event_base_code", "event_root_code", "quad_class", "goldstein_scale", "num_mentions", "num_sources", "num_articles", "avg_tone", "actor1_country_code", "actor1_type1_code", "actor2_country_code", "actor2_type1_code", "action_country_code", "source_url", "inserted_at"]
+window_column = "available_at"
+window_days = 7
