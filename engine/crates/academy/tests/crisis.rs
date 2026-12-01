@@ -144,10 +144,10 @@ fn split() -> SplitConfig {
 }
 
 #[test]
-fn real_config_is_valid_and_pass_rule_is_provisional() {
+fn real_config_is_valid_and_pass_rule_is_confirmed() {
     let cfg = CrisisConfig::from_toml(REAL).unwrap();
     assert!(cfg.events.len() >= 5);
-    assert!(cfg.pass.provisional, "a confirmar por el dueño");
+    assert!(!cfg.pass.provisional, "confirmada por el dueño (#1074)");
     for e in &cfg.events {
         assert!(e.checkpoints[0].at < t("2025-11-01T00:00:00Z"), "{}", e.id);
     }
