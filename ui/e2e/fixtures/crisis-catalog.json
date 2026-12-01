@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "pass": {
+    "min_brier_skill": "0",
+    "require_all_answered": true,
+    "provisional": true
+  },
+  "events": [
+    {
+      "id": "evento-a",
+      "title": "Evento de ejemplo A",
+      "summary": "Datos inventados con la forma del contrato.",
+      "show_from": "2019-09-03T00:00:00Z",
+      "series": [
+        {
+          "instrument_id": "US500",
+          "timeframe": "1h"
+        },
+        {
+          "instrument_id": "CL",
+          "timeframe": "1d"
+        }
+      ],
+      "checkpoints": 2,
+      "available": true,
+      "reason": null
+    },
+    {
+      "id": "evento-b",
+      "title": "Evento de ejemplo B",
+      "summary": "Sin datos guardados.",
+      "show_from": "2021-03-15T00:00:00Z",
+      "series": [
+        {
+          "instrument_id": "CL",
+          "timeframe": "1d"
+        }
+      ],
+      "checkpoints": 1,
+      "available": false,
+      "reason": "no hay velas guardadas de CL 1d"
+    }
+  ],
+  "sources": [
+    {
+      "id": "briefing",
+      "name": "Resumen del evento",
+      "first_available_at": null,
+      "note": null
+    },
+    {
+      "id": "gdelt",
+      "name": "GDELT",
+      "first_available_at": null,
+      "note": "Sin historia guardada en las fechas de estos eventos."
+    }
+  ]
+}

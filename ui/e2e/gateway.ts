@@ -25,6 +25,8 @@ import aisStatus from './fixtures/ais-status.json' with { type: 'json' }
 import aisTrack from './fixtures/ais-track.json' with { type: 'json' }
 import aisVessels from './fixtures/ais-vessels.json' with { type: 'json' }
 import analyticsSeasonality from './fixtures/analytics-seasonality.json' with { type: 'json' }
+import crisisCatalog from './fixtures/crisis-catalog.json' with { type: 'json' }
+import whatifReport from './fixtures/whatif-report.json' with { type: 'json' }
 import backtestRuns from './fixtures/backtest-runs.json' with { type: 'json' }
 import calendar from './fixtures/calendar.json' with { type: 'json' }
 import emotions from './fixtures/emotions.json' with { type: 'json' }
@@ -416,6 +418,13 @@ export const ROUTES: MockRoute[] = [
     schema: 'gateway_seasonality.v1.schema.json',
     body: () => analyticsSeasonality,
   },
+  // Examen de crisis (#1040) y ¿Y si…? (#1041): inventados con la forma del contrato
+  {
+    path: '/api/v1/academy/crisis',
+    schema: 'crisis_exam_catalog.v1.schema.json',
+    body: () => crisisCatalog,
+  },
+  { path: '/api/v1/whatif', schema: 'whatif_report.v1.schema.json', body: () => whatifReport },
   // Estudio de evento (#1038): caminos inventados con la forma del contrato (no son datos reales)
   {
     path: '/api/v1/analytics/event-study',
