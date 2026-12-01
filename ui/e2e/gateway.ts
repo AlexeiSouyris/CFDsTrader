@@ -19,6 +19,7 @@ import academyCatalog from './fixtures/academy-catalog.json' with { type: 'json'
 import academyLessonDoc from './fixtures/academy-lesson-doc.json' with { type: 'json' }
 import academyProgress from './fixtures/academy-progress.json' with { type: 'json' }
 import analogs from './fixtures/analogs.json' with { type: 'json' }
+import chokepointTension from './fixtures/chokepoint-tension.json' with { type: 'json' }
 import analyticsCorrelation from './fixtures/analytics-correlation.json' with { type: 'json' }
 import analyticsEventStudy from './fixtures/analytics-event-study.json' with { type: 'json' }
 import aisStatus from './fixtures/ais-status.json' with { type: 'json' }
@@ -603,6 +604,12 @@ export const ROUTES: MockRoute[] = [
         },
       ],
     }),
+  },
+  // Índice de Tensión de Chokepoints (#1119): cifras inventadas con la forma del contrato.
+  {
+    path: '/api/v1/chokepoints/tension',
+    schema: 'gateway_chokepoint_tension.v1.schema.json',
+    body: () => chokepointTension,
   },
   { path: '/api/v1/journal', schema: 'gateway_journal.v1.schema.json', body: () => journal },
   // las notas del Diario (#923): una nota de ejemplo, no de una persona real

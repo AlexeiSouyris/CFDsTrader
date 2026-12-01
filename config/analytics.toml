@@ -114,3 +114,42 @@ label = "Rendimiento del Tesoro a 10 años"
 source = "treasury_yields"
 key = "10Y"
 kind = "change"
+
+# Índice de Tensión de Chokepoints, ITC (#1119): GET /api/v1/chokepoints/tension. Puntaje de 0 a
+# 100 por paso con tres desvíos frente al pasado del mismo paso (z-scores, solo datos anteriores):
+# tránsitos de IMF PortWatch (bajan → más tensión), AIS en vivo (cociente buques/mediana de
+# chokepoint_ais_status; baja → más) y conflicto de GDELT cerca del paso (sube → más). Es
+# DESCRIPTIVO: no es una señal ni un pronóstico, no vota y no va al registro de resultados.
+[chokepoint_tension]
+# Pasos con índice (ids de PortWatch, config/chokepoints.toml), en el orden en que se muestran.
+chokepoints = ["chokepoint6", "chokepoint4", "chokepoint1", "chokepoint5", "chokepoint2", "chokepoint3"]
+# Tránsitos: "n_total" (todos los buques) o "n_tanker" (solo buques tanque).
+transit_field = "n_total"
+# Valor actual = promedio de los últimos N días publicados; línea base = los M días anteriores.
+transit_recent_days = 7
+transit_baseline_days = 56
+# PortWatch se publica los martes con atraso: más viejo que esto, el componente no cuenta.
+transit_max_stale_days = 14
+# AIS y GDELT: el último valor de cada uno de los N días UTC anteriores es la línea base; el valor
+# actual cuenta solo si tiene menos de tantas horas.
+ais_baseline_days = 30
+ais_max_age_hours = 12
+conflict_baseline_days = 30
+conflict_max_age_hours = 48
+# Con menos puntos en la línea base, el componente no cuenta.
+min_baseline = 20
+# Un componente llega a su máximo (1) con |z| = z_full en la dirección de más tensión.
+z_full = "3"
+# Peso de cada componente; sin dato, su peso no cuenta (se reparte entre los que hay).
+weights = { transits = "0.4", ais = "0.3", conflict = "0.3" }
+# Bandas: desde `from` (incluido) hasta la siguiente.
+bands = [
+    { name = "baja", from = "0" },
+    { name = "moderada", from = "25" },
+    { name = "alta", from = "50" },
+    { name = "critica", from = "75" },
+]
+# Días de historia (un punto a las 00:00 UTC de cada día).
+history_days = 30
+decimals = 1
+cache_minutes = 10

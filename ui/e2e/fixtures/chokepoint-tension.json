@@ -1,0 +1,72 @@
+{
+  "as_of": "2026-11-25T15:55:00Z",
+  "uncertainty": "Índice descriptivo con incertidumbre: compara cada paso con su propio pasado. El AIS tiene huecos, PortWatch llega con atraso y GDELT cuenta noticias por país, no hechos confirmados. No es una señal ni un pronóstico.",
+  "sources": {
+    "transits": "International Monetary Fund, PortWatch, Daily Chokepoint Transit Calls and Trade Volume Estimates",
+    "ais": "AIS en vivo propio (chokepoint_ais_status)",
+    "conflict": "The GDELT Project"
+  },
+  "method": {
+    "weights": { "transits": 0.4, "ais": 0.3, "conflict": 0.3 },
+    "z_full": 3,
+    "bands": [
+      { "name": "baja", "from": 0 },
+      { "name": "moderada", "from": 25 },
+      { "name": "alta", "from": 50 },
+      { "name": "critica", "from": 75 }
+    ]
+  },
+  "chokepoints": [
+    {
+      "chokepoint_id": "chokepoint6",
+      "name": "Estrecho de Ormuz",
+      "lon": 56.4,
+      "lat": 26.6,
+      "score": 62.5,
+      "band": "alta",
+      "change_24h": 8.1,
+      "components": {
+        "transits": {
+          "value": 88.4,
+          "baseline_mean": 101.2,
+          "baseline_sd": 6.1,
+          "n_baseline": 56,
+          "z": -2.1,
+          "contribution": 0.7,
+          "observed_at": "2026-11-20T00:00:00Z"
+        },
+        "ais": null,
+        "conflict": {
+          "value": 31,
+          "baseline_mean": 14.2,
+          "baseline_sd": 6.6,
+          "n_baseline": 30,
+          "z": 2.55,
+          "contribution": 0.85,
+          "observed_at": "2026-11-25T15:00:00Z"
+        }
+      },
+      "history": [
+        { "at": "2026-11-21T00:00:00Z", "score": 31.0 },
+        { "at": "2026-11-22T00:00:00Z", "score": 35.2 },
+        { "at": "2026-11-23T00:00:00Z", "score": 44.9 },
+        { "at": "2026-11-24T00:00:00Z", "score": 51.3 },
+        { "at": "2026-11-25T00:00:00Z", "score": 58.0 }
+      ]
+    },
+    {
+      "chokepoint_id": "chokepoint4",
+      "name": "Bab el-Mandeb",
+      "lon": 43.4,
+      "lat": 12.6,
+      "score": null,
+      "band": "sin_datos",
+      "change_24h": null,
+      "components": { "transits": null, "ais": null, "conflict": null },
+      "history": [
+        { "at": "2026-11-24T00:00:00Z", "score": null },
+        { "at": "2026-11-25T00:00:00Z", "score": null }
+      ]
+    }
+  ]
+}

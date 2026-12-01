@@ -60,3 +60,44 @@ export type GatewayChokepointPresence = {
   hours_max: number
   chokepoints: ChokepointPresence[]
 }
+
+/** Un componente del ITC; null si no tiene dato fresco o su línea base es chica. */
+export type TensionComponent = {
+  value: number
+  baseline_mean: number
+  baseline_sd: number
+  n_baseline: number
+  z: number
+  contribution: number
+  observed_at: Utc
+} | null
+
+export type ChokepointTension = {
+  chokepoint_id: string
+  name: string
+  lon: number
+  lat: number
+  score: number | null
+  /** Nombre de banda de config, o `sin_datos`. */
+  band: string
+  change_24h: number | null
+  components: { transits: TensionComponent; ais: TensionComponent; conflict: TensionComponent }
+  history: { at: Utc; score: number | null }[]
+}
+
+/** `gateway_chokepoint_tension.v1`: respuesta de `GET /api/v1/chokepoints/tension` (#1119). */
+export type GatewayChokepointTension = {
+  as_of: Utc
+  uncertainty: string
+  sources: {
+    transits: 'International Monetary Fund, PortWatch, Daily Chokepoint Transit Calls and Trade Volume Estimates'
+    ais: string
+    conflict: 'The GDELT Project'
+  }
+  method: {
+    weights: { transits: number; ais: number; conflict: number }
+    z_full: number
+    bands: { name: string; from: number }[]
+  }
+  chokepoints: ChokepointTension[]
+}

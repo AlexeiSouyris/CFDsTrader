@@ -84,6 +84,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`gateway_calendar.v1`](gateway_calendar.v1.schema.json) | Gateway calendar v1 | Respuesta de GET /api/v1/calendar[?from=<UTC>][&to=<UTC>] del gateway (#600) |
 | [`gateway_chart_events.v1`](gateway_chart_events.v1.schema.json) | Gateway chart events v1 | Respuesta de GET /api/v1/chart/events?instrument=<id>&timeframe=<15m\|1h\|1d>[&source=<ig\|futures\|ibkr>][&from=<UTC>][&to=<UTC>] del gateway (#1034, épica #1031) |
 | [`gateway_chokepoint_presence.v1`](gateway_chokepoint_presence.v1.schema.json) | Gateway chokepoint presence v1 | Respuesta de GET /api/v1/chokepoints/presence del gateway (ADR 0025 §1, #1107) |
+| [`gateway_chokepoint_tension.v1`](gateway_chokepoint_tension.v1.schema.json) | Gateway chokepoint tension v1 | Respuesta de GET /api/v1/chokepoints/tension del gateway (#1119) |
 | [`gateway_chokepoints.v1`](gateway_chokepoints.v1.schema.json) | Gateway chokepoints v1 | Respuesta de GET /api/v1/chokepoints del gateway (ADR 0022, #998) |
 | [`gateway_correlation.v1`](gateway_correlation.v1.schema.json) | Gateway correlation v1 | Respuesta de GET /api/v1/analytics/correlation del gateway (#1039, épica #1031) |
 | [`gateway_energy.v1`](gateway_energy.v1.schema.json) | Gateway energy v1 | Respuesta de GET /api/v1/energy del gateway (#882) |

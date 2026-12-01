@@ -27,6 +27,7 @@ use std::sync::Arc;
 use cfds_academy::crisis::CrisisConfig;
 use cfds_academy::pg::PgAcademy;
 use cfds_academy::{AcademyConfig, LessonDocs};
+use cfds_analytics::tension::TensionConfig;
 use cfds_auth::pg::PgAuthStore;
 use cfds_auth::{Auth, AuthConfig};
 use cfds_backtest::BacktestConfig;
@@ -58,6 +59,7 @@ use cfds_gateway::backtest_sweep::{
     SweepDeps, SweepReply, is_backtest_sweep_route, respond_backtest_sweep,
 };
 use cfds_gateway::chart_events::{ChartEventsConfig, is_chart_events_route, respond_chart_events};
+use cfds_gateway::chokepoint_tension::{TensionCache, is_tension_route, respond_tension};
 use cfds_gateway::chokepoints::{ChokepointsConfig, is_chokepoints_route, respond_chokepoints};
 use cfds_gateway::context::{ContextConfig, is_context_route, respond_context};
 use cfds_gateway::crisis_exam::{
@@ -188,6 +190,8 @@ struct State {
     analytics_cfg: AnalyticsConfig,
     analytics_cache: AnalyticsCache,
     chokepoints_cfg: ChokepointsConfig,
+    tension_cfg: TensionConfig,
+    tension_cache: TensionCache,
     vessels_cfg: VesselsConfig,
     /// Buques AIS del globo (#1033): config, puertos y carriles.
     ais_cfg: AisConfig,
@@ -996,6 +1000,17 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             chrono::Utc::now(),
         )
         .await
+    } else if is_tension_route(req.uri().path()) {
+        respond_tension(
+            &state.source.store,
+            &state.tension_cfg,
+            &state.chokepoints_cfg.chokepoints,
+            &state.tension_cache,
+            req.method().as_str(),
+            req.uri().path(),
+            chrono::Utc::now(),
+        )
+        .await
     } else if is_chokepoints_route(req.uri().path()) {
         respond_chokepoints(
             &state.source.store,
@@ -1463,6 +1478,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         analytics_cfg: AnalyticsConfig::from_toml(ANALYTICS, EIA, CALENDAR_SURPRISE)?,
         analytics_cache: AnalyticsCache::default(),
         chokepoints_cfg: ChokepointsConfig::from_toml(GATEWAY, CHOKEPOINTS)?,
+        tension_cfg: TensionConfig::from_toml(ANALYTICS).map_err(|e| e.to_string())?,
+        tension_cache: TensionCache::default(),
         vessels_cfg: VesselsConfig::from_toml(GATEWAY)?,
         ais_cfg: AisConfig::from_toml(GATEWAY)?,
         ais_geo: Geo::from_toml(PORTS, SEA_LANES)?,

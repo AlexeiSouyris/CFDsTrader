@@ -28,13 +28,17 @@ fn at(d: NaiveDate, hours: i64) -> DateTime<Utc> {
 }
 
 async fn day(s: &PgStore, d: NaiveDate, n: i32, read: DateTime<Utc>) {
+    day_for(s, ID, d, n, read).await;
+}
+
+async fn day_for(s: &PgStore, id: &str, d: NaiveDate, n: i32, read: DateTime<Utc>) {
     sqlx::query(
         "INSERT INTO chokepoint_transit_days
             (chokepoint_id, portname, date, n_tanker, n_total, capacity_tanker, available_at,
              source_url)
          VALUES ($1, 'Test Strait', $2, $3, 100, 2000000, $4, 'https://example.test')",
     )
-    .bind(ID)
+    .bind(id)
     .bind(d)
     .bind(n)
     .bind(read)
@@ -147,4 +151,71 @@ async fn presence_last_day_last_version_until_now() {
         .unwrap();
     let v: Vec<(f64, f32)> = late.iter().map(|r| (r.lat, r.hours)).collect();
     assert_eq!(v, vec![(26.5, 6.0), (26.6, 1.0)]);
+}
+
+/// ITC (#1119): todas las versiones de PortWatch y el último valor de cada hora de GDELT y del AIS.
+#[tokio::test]
+#[ignore = "necesita PostgreSQL: DATABASE_URL"]
+async fn tension_inputs_all_versions_and_hourly_last() {
+    let s = store().await;
+    let d1 = base();
+    let d2 = d1 + TimeDelta::days(1);
+    // Otro paso: los tests corren en paralelo y `base()` puede dar fechas cercanas.
+    const ID: &str = "chokepoint996";
+    day_for(&s, ID, d1, 10, at(d2, 30)).await;
+    day_for(&s, ID, d1, 11, at(d2, 40)).await; // revisión
+    day_for(&s, ID, d2, 20, at(d2, 90)).await; // después de `until`
+    let ids = vec![ID.to_string()];
+    let v = s
+        .chokepoint_transit_versions(&ids, d1, at(d2, 50))
+        .await
+        .unwrap();
+    let got: Vec<i32> = v.iter().map(|r| r.n_tanker).collect();
+    assert_eq!(got, vec![10, 11]);
+
+    for (m, n) in [(10, 5), (40, 7), (70, 9)] {
+        sqlx::query(
+            "INSERT INTO chokepoint_conflict_counts
+                (chokepoint_id, computed_at, window_days, countries, quad_classes, n_events)
+             VALUES ($1, $2, 7, ARRAY['ZZ'], ARRAY[4]::SMALLINT[], $3)",
+        )
+        .bind(ID)
+        .bind(at(d1, 0) + TimeDelta::minutes(m))
+        .bind(n)
+        .execute(s.pool())
+        .await
+        .unwrap();
+    }
+    let c = s
+        .chokepoint_conflict_hourly(&ids, at(d1, 0), at(d2, 0))
+        .await
+        .unwrap();
+    let got: Vec<String> = c.iter().map(|r| r.value.to_string()).collect();
+    assert_eq!(got, vec!["7", "9"]);
+
+    for (m, ratio, state) in [
+        (5, Some(0.9_f32), "normal"),
+        (15, Some(0.5), "reducido"),
+        (25, None, "sin_datos"),
+    ] {
+        sqlx::query(
+            "INSERT INTO chokepoint_ais_status
+                (chokepoint_id, computed_at, window_hours, n_recent, baseline_windows, ratio,
+                 coverage, state)
+             VALUES ($1, $2, 6, 3, 10, $3, 1.0, $4)",
+        )
+        .bind(ID)
+        .bind(at(d1, 0) + TimeDelta::minutes(m))
+        .bind(ratio)
+        .bind(state)
+        .execute(s.pool())
+        .await
+        .unwrap();
+    }
+    let a = s
+        .chokepoint_ais_ratio_hourly(&ids, at(d1, 0), at(d2, 0))
+        .await
+        .unwrap();
+    assert_eq!(a.len(), 1);
+    assert_eq!(a[0].value.to_string(), "0.5");
 }

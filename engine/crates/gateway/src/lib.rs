@@ -41,6 +41,7 @@ pub mod backtest_replay;
 pub mod backtest_sweep;
 pub mod bruni_lens;
 pub mod chart_events;
+pub mod chokepoint_tension;
 pub mod chokepoints;
 pub mod context;
 pub mod crisis_exam;
