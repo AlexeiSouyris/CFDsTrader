@@ -18,6 +18,7 @@ import {
   House,
   LayoutDashboard,
   LayoutGrid,
+  MonitorPlay,
   NotebookPen,
   Sigma,
   Trophy,
@@ -193,6 +194,14 @@ export const VIEWS: ShellView[] = [
       'Los inventarios y la producción semanales de la EIA y el globo de rutas de buques. Contexto, no señal.',
   },
   {
+    id: 'sala',
+    label: 'Sala de Situación',
+    short: 'Sala de Situación',
+    icon: MonitorPlay,
+    description:
+      'La vista de pared: globo, precios, relojes, pasos estrechos, noticias, VIX y alertas en mosaico, con el foco rotando. Contexto, no señales.',
+  },
+  {
     id: 'fondo',
     label: 'Fondo',
     short: 'Fondo',
@@ -254,6 +263,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { id: 'noticias', children: [] },
       { id: 'energia', children: [] },
+      { id: 'sala', children: [] },
       { id: 'fondo', children: [] },
     ],
   },
