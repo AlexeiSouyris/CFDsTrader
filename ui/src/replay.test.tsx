@@ -604,3 +604,134 @@ describe('examen de nivel + flujo (#981)', () => {
     expect(items[1]).toHaveTextContent('Sin respuesta: no acierta')
   })
 })
+
+describe('examen del fade de la desviación VWAP (#1089)', () => {
+  const vb = (index: number, vwap: string | null) => ({
+    index,
+    vwap,
+    sd: vwap && '1',
+    upper: vwap ? ['101', '102', '103'] : [],
+    lower: vwap ? ['99', '98', '97'] : [],
+  })
+  const VWAP_SESSION: ReplaySession = {
+    ...SESSION,
+    kind: 'vwap',
+    exam_bars: 3,
+    rules: { ...SESSION.rules, vwap_setups_per_exam: 2 },
+    vwap: {
+      params: {
+        bands: ['1', '2', '3'],
+        band_sigma: '2',
+        target_tolerance_atr: '0.25',
+        touch_tolerance_atr: '0.1',
+        atr_period: 14,
+      },
+      levels: [{ kind: 'pd_high', price: '101.5', from_index: 0 }],
+      bars: [0, 1, 2].map((i) => vb(i, null)),
+    },
+  }
+  const STEP: ReplayStep = {
+    ...step(3, [bar(3)]),
+    vwap: { ...VWAP_SESSION.vwap!, bars: [vb(3, '100')] },
+  }
+
+  it('en el calentamiento no deja marcar; en la sesión manda lado y objetivo, una vez por vela', async () => {
+    const posts = gateway((path, body) =>
+      path.endsWith('/step')
+        ? Response.json(STEP)
+        : path.endsWith('/vwap')
+          ? Response.json({ answer_id: 1, bar_index: 3, ...(body as object) })
+          : Response.json(VWAP_SESSION),
+    )
+    keep(fresh(VWAP_SESSION))
+    const { container } = render(<ReplayView />)
+    const session = screen.getByRole('region', { name: 'Sesión de replay' })
+    const panel = within(session).getByRole('region', { name: 'Setup del VWAP' })
+    expect(panel).toHaveTextContent('Calentamiento')
+    expect(within(session).queryByRole('button', { name: /Comprar|Vender/ })).toBeNull()
+    fireEvent.click(within(session).getByRole('button', { name: 'Avanzar 1' }))
+    const send = await within(panel).findByRole('button', { name: 'Marcar setup' })
+    expect(send).toBeDisabled()
+    fireEvent.click(within(panel).getByRole('button', { name: /Fade corto/ }))
+    fireEvent.change(within(panel).getByLabelText(/Objetivo/), { target: { value: '100,25' } })
+    fireEvent.click(send)
+    expect(await within(panel).findByText(/Ya marcaste esta vela/)).toBeInTheDocument()
+    expect(panel).toHaveTextContent('Marcas: 1')
+    expect(posts).toEqual([
+      ['/api/v1/academy/replay/rp-0123456789abcdef/step', { bars: 1 }],
+      ['/api/v1/academy/replay/rp-0123456789abcdef/vwap', { side: 'short', target: '100.25' }],
+    ])
+    // el VWAP y la banda del setup se dibujan como los mandó el motor
+    for (const id of ['vwap', 'vwap-up', 'vwap-down'])
+      expect(container.querySelector(`[data-series="${id}"]`)).not.toBeNull()
+    expect(session).toHaveTextContent('al menos 2 setups del motor')
+  })
+
+  it('el resultado muestra cada setup del motor y cada marca, con las marcas sin setup', async () => {
+    const RESULT: ExamResult = {
+      session_id: SESSION.session_id,
+      kind: 'vwap',
+      lesson_id: null,
+      catalog_version: CATALOG.catalog_version,
+      passed: false,
+      rules: [
+        { rule: 'enough_setups', passed: true },
+        { rule: 'vwap_score', passed: false },
+      ],
+      trades: [],
+      levels: null,
+      vwap: {
+        setups: 2,
+        answered: 2,
+        correct: 1,
+        false_marks: 1,
+        score_pct: '33.33',
+        items: [
+          {
+            bar_index: 3,
+            setup: ['short'],
+            vwap: '100',
+            answer: { answer_id: 1, bar_index: 3, side: 'short', target: '100' },
+            side_ok: true,
+            target_ok: true,
+          },
+          {
+            bar_index: 4,
+            setup: [],
+            vwap: '100.2',
+            answer: { answer_id: 2, bar_index: 4, side: 'long', target: '99' },
+            side_ok: false,
+            target_ok: false,
+          },
+          {
+            bar_index: 5,
+            setup: ['long'],
+            vwap: '100.1',
+            answer: null,
+            side_ok: false,
+            target_ok: false,
+          },
+        ],
+      },
+      revealed: {
+        instrument_id: 'US500',
+        timeframe: '15m',
+        source: 'futures',
+        first_bar_at: '2019-03-12T00:00:00Z',
+        last_bar_at: '2019-03-12T01:00:00Z',
+      },
+      graded_at: '2026-12-01T05:00:00Z',
+    }
+    gateway(() => Response.json(RESULT))
+    keep(fresh(VWAP_SESSION))
+    render(<ReplayView />)
+    fireEvent.click(screen.getByRole('button', { name: 'Terminar y calificar' }))
+    const result = await screen.findByRole('article')
+    expect(result).toHaveTextContent('Nota de las marcas del VWAP suficiente')
+    expect(result).toHaveTextContent('Fade de la desviación VWAP')
+    const items = within(result).getAllByTestId('vwap-item')
+    expect(items).toHaveLength(3)
+    expect(items[1]).toHaveTextContent('no es setup')
+    expect(items[2]).toHaveTextContent('Sin marca: no acierta')
+  })
+})

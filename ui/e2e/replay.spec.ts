@@ -9,6 +9,7 @@ import { expect, test } from '@playwright/test'
 import academyCatalog from './fixtures/academy-catalog.json' with { type: 'json' }
 import academyLessonDoc from './fixtures/academy-lesson-doc.json' with { type: 'json' }
 import academyProgress from './fixtures/academy-progress.json' with { type: 'json' }
+import replay from './fixtures/replay.json' with { type: 'json' }
 import { NOW } from './gateway'
 import { MOBILE, openView } from './support'
 
@@ -172,3 +173,53 @@ test('examen de una lección: se empieza en su página y el resultado dice lo de
   expect(unmocked).toEqual([])
   expect(errors).toEqual([])
 })
+
+for (const mobile of [false, true]) {
+  test(`examen VWAP (#1089): panel del setup en el calentamiento${mobile ? ' (375 px)' : ''}`, async ({
+    page,
+  }) => {
+    if (mobile) await page.setViewportSize(MOBILE)
+    const { unmocked, errors } = await openView(page, 'replay', 'dark', async (p) => {
+      await practiceOpen(p)
+      // la sesión de ejemplo como examen VWAP: el calentamiento no tiene VWAP (se ancla en la apertura)
+      await p.route('**/api/v1/academy/replay', (r) =>
+        r.fulfill({
+          json: {
+            ...replay.session,
+            kind: 'vwap',
+            seed: '42',
+            cursor: replay.session.warmup_bars - 1,
+            bars: replay.bars.slice(0, replay.session.warmup_bars),
+            rules: { ...replay.session.rules, vwap_setups_per_exam: 2 },
+            vwap: {
+              params: {
+                bands: ['1', '2', '3'],
+                band_sigma: '2',
+                target_tolerance_atr: '0.25',
+                touch_tolerance_atr: '0.1',
+                atr_period: 14,
+              },
+              levels: [],
+              bars: replay.bars
+                .slice(0, replay.session.warmup_bars)
+                .map((b) => ({ index: b.index, vwap: null, sd: null, upper: [], lower: [] })),
+            },
+          },
+        }),
+      )
+    })
+    await page.getByRole('button', { name: 'Empezar' }).click()
+    const panel = page.getByRole('region', { name: 'Setup del VWAP' })
+    await expect(panel).toContainText('Calentamiento')
+    await expect(page.getByRole('region', { name: 'Sesión de replay' })).toContainText(
+      'al menos 2 setups del motor',
+    )
+    expect(unmocked).toEqual([])
+    expect(errors).toEqual([])
+    expect(await serious(page)).toEqual([])
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+}

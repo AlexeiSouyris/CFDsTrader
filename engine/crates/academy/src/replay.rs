@@ -18,6 +18,7 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
 use crate::flow_exam::{FlowAnswer, FlowExam, FlowView};
+use crate::vwap_exam::{VwapAnswer, VwapExam, VwapExamView};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -34,6 +35,9 @@ pub enum ReplayKind {
     /// En cada toque de un nivel de sesión que marca el motor, elegir el nivel y juzgar
     /// agotamiento y divergencia del flujo estimado (#981, lección 11.7; [`crate::flow_exam`]).
     Flow,
+    /// Marcar en la vela del cursor el setup del fade de la desviación VWAP y su objetivo (#1089,
+    /// lección 11.8; [`crate::vwap_exam`]).
+    Vwap,
 }
 
 /// `[replay]` de `config/academy.toml`. Umbrales educativos y PROVISORIOS.
@@ -54,6 +58,11 @@ pub struct ReplayConfig {
     /// Toques del motor como mínimo en un examen de flujo (#981): un día con menos no se sortea, y
     /// terminar antes de verlos reprueba.
     pub flow_touches_per_exam: usize,
+    /// Examen VWAP (#1089): setups del motor como mínimo (un día con menos no se sortea), la
+    /// banda en σ y la tolerancia del objetivo en ATR. PROVISORIOS, a confirmar por el dueño.
+    pub vwap_setups_per_exam: usize,
+    pub vwap_band_sigma: Decimal,
+    pub vwap_target_tolerance_atr: Decimal,
     pub level_tolerance_atr: Decimal,
     pub shift_prices: bool,
     pub max_step_bars: usize,
@@ -75,6 +84,7 @@ impl ReplayConfig {
             self.pivots_per_exam,
             self.judgements_per_exam,
             self.flow_touches_per_exam,
+            self.vwap_setups_per_exam,
         ]
         .iter()
         .chain(&[self.max_step_bars, self.max_sessions])
@@ -96,6 +106,10 @@ impl ReplayConfig {
         if self.level_tolerance_atr <= Decimal::ZERO {
             return Err("replay.level_tolerance_atr > 0".into());
         }
+        if self.vwap_band_sigma <= Decimal::ZERO || self.vwap_target_tolerance_atr <= Decimal::ZERO
+        {
+            return Err("replay: vwap_band_sigma y vwap_target_tolerance_atr > 0".into());
+        }
         Ok(())
     }
 
@@ -108,7 +122,8 @@ impl ReplayConfig {
             | ReplayKind::Trades
             | ReplayKind::Pivots
             | ReplayKind::Bruni
-            | ReplayKind::Flow => self.exam_bars,
+            | ReplayKind::Flow
+            | ReplayKind::Vwap => self.exam_bars,
         }
     }
 }
@@ -336,6 +351,9 @@ pub struct Step {
     /// que espera respuesta.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flow: Option<FlowView>,
+    /// Solo en el examen VWAP (#1089): niveles y el VWAP de las velas nuevas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vwap: Option<VwapExamView>,
 }
 
 /// Una sesión abierta. Las velas y la fecha real son privadas: solo salen hasta el cursor.
@@ -356,6 +374,9 @@ pub struct ReplaySession {
     /// Lo del examen de flujo (#981): el día y su config; `None` en los demás.
     pub(crate) flow: Option<FlowExam>,
     pub flow_answers: Vec<FlowAnswer>,
+    /// Lo del examen VWAP (#1089); `None` en los demás.
+    pub(crate) vwap: Option<VwapExam>,
+    pub vwap_answers: Vec<VwapAnswer>,
     finished: bool,
 }
 
@@ -391,6 +412,8 @@ impl ReplaySession {
             judgements: Vec::new(),
             flow: None,
             flow_answers: Vec::new(),
+            vwap: None,
+            vwap_answers: Vec::new(),
             finished: false,
         })
     }
@@ -473,6 +496,7 @@ impl ReplaySession {
             bars,
             done: to == self.last_index(),
             flow: self.flow_view(from),
+            vwap: self.vwap_view(from),
         })
     }
 
@@ -508,9 +532,9 @@ impl ReplaySession {
         if self.finished {
             return Err(ReplayError::Finished);
         }
-        if self.kind == ReplayKind::Flow {
+        if matches!(self.kind, ReplayKind::Flow | ReplayKind::Vwap) {
             return Err(ReplayError::Bad(
-                "el examen de flujo no lleva entradas: se contesta en cada toque".into(),
+                "los exámenes de flujo y VWAP no llevan entradas: se contesta en la vela".into(),
             ));
         }
         let prices_ok = req.stop.is_none_or(|p| p > Decimal::ZERO)
@@ -607,11 +631,13 @@ impl ReplaySession {
             cursor: self.cursor,
             bars: self.visible_hidden(),
             flow: self.flow_view(0),
+            vwap: self.vwap_view(0),
             rules: SessionRules {
                 trades_per_exam: cfg.trades_per_exam,
                 pivots_per_exam: cfg.pivots_per_exam,
                 judgements_per_exam: cfg.judgements_per_exam,
                 flow_touches_per_exam: cfg.flow_touches_per_exam,
+                vwap_setups_per_exam: cfg.vwap_setups_per_exam,
                 level_tolerance_atr: cfg.level_tolerance_atr,
                 stop_min_atr: rules.stop_min_atr,
                 stop_max_atr: rules.stop_max_atr,
@@ -645,6 +671,9 @@ pub struct SessionRules {
     /// Opcional en el contrato (llegó con #981).
     #[serde(default)]
     pub flow_touches_per_exam: usize,
+    /// Opcional en el contrato (llegó con #1089).
+    #[serde(default)]
+    pub vwap_setups_per_exam: usize,
     pub level_tolerance_atr: Decimal,
     pub stop_min_atr: Decimal,
     pub stop_max_atr: Decimal,
@@ -671,6 +700,9 @@ pub struct SessionView {
     /// Solo en el examen de flujo (#981).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flow: Option<FlowView>,
+    /// Solo en el examen VWAP (#1089).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vwap: Option<VwapExamView>,
     pub rules: SessionRules,
 }
 

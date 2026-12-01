@@ -10,13 +10,16 @@
  * | `POST /api/v1/academy/replay/{id}/judgements` | `replay_judgement.v1` (#968) |
  * | `POST /api/v1/academy/replay/{id}/lens` | → `bruni_lens.v1` hasta el cursor, sin fechas (#968) |
  * | `POST /api/v1/academy/replay/{id}/flow` | `replay_flow_answer.v1#/$defs/request` → `replay_flow_answer.v1` (#981) |
+ * | `POST /api/v1/academy/replay/{id}/vwap` | `replay_vwap_answer.v1#/$defs/request` → `replay_vwap_answer.v1` (#1089) |
  * | `POST /api/v1/academy/replay/{id}/finish` | → `exam_result.v1` (#790; la sesión se cierra) |
  *
  * El cursor vive en el motor: la UI pide «avanzar N» y dibuja solo las velas que vuelven. No hay
  * forma de pedir una vela posterior al cursor ni la fecha real antes de terminar. Las sesiones
  * viven en la memoria del gateway (la más vieja se cierra al llenarse).
  */
+import type { ChartSeries } from '@/components/ui/replay-chart'
 import { postJson } from '@/lib/academy-api'
+import { decimal } from '@/lib/format'
 import type { BruniLens } from '@/lib/bruni-lens'
 import type {
   ExamResult,
@@ -33,6 +36,9 @@ import type {
   ReplaySession,
   ReplayStep,
   SessionRequest,
+  VwapAnswer,
+  VwapAnswerRequest,
+  VwapExamView,
 } from '@/lib/replay-contracts'
 
 const BASE = '/api/v1/academy/replay'
@@ -51,6 +57,10 @@ export type Live = {
   flow: FlowView | null
   /** las respuestas en los toques, tal como las devolvió el motor */
   answers: FlowAnswer[]
+  /** examen VWAP (#1089): niveles y el VWAP de todas las velas recibidas */
+  vwap: VwapExamView | null
+  /** las marcas de setup, tal como las devolvió el motor */
+  vwapAnswers: VwapAnswer[]
   /** la calificación del motor, al terminar (#790) */
   result: ExamResult | null
 }
@@ -73,6 +83,8 @@ export const fresh = (s: ReplaySession): Live => ({
   orders: [],
   flow: s.flow ?? null,
   answers: [],
+  vwap: s.vwap ?? null,
+  vwapAnswers: [],
   result: null,
 })
 
@@ -91,6 +103,9 @@ export const judgeReplay = (id: string, req: JudgementRequest) =>
 export const lensReplay = (id: string) => postJson<BruniLens>(`${session(id)}/lens`, {})
 export const answerFlow = (id: string, req: FlowAnswerRequest) =>
   postJson<FlowAnswer>(`${session(id)}/flow`, req)
+
+export const answerVwap = (id: string, req: VwapAnswerRequest) =>
+  postJson<VwapAnswer>(`${session(id)}/vwap`, req)
 
 export const finishReplay = (id: string) => postJson<ExamResult>(`${session(id)}/finish`, {})
 
@@ -117,4 +132,38 @@ export function withFlow(flow: FlowView | null, step: ReplayStep): FlowView | nu
     ...step.flow,
     bars: [...(flow?.bars ?? []), ...step.flow.bars.filter((b) => b.index > last)],
   }
+}
+
+/** Junta el VWAP de un paso (#1089) con el que ya se tiene, igual que [`withFlow`]. */
+export function withVwap(v: VwapExamView | null, step: ReplayStep): VwapExamView | null {
+  if (!step.vwap) return v
+  const last = v?.bars.at(-1)?.index ?? -1
+  return {
+    ...step.vwap,
+    bars: [...(v?.bars ?? []), ...step.vwap.bars.filter((b) => b.index > last)],
+  }
+}
+
+/**
+ * Las líneas del gráfico: el VWAP y la banda del setup (±band_sigma), una por vela de `bars`. Solo
+ * ordena por número de vela lo que mandó el motor.
+ */
+export function vwapSeries(v: VwapExamView, bars: ReplayBar[]): ChartSeries[] {
+  const byIndex = new Map(v.bars.map((b) => [b.index, b]))
+  const k = v.params.bands.findIndex((b) => Number(b) === Number(v.params.band_sigma))
+  const pick = (f: (b: VwapExamView['bars'][number]) => string | null | undefined) =>
+    bars.map((bar) => {
+      const b = byIndex.get(bar.index)
+      return (b && f(b)) ?? null
+    })
+  const sigma = decimal(v.params.band_sigma)
+  return [
+    { id: 'vwap', label: 'VWAP de sesión', values: pick((b) => b.vwap) },
+    ...(k < 0
+      ? []
+      : [
+          { id: 'vwap-up', label: `VWAP + ${sigma}σ`, values: pick((b) => b.upper[k]) },
+          { id: 'vwap-down', label: `VWAP − ${sigma}σ`, values: pick((b) => b.lower[k]) },
+        ]),
+  ]
 }

@@ -40,6 +40,7 @@ use crate::flow_exam::{FlowGrade, flow_grade};
 use crate::replay::{
     MarkKind, OrderSide, ProcessRules, ReplayConfig, ReplayError, ReplayKind, ReplaySession,
 };
+use crate::vwap_exam::{VwapGrade, vwap_grade};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -64,6 +65,10 @@ pub enum Rule {
     EnoughTouches,
     /// Nota de los toques >= el umbral de preguntas (#981).
     FlowScore,
+    /// Al menos `vwap_setups_per_exam` setups del motor vistos (#1089).
+    EnoughSetups,
+    /// Nota de las marcas del examen VWAP >= el umbral de preguntas (#1089).
+    VwapScore,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -204,6 +209,9 @@ pub struct ExamResult {
     /// Solo en el examen de flujo (#981); opcional en el contrato.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flow: Option<FlowGrade>,
+    /// Solo en el examen VWAP (#1089); opcional en el contrato.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vwap: Option<VwapGrade>,
     pub revealed: Revealed,
     pub graded_at: DateTime<Utc>,
 }
@@ -364,6 +372,7 @@ pub fn grade(
     let mut rules = Vec::new();
     let mut levels = None;
     let mut flow = None;
+    let mut vwap = None;
     match s.kind {
         ReplayKind::Trades => rules.push(check(
             Rule::EnoughTrades,
@@ -385,6 +394,16 @@ pub fn grade(
             let ok = g.score_pct.is_some_and(|p| p >= cfg.pass_pct);
             rules.push(check(Rule::FlowScore, ok));
             flow = Some(g);
+        }
+        ReplayKind::Vwap => {
+            let g = vwap_grade(s)?;
+            rules.push(check(
+                Rule::EnoughSetups,
+                g.setups >= cfg.replay.vwap_setups_per_exam,
+            ));
+            let ok = g.score_pct.is_some_and(|p| p >= cfg.pass_pct);
+            rules.push(check(Rule::VwapScore, ok));
+            vwap = Some(g);
         }
     }
     // Los pivotes se califican en su examen; en otra sesión con marcas de pivotes, solo se muestran.
@@ -416,6 +435,7 @@ pub fn grade(
         pivots,
         bruni: None,
         flow,
+        vwap,
         revealed: Revealed {
             instrument_id: s.draw.instrument_id.clone(),
             timeframe: s.draw.timeframe,

@@ -19,6 +19,7 @@
     "cursor": { "description": "Número de la última vela visible (empieza en warmup_bars − 1).", "type": "integer", "minimum": 0 },
     "bars": { "description": "Las velas visibles hasta el cursor (al crear, el calentamiento).", "type": "array", "items": { "$ref": "#/$defs/bar" } },
     "flow": { "description": "Solo en un examen de flujo (#981): niveles de sesión formados hasta el cursor, flujo estimado de cada vela visible y el toque que espera respuesta. Las demás sesiones no lo traen.", "$ref": "#/$defs/flow" },
+    "vwap": { "description": "Solo en un examen VWAP (#1089): niveles de sesión formados hasta el cursor y el VWAP con sus bandas de cada vela visible. Las demás sesiones no lo traen.", "$ref": "#/$defs/vwap" },
     "rules": {
       "description": "Las reglas con las que se califica, para mostrarlas antes (umbrales provisorios del dueño y límites de config/risk.toml).",
       "type": "object",
@@ -29,6 +30,7 @@
         "pivots_per_exam": { "description": "Pivotes marcados como mínimo en un examen de pivotes (#800). Opcional: las sesiones de antes no lo traen.", "type": "integer", "minimum": 1 },
         "judgements_per_exam": { "description": "Velas juzgadas como mínimo en un examen de Bruni (#968). Opcional: las sesiones de antes no lo traen.", "type": "integer", "minimum": 1 },
         "flow_touches_per_exam": { "description": "Toques del motor como mínimo en un examen de flujo (#981). Opcional: las sesiones de antes no lo traen.", "type": "integer", "minimum": 1 },
+        "vwap_setups_per_exam": { "description": "Setups del motor como mínimo en un examen VWAP (#1089; provisorio, a confirmar por el dueño). Opcional: las sesiones de antes no lo traen.", "type": "integer", "minimum": 1 },
         "level_tolerance_atr": { "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" },
         "stop_min_atr": { "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" },
         "stop_max_atr": { "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" },
@@ -40,8 +42,45 @@
   "$defs": {
     "session_id": { "type": "string", "pattern": "^rp-[0-9a-f]{16}$" },
     "seed": { "type": "string", "pattern": "^(0|[1-9][0-9]{0,19})$" },
-    "kind": { "description": "practice: sin nota; levels: marcar niveles; trades: operar con proceso; pivots: marcar pivotes confirmados (#800); bruni: juzgar las condiciones de las reglas de Bruni contra la lente del motor (#968), siempre en el US100 y en 15 m; flow: en cada toque de un nivel de sesión que marca el motor, elegir el nivel y juzgar agotamiento y divergencia (#981; siempre velas de 15 m de un día con sesión).", "enum": ["practice", "levels", "trades", "pivots", "bruni", "flow"] },
+    "kind": { "description": "practice: sin nota; levels: marcar niveles; trades: operar con proceso; pivots: marcar pivotes confirmados (#800); bruni: juzgar las condiciones de las reglas de Bruni contra la lente del motor (#968), siempre en el US100 y en 15 m; flow: en cada toque de un nivel de sesión que marca el motor, elegir el nivel y juzgar agotamiento y divergencia (#981; siempre velas de 15 m de un día con sesión); vwap: marcar en la vela del cursor el setup del fade de la desviación VWAP y su objetivo (#1089; velas de 15 m de un día con sesión).", "enum": ["practice", "levels", "trades", "pivots", "bruni", "flow", "vwap"] },
     "signed": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+    "vwap": {
+      "description": "Lo visible de un examen VWAP (#1089), calculado por el motor solo con las velas hasta el cursor: el VWAP de sesión (cfds_indicators::session_vwap, config/vwap.toml) anclado en la apertura del día y los niveles de sesión (cfds_liquidity::session_flow, config/session_flow.toml).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["params", "levels", "bars"],
+      "properties": {
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["bands", "band_sigma", "target_tolerance_atr", "touch_tolerance_atr", "atr_period"],
+          "properties": {
+            "bands": { "description": "config/vwap.toml bands: k de cada banda de bars[].upper y lower.", "type": "array", "items": { "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" } },
+            "band_sigma": { "description": "[replay] vwap_band_sigma: la banda del setup.", "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" },
+            "target_tolerance_atr": { "description": "[replay] vwap_target_tolerance_atr.", "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" },
+            "touch_tolerance_atr": { "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" },
+            "atr_period": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "levels": { "$ref": "#/$defs/flow/properties/levels" },
+        "bars": {
+          "description": "El VWAP de las velas: al abrir, todas las visibles; en un paso (replay_step.v1), solo las nuevas. null en el calentamiento o fuera de la sesión.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["index", "vwap", "sd", "upper", "lower"],
+            "properties": {
+              "index": { "type": "integer", "minimum": 0 },
+              "vwap": { "oneOf": [{ "$ref": "#/$defs/signed" }, { "type": "null" }] },
+              "sd": { "oneOf": [{ "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" }, { "type": "null" }] },
+              "upper": { "type": "array", "items": { "$ref": "#/$defs/signed" } },
+              "lower": { "type": "array", "items": { "$ref": "#/$defs/signed" } }
+            }
+          }
+        }
+      }
+    },
     "flow": {
       "description": "Lo visible de un examen de flujo (#981), calculado por el motor (cfds_liquidity::session_flow) solo con las velas hasta el cursor, con los parámetros de config/session_flow.toml.",
       "type": "object",

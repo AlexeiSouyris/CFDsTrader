@@ -166,6 +166,35 @@
         }
       }
     },
+    "vwap": {
+      "description": "Solo en un examen VWAP (#1089): cada vela del examen hasta el cursor del final que el motor marca como setup (toca un nivel de sesión y llega a VWAP ± band_sigma·σ), o que el estudiante marcó. Una marca acierta si la vela es setup de ese lado y el objetivo queda a menos de vwap_target_tolerance_atr ATR del VWAP. score_pct = correct / (setups + false_marks). Aprueba con enough_setups y vwap_score. Las demás sesiones no lo traen.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["setups", "answered", "correct", "false_marks", "score_pct", "items"],
+      "properties": {
+        "setups": { "type": "integer", "minimum": 0 },
+        "answered": { "type": "integer", "minimum": 0 },
+        "correct": { "type": "integer", "minimum": 0 },
+        "false_marks": { "description": "Marcas en velas que el motor no marca como setup.", "type": "integer", "minimum": 0 },
+        "score_pct": { "description": "null sin setups ni marcas.", "oneOf": [{ "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" }, { "type": "null" }] },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["bar_index", "setup", "vwap", "answer", "side_ok", "target_ok"],
+            "properties": {
+              "bar_index": { "type": "integer", "minimum": 0 },
+              "setup": { "description": "Los lados del setup según el motor (vacío: no era setup).", "type": "array", "items": { "$ref": "replay_vwap_answer.v1.schema.json#/$defs/side" } },
+              "vwap": { "oneOf": [{ "$ref": "#/$defs/signed" }, { "type": "null" }] },
+              "answer": { "oneOf": [{ "$ref": "replay_vwap_answer.v1.schema.json" }, { "type": "null" }] },
+              "side_ok": { "type": "boolean" },
+              "target_ok": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
     "revealed": {
       "description": "La fecha real, recién al terminar.",
       "type": "object",
@@ -190,8 +219,8 @@
       "required": ["rule", "passed"],
       "properties": {
         "rule": {
-          "description": "stop_present: tiene stop; stop_side: del lado correcto; stop_in_range: entre stop_min_atr y stop_max_atr ATR (config/risk.toml); risk_within_limit: risk_pct <= max_risk_pct; plan_written: plan escrito antes; one_position: no había otra abierta al decidir; enough_trades: al menos trades_per_exam operaciones; level_precision: precisión de niveles >= el umbral de preguntas; enough_pivots: al menos pivots_per_exam pivotes marcados; pivot_precision: precisión de pivotes >= el umbral de preguntas (#800); enough_judgements: al menos judgements_per_exam velas juzgadas y judgement_accuracy: precisión de los juicios >= el umbral de preguntas (examen de Bruni, #968); enough_touches: al menos flow_touches_per_exam toques del motor vistos; flow_score: nota de los toques >= el umbral de preguntas (#981).",
-          "enum": ["stop_present", "stop_side", "stop_in_range", "risk_within_limit", "plan_written", "one_position", "enough_trades", "level_precision", "enough_pivots", "pivot_precision", "enough_judgements", "judgement_accuracy", "enough_touches", "flow_score"]
+          "description": "stop_present: tiene stop; stop_side: del lado correcto; stop_in_range: entre stop_min_atr y stop_max_atr ATR (config/risk.toml); risk_within_limit: risk_pct <= max_risk_pct; plan_written: plan escrito antes; one_position: no había otra abierta al decidir; enough_trades: al menos trades_per_exam operaciones; level_precision: precisión de niveles >= el umbral de preguntas; enough_pivots: al menos pivots_per_exam pivotes marcados; pivot_precision: precisión de pivotes >= el umbral de preguntas (#800); enough_judgements: al menos judgements_per_exam velas juzgadas y judgement_accuracy: precisión de los juicios >= el umbral de preguntas (examen de Bruni, #968); enough_touches: al menos flow_touches_per_exam toques del motor vistos; flow_score: nota de los toques >= el umbral de preguntas (#981); enough_setups: al menos vwap_setups_per_exam setups del motor vistos; vwap_score: nota de las marcas del examen VWAP >= el umbral de preguntas (#1089).",
+          "enum": ["stop_present", "stop_side", "stop_in_range", "risk_within_limit", "plan_written", "one_position", "enough_trades", "level_precision", "enough_pivots", "pivot_precision", "enough_judgements", "judgement_accuracy", "enough_touches", "flow_score", "enough_setups", "vwap_score"]
         },
         "passed": { "type": "boolean" }
       }

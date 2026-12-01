@@ -28,7 +28,10 @@ export type Exam = {
   ready: boolean
   questions: Question[]
   /** el tipo de sesión de un examen de replay (#759, #800, #968, #981); null u omitido en los demás */
-  replay_kind?: Extract<ReplayKind, 'levels' | 'pivots' | 'trades' | 'bruni' | 'flow'> | null
+  replay_kind?: Extract<
+    ReplayKind,
+    'levels' | 'pivots' | 'trades' | 'bruni' | 'flow' | 'vwap'
+  > | null
 }
 
 export type Lesson = {

@@ -8,7 +8,7 @@ import type { LevelKind } from '@/lib/widget-session-flow-api'
 type Decimal = string
 type Utc = string
 
-export type ReplayKind = 'practice' | 'levels' | 'trades' | 'pivots' | 'bruni' | 'flow'
+export type ReplayKind = 'practice' | 'levels' | 'trades' | 'pivots' | 'bruni' | 'flow' | 'vwap'
 
 /** Una vela cerrada sin su fecha real. */
 export type ReplayBar = {
@@ -31,6 +31,8 @@ export type ReplayRules = {
   judgements_per_exam?: number
   /** toques del motor como mínimo en un examen de flujo (#981); omitido en sesiones viejas */
   flow_touches_per_exam?: number
+  /** examen VWAP (#1089): setups del motor como mínimo (provisorio) */
+  vwap_setups_per_exam?: number
   level_tolerance_atr: Decimal
   stop_min_atr: Decimal
   stop_max_atr: Decimal
@@ -53,6 +55,8 @@ export type ReplaySession = {
   bars: ReplayBar[]
   /** solo en un examen de flujo (#981) */
   flow?: FlowView
+  /** solo en un examen VWAP (#1089) */
+  vwap?: VwapExamView
   rules: ReplayRules
 }
 
@@ -109,6 +113,54 @@ export type FlowGrade = {
   }[]
 }
 
+/** El VWAP de una vela visible que mandó el motor (null en el calentamiento o fuera de sesión). */
+export type VwapBarView = {
+  index: number
+  vwap: Decimal | null
+  sd: Decimal | null
+  upper: Decimal[]
+  lower: Decimal[]
+}
+
+/** `replay_session.v1#/$defs/vwap` (#1089): lo que calculó el motor con las velas hasta el cursor. */
+export type VwapExamView = {
+  params: {
+    bands: Decimal[]
+    band_sigma: Decimal
+    target_tolerance_atr: Decimal
+    touch_tolerance_atr: Decimal
+    atr_period: number
+  }
+  levels: FlowLevel[]
+  /** al abrir, todas las velas visibles; en un paso, solo las nuevas */
+  bars: VwapBarView[]
+}
+
+export type FadeSide = 'short' | 'long'
+
+/** `replay_vwap_answer.v1#/$defs/request` (`POST /replay/{id}/vwap`, #1089). */
+export type VwapAnswerRequest = { side: FadeSide; target: Decimal }
+
+/** `replay_vwap_answer.v1`: la marca guardada en la vela `bar_index` (no dice si acertó). */
+export type VwapAnswer = VwapAnswerRequest & { answer_id: number; bar_index: number }
+
+/** `exam_result.v1#/properties/vwap` (#1089). */
+export type VwapGrade = {
+  setups: number
+  answered: number
+  correct: number
+  false_marks: number
+  score_pct: Decimal | null
+  items: {
+    bar_index: number
+    setup: FadeSide[]
+    vwap: Decimal | null
+    answer: VwapAnswer | null
+    side_ok: boolean
+    target_ok: boolean
+  }[]
+}
+
 /** `replay_session.v1#/$defs/request`. */
 export type SessionRequest = { kind: ReplayKind; lesson_id?: string; seed?: string }
 
@@ -120,6 +172,8 @@ export type ReplayStep = {
   done: boolean
   /** solo en un examen de flujo (#981): el cursor se para en el próximo toque */
   flow?: FlowView
+  /** solo en un examen VWAP (#1089) */
+  vwap?: VwapExamView
 }
 
 /** level: soporte o resistencia; pivot_high / pivot_low: máximo o mínimo local en una vela. */
@@ -174,6 +228,8 @@ export type ExamRule = {
     | 'judgement_accuracy'
     | 'enough_touches'
     | 'flow_score'
+    | 'enough_setups'
+    | 'vwap_score'
   passed: boolean
 }
 
@@ -275,6 +331,8 @@ export type ExamResult = {
   bruni?: BruniGrade
   /** solo en un examen de flujo (#981) */
   flow?: FlowGrade
+  /** solo en un examen VWAP (#1089) */
+  vwap?: VwapGrade
   revealed: {
     instrument_id: string
     timeframe: '15m' | '1h'
