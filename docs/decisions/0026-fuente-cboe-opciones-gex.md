@@ -1,8 +1,8 @@
 # 0026 – Cadena de opciones SPX de Cboe para niveles GEX
 
-- **Estado:** propuesta — pendiente de aprobación del dueño
+- **Estado:** aprobada — opción B (carga manual), 01-12-2026
 - **Fecha:** 2026-12-01
-- **Aprobada por:** (pendiente; mientras el dueño construya solo, la aprueba el dueño. Ver `CLAUDE.md`, modo de un solo constructor). **Nada de este ADR habilita dinero real ni órdenes reales.**
+- **Aprobada por:** el dueño (Alexei), 01-12-2026, en modo de un solo constructor (`CLAUDE.md`). **Nada de este ADR habilita dinero real ni órdenes reales.**
 - **Issue:** #1084. Código: #1085 (ingesta y cálculo), #1086 (gateway y panel).
 - **Relacionados:** [ADR 0012](0012-tesoro-y-vix.md) §2 (VIX de Cboe: términos y decisión del dueño), lección 11.3 de la Academia (GEX).
 
@@ -24,7 +24,7 @@ Es una **fuente nueva** (`CLAUDE.md` §6): necesita este ADR aprobado antes de h
 
 **No se esquivó nada** (ni cambio de `User-Agent` a uno de navegador, ni cookies, ni proxys): un desafío anti-bots se respeta (ADR 0012 §2.3). Mientras Cloudflare responda `403` al lector automático, la ingesta automática **no puede funcionar**.
 
-## Decisión (propuesta)
+## Decisión
 
 1. **Construir todo el camino sin depender de la fuente**, apagado: contrato, tabla de solo agregar con la cadena cruda (`strike`, vencimiento, tipo, interés abierto, IV y gamma si viene), cálculo del GEX, endpoint y panel. Interruptor `[source] enabled = false` en `config/gex.toml`; apagado no se hace **ningún** pedido.
 2. **Cálculo** (convención estándar): por contrato `OI × Γ × 100 × S² × 0,01` (dólares por 1 % de movimiento del SPX), **positivo en calls y negativo en puts**. Si la fuente no trae gamma, Black-Scholes con la IV del contrato, tasa y dividendos de config. Dólares con `Decimal`. Resultados: GEX por strike, signo total (**régimen positivo / negativo**), nivel *zero-gamma* (donde el perfil de GEX cambia de signo moviendo el spot), *call wall* (strike con más GEX de calls), *put wall* (strike con más GEX negativo de puts) y los N strikes de mayor |GEX|.
@@ -53,4 +53,12 @@ Es una **fuente nueva** (`CLAUDE.md` §6): necesita este ADR aprobado antes de h
 
 ## Decisión del dueño
 
-(pendiente)
+**Aprobada la opción B** el 01-12-2026. Respuesta textual del dueño, informada por su agente: «B: guardado manual (Recommended)».
+
+Cómo queda (#1085):
+
+- **Ningún pedido automático a Cboe.** `config/gex.toml`: `[source] enabled = true`, `mode = "file"`. El modo `fetch` queda en el código pero **no** está aprobado (403 de Cloudflare; no se esquiva nunca).
+- El dueño guarda el JSON de la URL de este ADR **desde su navegador**, antes de la apertura de Nueva York, en una carpeta fuera del repo (`inbox_dir`, por defecto `~/cfds-data/cboe/inbox/`). `python -m cfds_intel.gex snapshot` (cron o launchd) toma el `*.json` más nuevo, lo guarda y lo mueve a `done_dir`; si no sirve, a `rejected_dir`.
+- §5b: la foto vale desde `retrieved_at` = la más tardía entre la hora del archivo y la de la ingesta. Un archivo guardado después de `[schedule] latest_local` (09:25 de Nueva York, día hábil) o con más de `max_file_age_minutes` se rechaza: el spot ya no sería el cierre de contado anterior.
+- `[source.fields]` sigue vacío hasta el primer archivo real: con el mapa vacío, el comando imprime el inventario de campos (claves y tipos, sin valores) para llenarlo. Pasos en `docs/guides/gex-archivo-cboe.md`.
+- La revisión de los términos de cboe.com (uso personal, ADR 0012 §2) sigue siendo del dueño.

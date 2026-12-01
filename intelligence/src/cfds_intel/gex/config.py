@@ -5,6 +5,7 @@ import tomllib
 from dataclasses import dataclass
 from datetime import time
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -34,9 +35,18 @@ class Fields:
         return [k for k in need if not getattr(self, k)]
 
 
+MODES = ("file", "fetch")
+
+
 @dataclass(frozen=True)
 class SourceConfig:
     enabled: bool
+    # "file": solo archivos guardados por el dueño (opción B del ADR 0026); "fetch": pedido a `url`
+    mode: str
+    inbox_dir: Path
+    done_dir: Path
+    rejected_dir: Path
+    max_file_age_minutes: int
     url: str
     user_agent: str
     timeout_secs: int
@@ -144,6 +154,13 @@ def _tz(v: object, key: str) -> ZoneInfo:
         raise GexError(f"{key}: {v!r} no es una zona horaria") from e
 
 
+def _dir(raw: dict[str, Any], key: str) -> Path:
+    p = Path(_str(raw, key)).expanduser()
+    if not p.is_absolute():
+        raise GexError(f"source.{key} tiene que ser una ruta absoluta (o empezar con ~)")
+    return p
+
+
 def _fields(raw: dict[str, Any]) -> Fields:
     vals = {k: raw.get(k, "") for k in FIELD_KEYS}
     if set(raw) - set(FIELD_KEYS):
@@ -163,6 +180,12 @@ def load_config(text: str) -> GexConfig:
     enabled = src.get("enabled")
     if not isinstance(enabled, bool):
         raise GexError("source.enabled tiene que ser true o false")
+    mode = src.get("mode")
+    if mode not in MODES:
+        raise GexError(f"source.mode tiene que ser uno de {MODES}")
+    inbox, done, rejected = (_dir(src, k) for k in ("inbox_dir", "done_dir", "rejected_dir"))
+    if len({inbox, done, rejected}) != 3:
+        raise GexError("source: inbox_dir, done_dir y rejected_dir tienen que ser distintas")
     url = _str(src, "url")
     if not url.startswith("https://cdn.cboe.com/"):
         raise GexError("source.url tiene que ser de https://cdn.cboe.com/ (ADR 0026)")
@@ -171,6 +194,11 @@ def load_config(text: str) -> GexConfig:
         raise GexError("source.name inválido")
     source = SourceConfig(
         enabled,
+        mode,
+        inbox,
+        done,
+        rejected,
+        _int(src, "max_file_age_minutes", 1, 24 * 60),
         url,
         _str(src, "user_agent"),
         _int(src, "timeout_secs", 1, 600),

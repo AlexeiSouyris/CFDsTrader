@@ -116,8 +116,8 @@ export function GexPanel({ data }: { data: GatewayGex }) {
       <div className="grid gap-3" data-gex>
         <GexNote assumption={data.assumption} />
         <p role="status" className="text-[12.5px] text-muted-foreground">
-          Sin foto de GEX de las últimas {data.max_age_hours} h. La ingesta está apagada hasta que
-          el dueño apruebe el ADR 0026 (fuente: opciones diferidas de Cboe).
+          Sin foto de GEX de las últimas {data.max_age_hours} h. La cadena de opciones diferida de
+          Cboe se carga a mano antes de la apertura (ADR 0026, opción B): hoy no hay archivo.
         </p>
       </div>
     )

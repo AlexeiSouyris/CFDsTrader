@@ -1,16 +1,32 @@
 # Exposición gamma (GEX) del SPX desde la cadena de opciones diferida de Cboe (ADR 0026, #1085).
 #
-# ADR 0026 en PROPUESTA: `[source] enabled = false`. Apagado, `python -m cfds_intel.gex snapshot`
-# dice que está apagado, no pide nada, no lee archivos y sale con 0.
+# ADR 0026 APROBADO por el dueño el 01-12-2026, opción B («B: guardado manual (Recommended)»): el
+# dueño guarda el JSON desde su navegador antes de la apertura y la ingesta lo lee de un archivo.
+# **Ningún pedido automático a Cboe** (Cloudflare responde 403; no se esquiva nunca).
 #
 # El GEX es una ESTIMACIÓN: supone que los dealers están comprados en calls y vendidos en puts. El
 # interés abierto no dice quién está de cada lado; si el supuesto falla, el signo está al revés.
 # Solo contexto descriptivo: no entra en señales ni estrategias (ADR 0003 §C).
 
 [source]
-enabled = false
-# Verificado el 01-12-2026: 307 a cdn-api.cboe.com y ahí 403 de Cloudflare a nuestro lector. Si
-# responde 403 o un desafío anti-bots, se frena sin reintentar: no se esquiva nada (ADR 0012 §2.3).
+# Interruptor general. Apagado (`false`), `python -m cfds_intel.gex snapshot` dice que está apagado,
+# no pide nada, no lee archivos y sale con 0.
+enabled = true
+# "file" (opción B, la aprobada): solo lee archivos (`--file RUTA` o el más nuevo de `inbox_dir`);
+# nunca pide nada a Cboe. "fetch": un pedido automático a `url`; NO aprobado (403 de Cloudflare).
+mode = "file"
+# Carpetas FUERA del repo (se expande `~`). El dueño guarda el JSON en `inbox_dir`; el comando toma el
+# *.json más nuevo, y lo mueve a `done_dir` si lo guardó o a `rejected_dir` si no sirve (viejo,
+# después de `latest_local`, roto). Con el mapa de campos vacío lo deja donde está y solo imprime el
+# inventario de campos (claves y tipos, sin valores): ver docs/guides/gex-archivo-cboe.md.
+inbox_dir = "~/cfds-data/cboe/inbox"
+done_dir = "~/cfds-data/cboe/done"
+rejected_dir = "~/cfds-data/cboe/rejected"
+# Un archivo guardado (hora de modificación) hace más de esto no se usa: no sería la foto del día.
+max_file_age_minutes = 360
+# Verificado el 01-12-2026: 307 a cdn-api.cboe.com y ahí 403 de Cloudflare a nuestro lector. Solo se
+# usa con mode = "fetch". Si responde 403 o un desafío anti-bots, se frena sin reintentar: no se
+# esquiva nada (ADR 0012 §2.3). Es también la página que el dueño abre en su navegador.
 url = "https://cdn.cboe.com/api/global/delayed_quotes/options/_SPX.json"
 user_agent = "cfds-intel/0.1 (automated data reader)"
 timeout_secs = 60
@@ -19,8 +35,9 @@ underlying = "SPX"
 name = "cboe_delayed"
 
 [source.fields]
-# Campos del JSON. VACÍOS a propósito: no se pudieron verificar (403, ADR 0026). Se llenan cuando
-# se vea una respuesta real; mientras estén vacíos, el lector falla sin guardar nada.
+# Campos del JSON. VACÍOS a propósito: no se pudieron verificar (403, ADR 0026). Se llenan con el
+# inventario del primer archivo real (docs/guides/gex-archivo-cboe.md); mientras estén vacíos, el
+# comando imprime ese inventario y no guarda nada.
 # Rutas con puntos desde la raíz (por ejemplo "a.b").
 options_path = ""
 spot_path = ""
@@ -35,11 +52,11 @@ iv_unit = ""
 
 [schedule]
 # Fotos por día, en UTC, antes de la apertura de Nueva York (09:30 ET = 14:30 UTC en invierno,
-# 13:30 UTC en verano). El cron llama a la hora; fuera de la ventana el comando no hace nada.
+# 13:30 UTC en verano). Solo para mode = "fetch": en modo archivo manda la hora del archivo.
 times_utc = ["12:00", "13:15"]
 window_minutes = 20
-# Se niega a correr después de esta hora local de Nueva York: el spot de la foto se toma como el
-# cierre de contado anterior (ver [basis]).
+# Se niega a usar datos de después de esta hora local de Nueva York (en modo archivo, la hora en que
+# se guardó el archivo): el spot de la foto se toma como el cierre de contado anterior (ver [basis]).
 latest_local = "09:25"
 timezone = "America/New_York"
 
