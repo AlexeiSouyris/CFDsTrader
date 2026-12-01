@@ -266,9 +266,20 @@ use http_body_util::BodyExt;
 
 /// Config chica para que el test sea rápido.
 fn sweep_deps() -> Arc<SweepDeps> {
+    // Cada línea `max_variants = …` del archivo real (su valor lo fija el dueño) pasa a 3.
     let text = cfg!("backtest_sweep.toml")
-        .replace("max_variants = 24", "max_variants = 3")
+        .lines()
+        .map(|l| {
+            if l.starts_with("max_variants =") {
+                "max_variants = 3"
+            } else {
+                l
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
         .replace("workers = 3", "workers = 2");
+    assert!(text.contains("max_variants = 3\n"));
     Arc::new(
         SweepDeps::from_config(
             &text,

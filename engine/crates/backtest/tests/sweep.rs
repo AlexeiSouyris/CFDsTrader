@@ -236,7 +236,11 @@ fn config_is_valid_and_never_sweeps_risk() {
             .contains("riesgo")
     );
     assert!(
-        SweepConfig::from_toml(&text.replace("max_variants = 24", "max_variants = 1")).is_err()
+        SweepConfig::from_toml(&text.replace(
+            &format!("max_variants = {}", c.max_variants),
+            "max_variants = 1"
+        ))
+        .is_err()
     );
     assert!(SweepConfig::from_toml(&text.replace("period_days = 730", "period_days = 0")).is_err());
     assert!(SweepConfig::from_toml(&format!("{text}\nextra = 1\n")).is_err());
