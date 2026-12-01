@@ -2,7 +2,7 @@
 modulo: academy
 ruta: `engine/crates/academy` (crate `cfds-academy`)
 lenguaje: Rust
-estado: en curso (#718, #740, #721, #722, #723, #760, #798, #759, #800, #981)
+estado: en curso (#718, #740, #721, #722, #723, #760, #798, #759, #800, #981, #1040)
 resumen: Academia: catálogo de lecciones con candados, corrección de exámenes, progreso desde eventos de solo agregar y validación del texto de las lecciones.
 ---
 
@@ -24,6 +24,8 @@ resumen: Academia: catálogo de lecciones con candados, corrección de exámenes
 
 - Cálculos de ejemplo de los interactivos de las lecciones (`widgets.rs`, #925, funciones puras y sin efectos): `position_pnl` (lección 1.2, `academy_position_pnl.v1`): puntos a favor y resultado antes de costos de una posición de ejemplo larga o corta; `candle_spread` (lección 2.1, `academy_candle_spread.v1`): una vela de 15 minutos sorteada con semilla **solo dentro del período de investigación** (mismo `BarStore`, la misma guardia `research_period` que el replay) con el spread típico del catálogo, el spread como % del rango y el spread en R; `news_fill` (lección 2.3, `academy_news_fill.v1`): las velas de 15 m alrededor de una publicación oficial (FOMC, CPI o empleo, de un `ReleaseStore`) sorteada solo del período de investigación, y para cada vela `t` la ejecución en la apertura de `t+1` con `fill_price` del backtest (medio spread y slippage) y cuánto se movió el precio en el medio. `session_flow_day` (lecciones 11.5 a 11.7, `academy_session_flow.v1`, #967, `session_flow.rs`): un día de sesión de los futuros sorteado solo del período de investigación con sus niveles de sesión y el flujo estimado que calcula `cfds_liquidity::session_flow`. El gateway los sirve en `POST /api/v1/academy/widgets/<nombre>`; no guardan nada.
 
+- Exámenes de crisis (`crisis.rs`, #1040, `config/crisis_exams.toml`): eventos reales (Abqaiq 2019, COVID 2020, Suez 2021, Ucrania 2022, SVB 2023) revividos con velas **cerradas** de sus series (`1h` de `futures_candles`, `1d` de `futures_bars_1d`) e información con hora de publicación anterior al punto de control (resúmenes de la config con hora conservadora, calendario oficial, VIX y 10Y). El cursor vive en el motor; en cada punto de control el alumno reparte 100 % entre tramos del movimiento siguiente y la nota mide **calibración** (Brier multicategoría y log score con piso, contra la distribución uniforme), nunca P/L. `load_event` marca un evento como no disponible, con el motivo, si falta historia, si una pregunta no tiene base o resultado, o si toca el fuera de muestra (`research_period`). Regla de aprobado provisoria hasta que la confirme el dueño. Contratos `crisis_exam_catalog.v1`, `crisis_exam_view.v1`, `crisis_exam_result.v1`.
+
 Fuera de esos ejemplos no calcula nada de trading, y no toca el riesgo, el paper o las órdenes: el desbloqueo solo cambia qué se ve en la UI. La UI no corrige ni decide si algo se aprobó (CLAUDE.md §1).
 
 ## Estado
@@ -33,8 +35,8 @@ Fuera de esos ejemplos no calcula nada de trading, y no toca el riesgo, el paper
 
 ## Interfaces
 
-- Config: `config/academy.toml`. Texto de las lecciones: `docs/academia/`.
-- Contratos: `academy_catalog.v1`, `academy_lesson_doc.v1`, `quiz_answer.v1`, `quiz_result.v1`, `academy_event.v1`, `academy_progress.v1`, `replay_session.v1`, `replay_step.v1`, `replay_mark.v1`, `replay_order.v1`, `replay_judgement.v1`, `exam_result.v1`, `bruni_lens.v1`.
+- Config: `config/academy.toml` y `config/crisis_exams.toml` (#1040). Texto de las lecciones: `docs/academia/`.
+- Contratos: `academy_catalog.v1`, `academy_lesson_doc.v1`, `quiz_answer.v1`, `quiz_result.v1`, `academy_event.v1`, `academy_progress.v1`, `replay_session.v1`, `replay_step.v1`, `replay_mark.v1`, `replay_order.v1`, `replay_judgement.v1`, `exam_result.v1`, `bruni_lens.v1`, `crisis_exam_catalog.v1`, `crisis_exam_view.v1`, `crisis_exam_result.v1`.
 - Contratos: `academy_catalog.v1`, `academy_lesson_doc.v1`, `quiz_answer.v1`, `quiz_result.v1`, `academy_event.v1`, `academy_progress.v1`, `replay_session.v1`, `replay_step.v1`, `replay_mark.v1`, `replay_order.v1`, `replay_flow_answer.v1`, `exam_result.v1`.
 - Usa: `cfds-backtest` (`SplitMix64`, `research_period`, `simulate_leg`, `fill_price`, `funding`, `funding_nights`), `cfds-patterns` (pivotes y niveles), `cfds-indicators` (`wilder_atr`), `cfds-market-data` (`plan`, `SplitConfig`), `cfds-core` (`Candle`).
 - PostgreSQL: `academy_events` (`infra/migrations/0052_academy_events.sql`; columna `replay`, `0054_academy_replay_attempts.sql`).

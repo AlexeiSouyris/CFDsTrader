@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/crisis_exam_catalog.v1.schema.json",
+  "title": "Crisis exam catalog v1",
+  "description": "Los exámenes de crisis de la Academia (#1040): respuesta de GET /api/v1/academy/crisis. Cada evento sale de config/crisis_exams.toml con lo que dice el motor sobre los datos guardados: si su historia no cubre el evento o toca el fuera de muestra, available = false con el motivo, y no se puede rendir. Se califica la calibración (Brier y log score), nunca el P/L.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "pass", "events", "sources"],
+  "properties": {
+    "version": { "description": "version de config/crisis_exams.toml.", "type": "integer", "minimum": 1 },
+    "pass": { "$ref": "#/$defs/pass" },
+    "events": { "type": "array", "items": { "$ref": "#/$defs/event" } },
+    "sources": { "description": "Fuentes de información y desde cuándo hay datos guardados. Una fuente sin datos en la fecha de un evento no aparece en ese evento.", "type": "array", "items": { "$ref": "#/$defs/source" } }
+  },
+  "$defs": {
+    "decimal": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" },
+    "event_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,40}$" },
+    "timeframe": { "enum": ["1h", "1d"] },
+    "series": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["instrument_id", "timeframe"],
+      "properties": {
+        "instrument_id": { "type": "string", "minLength": 1 },
+        "timeframe": { "$ref": "#/$defs/timeframe" }
+      }
+    },
+    "pass": {
+      "description": "Regla de aprobado. Parámetros educativos; provisional = true mientras el dueño no los confirme.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min_brier_skill", "require_all_answered", "provisional"],
+      "properties": {
+        "min_brier_skill": { "description": "Mínimo de 1 − Brier medio / Brier medio de la distribución uniforme.", "$ref": "#/$defs/decimal" },
+        "require_all_answered": { "type": "boolean" },
+        "provisional": { "type": "boolean" }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "summary", "show_from", "series", "checkpoints", "available", "reason"],
+      "properties": {
+        "id": { "$ref": "#/$defs/event_id" },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "show_from": { "type": "string", "format": "date-time" },
+        "series": { "type": "array", "items": { "$ref": "#/$defs/series" }, "minItems": 1 },
+        "checkpoints": { "type": "integer", "minimum": 1 },
+        "available": { "type": "boolean" },
+        "reason": { "description": "Por qué no se puede rendir (sin datos, toca el fuera de muestra); null si se puede.", "oneOf": [{ "type": "string" }, { "type": "null" }] }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "first_available_at", "note"],
+      "properties": {
+        "id": { "enum": ["briefing", "calendar", "vix", "ust10y", "news", "gdelt", "chokepoints", "eia"] },
+        "name": { "type": "string" },
+        "first_available_at": { "description": "Primer dato guardado (por hora de publicación); null si no hay ninguno o la fuente no se usa.", "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }] },
+        "note": { "oneOf": [{ "type": "string" }, { "type": "null" }] }
+      }
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/crisis_exam_result.v1.schema.json",
+  "title": "Crisis exam result v1",
+  "description": "La nota del motor de un examen de crisis (#1040): respuesta de POST /api/v1/academy/crisis/{session_id}/finish. Mide calibración, no P/L: Brier multicategoría (0 perfecto, 2 el peor) y log score (logaritmo natural de la probabilidad dada al tramo que pasó, con piso log_floor; más cerca de 0 es mejor), cada uno al lado del de la distribución uniforme. Recién acá se revela el movimiento real de cada pregunta.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["session_id", "event_id", "version", "passed", "provisional", "answered", "questions", "mean_brier", "mean_brier_uniform", "brier_skill", "mean_log_score", "mean_log_score_uniform", "graded_at"],
+  "properties": {
+    "session_id": { "$ref": "crisis_exam_view.v1.schema.json#/$defs/session_id" },
+    "event_id": { "$ref": "crisis_exam_catalog.v1.schema.json#/$defs/event_id" },
+    "version": { "type": "integer", "minimum": 1 },
+    "passed": { "type": "boolean" },
+    "provisional": { "description": "true: la regla de aprobado todavía no la confirmó el dueño.", "type": "boolean" },
+    "answered": { "description": "Preguntas respondidas.", "type": "integer", "minimum": 0 },
+    "questions": { "type": "array", "items": { "$ref": "#/$defs/graded_question" } },
+    "mean_brier": { "description": "Brier medio de las respondidas; null sin respuestas.", "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+    "mean_brier_uniform": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+    "brier_skill": { "description": "1 − mean_brier / mean_brier_uniform: mayor que 0 es mejor que repartir parejo.", "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+    "mean_log_score": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+    "mean_log_score_uniform": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+    "graded_at": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "decimal": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" },
+    "graded_question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "checkpoint_index", "instrument_id", "timeframe", "horizon_bars", "base_close", "outcome_close", "outcome_end", "move_pct", "realized_bucket", "probabilities_pct", "brier", "brier_uniform", "log_score", "log_score_uniform"],
+      "properties": {
+        "id": { "type": "string" },
+        "checkpoint_index": { "type": "integer", "minimum": 0 },
+        "instrument_id": { "type": "string" },
+        "timeframe": { "$ref": "crisis_exam_catalog.v1.schema.json#/$defs/timeframe" },
+        "horizon_bars": { "type": "integer", "minimum": 1 },
+        "base_close": { "$ref": "#/$defs/decimal" },
+        "outcome_close": { "$ref": "#/$defs/decimal" },
+        "outcome_end": { "type": "string", "format": "date-time" },
+        "move_pct": { "$ref": "#/$defs/decimal" },
+        "realized_bucket": { "description": "Índice del tramo que pasó (0 = el primero).", "type": "integer", "minimum": 0 },
+        "probabilities_pct": { "description": "Lo que respondió el alumno; null si no respondió.", "oneOf": [{ "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 100 } }, { "type": "null" }] },
+        "brier": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+        "brier_uniform": { "$ref": "#/$defs/decimal" },
+        "log_score": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+        "log_score_uniform": { "$ref": "#/$defs/decimal" }
+      }
+    }
+  }
+}
