@@ -19,9 +19,20 @@ async fn saved_from_a_read_only_session_newest_first_and_append_only() {
     let rw = PgStore::connect(&url).await.unwrap();
     rw.migrate().await.unwrap();
     let ro = PgStore::connect(&read_only(&url)).await.unwrap();
-    // Hora futura propia de esta corrida: estas alertas son las más nuevas de la tabla.
+    // Hora futura propia de esta corrida: estas alertas son las más nuevas de la tabla. Otros
+    // tests (por ejemplo `chart_events.rs`) guardan alertas con horas futuras al azar en la misma
+    // base y la tabla es de solo agregar: la hora sale después de la más nueva que ya haya.
     let run = cfds_storage::test_db::unique_id("tv");
-    let t = DateTime::from_timestamp(Utc::now().timestamp(), 0).unwrap() + TimeDelta::days(3650);
+    let newest: Option<DateTime<Utc>> =
+        sqlx::query_scalar("SELECT max(received_at) FROM tradingview_alerts")
+            .fetch_one(rw.pool())
+            .await
+            .unwrap();
+    let floor =
+        DateTime::from_timestamp(Utc::now().timestamp(), 0).unwrap() + TimeDelta::days(3650);
+    let t = newest
+        .map(|n| DateTime::from_timestamp(n.timestamp(), 0).unwrap() + TimeDelta::days(1))
+        .map_or(floor, |n| n.max(floor));
     let first = NewTradingViewAlert {
         received_at: t,
         ticker: Some("US100".into()),

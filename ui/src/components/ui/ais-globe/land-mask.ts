@@ -8,7 +8,7 @@
  * interpolación bilineal. Sin canvas (tests en jsdom) queda la máscara simplificada de
  * `route-globe-utils/land`. Solo dibujo: no mide distancias ni ubica puertos.
  */
-import { isLand } from '../route-globe-utils/land'
+import { isLand, LAND } from '../route-globe-utils/land'
 
 export type Sampler = (lon: number, lat: number) => number
 
@@ -180,6 +180,31 @@ function readAlpha(ctx: CanvasRenderingContext2D, w: number, h: number): Uint8Ar
   return out
 }
 
+let coarseFast: LandMask | null = null
+
+/**
+ * La máscara simplificada pintada una vez en un raster chico (canvas) y leída con bilineal: la
+ * misma tierra que `coarseMask`, pero sin un punto-en-polígono por píxel (~20 µs cada uno, que
+ * con el globo entero trababa la página varios segundos mientras cargaba la de alta definición).
+ * Sin canvas, `coarseMask`.
+ */
+export function fastCoarseMask(): LandMask {
+  if (coarseFast) return coarseFast
+  const world: Bbox = [-180, -90, 180, 90]
+  // Un solo trazado par/impar, así los mares cerrados (Caspio, Negro) quedan como agujeros.
+  const all: Poly = { rings: LAND.map((r) => r.map(([lon, lat]) => [lon, lat])), bbox: world }
+  const r = rasterize([all], world, 1024, 512, 1.5)
+  coarseFast = r
+    ? {
+        hd: false,
+        bbox: null,
+        sample: bilinear(r.alpha, 1024, 512, world, true),
+        shelf: bilinear(r.shelf, 1024, 512, world, true),
+      }
+    : coarseMask
+  return coarseFast
+}
+
 let pending: Promise<LandMask> | null = null
 
 /** La máscara global de alta definición (una sola vez); si no se puede, la simplificada. */
@@ -189,7 +214,7 @@ export function loadLandMask(): Promise<LandMask> {
       const polys = polygons((m.default ?? m) as unknown as Topology)
       const world: Bbox = [-180, -90, 180, 90]
       const r = rasterize(polys, world, W, H, 2.5)
-      if (!r) return coarseMask
+      if (!r) return fastCoarseMask()
       return {
         hd: true,
         bbox: null,
@@ -197,7 +222,7 @@ export function loadLandMask(): Promise<LandMask> {
         shelf: bilinear(r.shelf, W, H, world, true),
       } satisfies LandMask
     })
-    .catch(() => coarseMask)
+    .catch(() => fastCoarseMask())
   return pending
 }
 
