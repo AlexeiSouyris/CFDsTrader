@@ -76,6 +76,9 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`futures_bar_1d.v1`](futures_bar_1d.v1.schema.json) | Futures daily bar v1 | Una vela diaria de un futuro tal como la publica la fuente (#522; hoy Databento, esquema ohlcv-1d) |
 | [`fvg_event.v1`](fvg_event.v1.schema.json) | FVG event v1 | Un fair value gap (definición de la spec §5.4) con su creación, toque, mitad, llenado, vencimiento y reacción, evaluado con velas cerradas hasta as_of (spec §5… |
 | [`fx_rate.v1`](fx_rate.v1.schema.json) | FX rate v1 | Un tipo de cambio diario de referencia, tal como lo publicó la fuente (ADR 0013 §4 |
+| [`gateway_ais_status.v1`](gateway_ais_status.v1.schema.json) | Gateway AIS status v1 | Respuesta de GET /api/v1/ais/status del gateway (#1033) |
+| [`gateway_ais_track.v1`](gateway_ais_track.v1.schema.json) | Gateway AIS track v1 | Respuesta de GET /api/v1/ais/track?mmsi=… del gateway (#1033) |
+| [`gateway_ais_vessels.v1`](gateway_ais_vessels.v1.schema.json) | Gateway AIS vessels v1 | Respuesta de GET /api/v1/ais/vessels del gateway (#1033) |
 | [`gateway_calendar.v1`](gateway_calendar.v1.schema.json) | Gateway calendar v1 | Respuesta de GET /api/v1/calendar[?from=<UTC>][&to=<UTC>] del gateway (#600) |
 | [`gateway_chart_events.v1`](gateway_chart_events.v1.schema.json) | Gateway chart events v1 | Respuesta de GET /api/v1/chart/events?instrument=<id>&timeframe=<15m\|1h\|1d>[&source=<ig\|futures\|ibkr>][&from=<UTC>][&to=<UTC>] del gateway (#1034, épica #1031) |
 | [`gateway_chokepoints.v1`](gateway_chokepoints.v1.schema.json) | Gateway chokepoints v1 | Respuesta de GET /api/v1/chokepoints del gateway (ADR 0022, #998) |
@@ -401,6 +404,9 @@ Entre el gateway (`cfds_gateway::auth`, con la lógica en `cfds-auth`) y la UI. 
 | `ais_vessel_static.v1` | `ais_vessel_statics` | Datos estáticos declarados (nombre, IMO, eslora, manga, calado, destino, ETA con año inferido) y la categoría estimada con su confianza y su base (#1032). Una fila nueva solo cuando algo cambia. |
 | `chokepoint_ais_status.v1` | `chokepoint_ais_status` | Estado de cada paso según el AIS en vivo frente a su propia línea base: `normal`, `reducido`, `casi_cerrado` o `sin_datos`, con la incertidumbre (`share_as_low`) y la frescura de la fuente (#1032). |
 | `vessel_position.v1` | `vessel_positions` | **Congelado desde #1032** (sus filas pasaron a `ais_positions`). Una posición de un buque tanque (tipo AIS 80 a 89) dentro del radio de un paso, de AISStream (fase 2): `mmsi`, `imo`, `name`, `ship_type`, `chokepoint_id`, `lat`, `lon`, `sog`, `cog`, `draught`, `destination` y `available_at` (hora de recepción). Se guarda desde el permiso de AISStream (ADR 0022), con retención y tope de disco de `config/chokepoints.toml`. |
+| `gateway_ais_vessels.v1` | `GET /api/v1/ais/vessels` | La última posición de cada buque AIS (todas las categorías) con sus datos estáticos y su categoría estimada (#1033). |
+| `gateway_ais_track.v1` | `GET /api/v1/ais/track?mmsi=` | Trayecto guardado, último puerto **inferido**, destino declarado y ruta **estimada** por carriles hechos a mano (#1033). |
+| `gateway_ais_status.v1` | `GET /api/v1/ais/status` | Estado de cada paso según el AIS, frescura de la fuente y puertos de `config/ports.toml` con su fuente (#1033). |
 | `gateway_vessels.v1` | `GET /api/v1/vessels` | La última posición de cada buque tanque en los últimos minutos, para el globo. |
 
 - Los escribe Python (`cfds_intel.chokepoints`); el gateway solo lee. La UI no calcula nada.

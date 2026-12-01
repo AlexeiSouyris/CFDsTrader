@@ -20,6 +20,7 @@
 //!
 //! Las migraciones viven en `infra/migrations/` y se aplican con [`PgStore::migrate`].
 
+mod ais;
 mod chart_events;
 mod chokepoints;
 mod crisis_inputs;
@@ -47,6 +48,7 @@ pub mod test_db;
 mod tradingview_alerts;
 mod vessels;
 
+pub use ais::{AisStaticRow, AisTrackRow, AisVesselRow, ChokepointAisStatusRow};
 pub use chart_events::{EiaReleaseRow, GdeltBatchCount};
 pub use chokepoints::{ConflictCountRow, TransitDayRow};
 pub use crisis_inputs::{DailyBarRow, PublishedSource, PublishedValue};

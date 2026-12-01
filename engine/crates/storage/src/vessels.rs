@@ -1,6 +1,8 @@
-//! Lectura de los buques tanque cerca de los pasos estrechos (`vessel_positions`,
-//! `vessel_position.v1`, ADR 0022 fase 2, #1016). La tabla la escribe Python
-//! (`cfds_intel.chokepoints ais --serve`). El motor solo lee, sin mirar el futuro.
+//! Lectura de los buques tanque cerca de los pasos estrechos para `gateway_vessels.v1` (ADR 0022
+//! fase 2, #1016). Desde #1032 sale de `ais_positions` (solo tipos 80 a 89 dentro del radio de un
+//! paso) y de los datos estáticos de `ais_vessel_statics`; `vessel_positions` quedó congelada.
+//! Las tablas las escribe Python (`cfds_intel.chokepoints ais --serve`). El motor solo lee, sin
+//! mirar el futuro.
 
 use chrono::{DateTime, Utc};
 
@@ -42,15 +44,21 @@ impl PgStore {
         until: DateTime<Utc>,
     ) -> Result<Vec<VesselRow>, StorageError> {
         let rows: Vec<Row> = sqlx::query_as(
-            "SELECT mmsi, name, ship_type, chokepoint_id, lat, lon, sog, cog, destination,
-                    available_at
+            "SELECT p.mmsi, s.name, p.ship_type, p.chokepoint_id, p.lat, p.lon, p.sog, p.cog,
+                    s.destination, p.available_at
              FROM (
                  SELECT DISTINCT ON (mmsi) *
-                 FROM vessel_positions
+                 FROM ais_positions
                  WHERE available_at > $1 AND available_at <= $2
                  ORDER BY mmsi, available_at DESC
-             ) last_seen
-             ORDER BY chokepoint_id, mmsi",
+             ) p
+             LEFT JOIN LATERAL (
+                 SELECT name, destination FROM ais_vessel_statics v
+                 WHERE v.mmsi = p.mmsi AND v.available_at <= $2
+                 ORDER BY v.available_at DESC LIMIT 1
+             ) s ON true
+             WHERE p.chokepoint_id IS NOT NULL AND p.ship_type BETWEEN 80 AND 89
+             ORDER BY p.chokepoint_id, p.mmsi",
         )
         .bind(since)
         .bind(until)

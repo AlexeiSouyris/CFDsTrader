@@ -33,6 +33,8 @@ pub mod absorption;
 pub mod academy;
 pub mod academy_replay;
 pub mod academy_widgets;
+pub mod ais;
+pub mod ais_routes;
 pub mod analytics;
 pub mod auth;
 pub mod backtest_replay;
@@ -214,6 +216,9 @@ struct RawConfig {
     /// `[vessels]`: lo lee [`vessels::VesselsConfig`] (#1016).
     #[allow(dead_code)]
     vessels: toml::Table,
+    /// `[ais]`: lo lee [`ais::AisConfig`] (#1033).
+    #[allow(dead_code)]
+    ais: toml::Table,
     /// `[ops]`: lo lee [`status::StatusConfig`] (#314).
     #[allow(dead_code)]
     ops: toml::Table,

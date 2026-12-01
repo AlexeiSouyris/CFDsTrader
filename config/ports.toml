@@ -1,0 +1,378 @@
+# Puertos de energía y contenedores sobre las rutas que mira el AIS (#1033). Los lee el gateway
+# para el globo, para reconocer el destino declarado por AIS y para inferir el último puerto de un
+# buque. Se valida al arrancar.
+#
+# Coordenadas: las de la ficha de cada artículo de Wikipedia en inglés (leídas el 01-12-2026, URL
+# en `source`), salvo Hamburgo y El Pireo, de UN/LOCODE (UNECE, vía datasets/un-locode). Son de la
+# ciudad o del puerto, no de cada muelle: `approx = true` cuando la ficha es de la ciudad o la
+# región y no del puerto. `locode` = UN/LOCODE sin espacio: verificado contra la lista de UNECE
+# solo en AEFJR, AEJEA, DEHAM y GRPIR (la página de UNECE rechazó la lectura); los demás son los
+# códigos de uso común en AIS, sin verificar, y solo sirven para reconocer destinos. `aliases` = cómo suele escribirse el
+# destino en AIS (mayúsculas, sin signos). `node` = nodo de config/sea_lanes.toml más cercano por
+# agua (elección propia, para la ruta estimada). `radius_km` = radio para decir «estuvo en este
+# puerto» (velocidad ≤ [ais] origin_max_sog de config/gateway.toml).
+# `kinds`: crude, product, lng, lpg, container, bulk.
+
+[[port]]
+id = "ras_tanura"
+name = "Ras Tanura"
+locode = "SARTA"
+aliases = ["RAS TANURA", "RASTANURA", "JUAYMAH", "JU AYMAH"]
+lat = 26.70639
+lon = 50.05278
+kinds = ["crude", "product"]
+node = "pg_mid"
+radius_km = 30.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Ras_Tanura"
+
+[[port]]
+id = "ras_laffan"
+name = "Ras Laffan"
+locode = "QARLF"
+aliases = ["RAS LAFFAN", "RASLAFFAN"]
+lat = 25.8575
+lon = 51.53889
+kinds = ["lng", "lpg"]
+node = "pg_mid"
+radius_km = 25.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Ras_Laffan_Industrial_City"
+
+[[port]]
+id = "kharg"
+name = "Isla de Kharg"
+locode = "IRKHK"
+aliases = ["KHARG", "KHARG ISLAND"]
+lat = 29.245
+lon = 50.31
+kinds = ["crude"]
+node = "pg_north"
+radius_km = 25.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Kharg_Island"
+
+[[port]]
+id = "mina_al_ahmadi"
+name = "Mina al-Ahmadi"
+locode = "KWMEA"
+aliases = ["MINA AL AHMADI", "MINA AHMADI", "AHMADI"]
+lat = 29.077
+lon = 48.084
+kinds = ["crude", "product"]
+node = "pg_north"
+radius_km = 30.0
+approx = true
+source = "https://en.wikipedia.org/wiki/Mina_Al_Ahmadi"
+
+[[port]]
+id = "basrah_oil_terminal"
+name = "Terminal petrolera de Basora"
+locode = "IQBSR"
+aliases = ["BASRAH", "BASRA", "BASRAH OIL TERMINAL", "ABOT", "KAAOT"]
+lat = 29.78333
+lon = 48.80694
+kinds = ["crude"]
+node = "pg_north"
+radius_km = 30.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Basra_Oil_Terminal"
+
+[[port]]
+id = "jebel_ali"
+name = "Jebel Ali"
+locode = "AEJEA"
+aliases = ["JEBEL ALI", "JEBELALI", "DUBAI"]
+lat = 25.01126
+lon = 55.06116
+kinds = ["container", "product"]
+node = "pg_east"
+radius_km = 25.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Port_of_Jebel_Ali"
+
+[[port]]
+id = "fujairah"
+name = "Fujairah"
+locode = "AEFJR"
+aliases = ["FUJAIRAH", "FUJAIRA", "FUJAYRAH", "AL FUJAYRAH"]
+lat = 25.18806
+lon = 56.35972
+kinds = ["crude", "product"]
+node = "gulf_oman"
+radius_km = 30.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Port_of_Fujairah"
+
+[[port]]
+id = "salalah"
+name = "Salalah"
+locode = "OMSLL"
+aliases = ["SALALAH"]
+lat = 16.94806
+lon = 54.00889
+kinds = ["container"]
+node = "arabian_sea"
+radius_km = 25.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Port_of_Salalah"
+
+[[port]]
+id = "yanbu"
+name = "Yanbu"
+locode = "SAYNB"
+aliases = ["YANBU", "YANBU AL BAHR"]
+lat = 24.08944
+lon = 38.06194
+kinds = ["crude", "product"]
+node = "red_sea_n"
+radius_km = 30.0
+approx = true
+source = "https://en.wikipedia.org/wiki/Yanbu"
+
+[[port]]
+id = "djibouti"
+name = "Yibuti"
+locode = "DJJIB"
+aliases = ["DJIBOUTI", "DJIBOUTI PORT", "DORALEH"]
+lat = 11.6053
+lon = 43.1392
+kinds = ["container", "product"]
+node = "aden_west"
+radius_km = 25.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Port_of_Djibouti"
+
+[[port]]
+id = "ain_sokhna"
+name = "Ain Sokhna"
+locode = "EGAIS"
+aliases = ["AIN SOKHNA", "SOKHNA", "AIN SUKHNA"]
+lat = 29.6
+lon = 32.3167
+kinds = ["container", "crude", "lng"]
+node = "suez_s"
+radius_km = 25.0
+approx = true
+source = "https://en.wikipedia.org/wiki/Ain_Sokhna"
+
+[[port]]
+id = "port_said"
+name = "Port Said"
+locode = "EGPSD"
+aliases = ["PORT SAID", "PORTSAID", "EAST PORT SAID"]
+lat = 31.2625
+lon = 32.30611
+kinds = ["container"]
+node = "port_said_n"
+radius_km = 25.0
+approx = true
+source = "https://en.wikipedia.org/wiki/Port_Said"
+
+[[port]]
+id = "jamnagar"
+name = "Jamnagar (Sikka)"
+locode = "INSIK"
+aliases = ["SIKKA", "JAMNAGAR", "VADINAR"]
+lat = 22.34806
+lon = 69.86889
+kinds = ["crude", "product"]
+node = "gulf_kutch"
+radius_km = 40.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Jamnagar_Refinery"
+
+[[port]]
+id = "colombo"
+name = "Colombo"
+locode = "LKCMB"
+aliases = ["COLOMBO"]
+lat = 6.95278
+lon = 79.84472
+kinds = ["container"]
+node = "colombo_off"
+radius_km = 25.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Port_of_Colombo"
+
+[[port]]
+id = "port_klang"
+name = "Port Klang"
+locode = "MYPKG"
+aliases = ["PORT KLANG", "PORT KELANG", "KLANG"]
+lat = 3.0
+lon = 101.4
+kinds = ["container"]
+node = "malacca"
+radius_km = 25.0
+approx = true
+source = "https://en.wikipedia.org/wiki/Port_Klang"
+
+[[port]]
+id = "singapore"
+name = "Singapur"
+locode = "SGSIN"
+aliases = ["SINGAPORE", "SINGAPUR", "SINGAPORE EOPL", "SPORE"]
+lat = 1.264
+lon = 103.84
+kinds = ["container", "crude", "product", "lng"]
+node = "singapore"
+radius_km = 40.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Port_of_Singapore"
+
+[[port]]
+id = "shanghai"
+name = "Shanghái"
+locode = "CNSHA"
+aliases = ["SHANGHAI", "YANGSHAN"]
+lat = 30.62639
+lon = 122.06472
+kinds = ["container"]
+node = "east_china_sea"
+radius_km = 40.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Port_of_Shanghai"
+
+[[port]]
+id = "ningbo"
+name = "Ningbo-Zhoushan"
+locode = "CNNGB"
+aliases = ["NINGBO", "ZHOUSHAN", "NINGBO ZHOUSHAN"]
+lat = 29.933
+lon = 121.833
+kinds = ["container", "crude"]
+node = "east_china_sea"
+radius_km = 40.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Port_of_Ningbo-Zhoushan"
+
+[[port]]
+id = "busan"
+name = "Busan"
+locode = "KRPUS"
+aliases = ["BUSAN", "PUSAN"]
+lat = 35.10389
+lon = 129.07889
+kinds = ["container"]
+node = "korea_strait"
+radius_km = 25.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Port_of_Busan"
+
+[[port]]
+id = "rotterdam"
+name = "Róterdam"
+locode = "NLRTM"
+aliases = ["ROTTERDAM", "EUROPOORT", "MAASVLAKTE"]
+lat = 51.885
+lon = 4.2867
+kinds = ["container", "crude", "product", "lng"]
+node = "north_sea_s"
+radius_km = 40.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Port_of_Rotterdam"
+
+[[port]]
+id = "felixstowe"
+name = "Felixstowe"
+locode = "GBFXT"
+aliases = ["FELIXSTOWE"]
+lat = 51.955
+lon = 1.31
+kinds = ["container"]
+node = "north_sea_s"
+radius_km = 20.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Port_of_Felixstowe"
+
+[[port]]
+id = "hamburg"
+name = "Hamburgo"
+locode = "DEHAM"
+aliases = ["HAMBURG", "HAMBURGO"]
+lat = 53.51667
+lon = 9.93333
+kinds = ["container"]
+node = "german_bight"
+radius_km = 25.0
+approx = false
+source = "UN/LOCODE DE HAM (5331N 00956E), https://github.com/datasets/un-locode"
+
+[[port]]
+id = "algeciras"
+name = "Algeciras"
+locode = "ESALG"
+aliases = ["ALGECIRAS", "GIBRALTAR"]
+lat = 36.136
+lon = -5.435
+kinds = ["container", "product"]
+node = "gibraltar"
+radius_km = 20.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Port_of_Algeciras"
+
+[[port]]
+id = "piraeus"
+name = "El Pireo"
+locode = "GRPIR"
+aliases = ["PIRAEUS", "PIREAS", "PIRAEUS ANCH"]
+lat = 37.93333
+lon = 23.61667
+kinds = ["container"]
+node = "saronic"
+radius_km = 20.0
+approx = false
+source = "UN/LOCODE GR PIR (3756N 02337E), https://github.com/datasets/un-locode"
+
+[[port]]
+id = "novorossiysk"
+name = "Novorosíisk"
+locode = "RUNVS"
+aliases = ["NOVOROSSIYSK", "NOVOROSSIISK", "CPC"]
+lat = 44.717
+lon = 37.783
+kinds = ["crude", "product"]
+node = "black_sea_ne"
+radius_km = 30.0
+approx = true
+source = "https://en.wikipedia.org/wiki/Novorossiysk"
+
+[[port]]
+id = "houston"
+name = "Houston"
+locode = "USHOU"
+aliases = ["HOUSTON", "US HOU"]
+lat = 29.717
+lon = -95.25
+kinds = ["crude", "product", "container"]
+node = "us_gulf_tx"
+radius_km = 60.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Port_of_Houston"
+
+[[port]]
+id = "durban"
+name = "Durban"
+locode = "ZADUR"
+aliases = ["DURBAN"]
+lat = -29.8732
+lon = 31.0245
+kinds = ["container"]
+node = "durban_off"
+radius_km = 20.0
+approx = false
+source = "https://en.wikipedia.org/wiki/Port_of_Durban"
+
+[[port]]
+id = "balboa"
+name = "Balboa"
+locode = "PABLB"
+aliases = ["BALBOA", "PANAMA CANAL", "PANAMA"]
+lat = 8.95
+lon = -79.567
+kinds = ["container"]
+node = "panama_pac"
+radius_km = 20.0
+approx = true
+source = "https://en.wikipedia.org/wiki/Port_of_Balboa"
