@@ -82,7 +82,8 @@ function MarketList({ groups, names, selected, onSelect }: WatchlistProps) {
       className="panel flex min-w-0 flex-col rounded-section"
       aria-busy={groups.some((g) => g.loading) || undefined}
     >
-      <h2 className="border-b border-border px-2.5 py-2 text-[11px] font-extrabold tracking-[0.12em] uppercase">
+      <h2 className="flex min-h-9 items-center gap-2 border-b border-border px-3 text-[11px] font-extrabold tracking-[0.14em] uppercase">
+        <span aria-hidden className="size-1.5 shrink-0 rounded-[1px] bg-accent" />
         Mercados
       </h2>
       {groups.map((g) => (

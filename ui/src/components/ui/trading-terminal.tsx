@@ -131,7 +131,7 @@ export function AccountStrip({ account, aside }: { account: PaperAccount; aside?
           </Stat>
         </dl>
       </div>
-      <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))]">
+      <dl className="grid min-w-0 flex-1 basis-64 grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))]">
         <Stat label={<Term id="pl">P/L abierto</Term>} hint="posiciones abiertas">
           <span className={tone(account.unrealized_pl)}>
             <AnimatedNumber value={account.unrealized_pl} format={(t) => signed(t, 2)} />

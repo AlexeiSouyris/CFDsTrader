@@ -47,7 +47,10 @@ const DOT: Record<Tone, string> = {
 function Source({ name, tone, text }: { name: string; tone: Tone; text: string }) {
   return (
     <li className="flex items-center gap-1.5 whitespace-nowrap">
-      <i aria-hidden className={cn('size-1.5 rounded-full', DOT[tone])} />
+      <i
+        aria-hidden
+        className={cn('size-1.5 rounded-full', DOT[tone], tone === 'ok' && 'live-dot')}
+      />
       <span className="font-semibold text-muted-foreground">{name}</span>
       <span>{text}</span>
     </li>
@@ -131,7 +134,9 @@ export function StatusBar({ className }: { className?: string }) {
         <span className="text-muted-foreground">
           <kbd>F1</kbd>–<kbd>F10</kbd> secciones · <kbd>/</kbd> comando · <kbd>?</kbd> atajos
         </span>
-        <strong className="font-bold tracking-[0.12em] text-primary">SIMULACIÓN</strong>
+        <strong className="rounded-sm border border-primary/40 bg-primary/10 px-1.5 font-bold tracking-[0.12em] text-primary">
+          SIMULACIÓN
+        </strong>
       </p>
     </footer>
   )

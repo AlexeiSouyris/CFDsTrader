@@ -244,7 +244,7 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
   )
 
   return (
-    // Sin vidrio ni fondo animado en ninguna parte (#708): superficies lisas de la terminal.
+    // Sin vidrio en ninguna parte (#708): superficies lisas; el fondo tenue lo pone el armazón (#1027).
     <div data-theme={theme} className="relative isolate min-h-svh bg-background text-foreground">
       <div className="relative z-10">
         {stage === 'loading' && !intro && <LoadingScreen />}

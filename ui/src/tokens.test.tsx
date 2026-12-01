@@ -208,7 +208,8 @@ describe('sin vidrio (#708)', () => {
     }
   })
 
-  it('la app no monta el fondo animado ni activa el vidrio', () => {
+  // el fondo semitono de #581 (`data-wallpaper`) no vuelve; el de #1027 es un canvas 2D sin vidrio
+  it('la app no monta el fondo semitono viejo ni activa el vidrio', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('sin gateway', { status: 503 })),

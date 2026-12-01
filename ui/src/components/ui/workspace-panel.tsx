@@ -26,10 +26,18 @@ export function WorkspacePanel({
   return (
     <section
       aria-labelledby={id}
-      className={cn('panel flex min-w-0 flex-col rounded-section', className)}
+      className={cn(
+        'panel flex min-w-0 flex-col rounded-section hover:border-rule',
+        'transition-[border-color] duration-200',
+        className,
+      )}
     >
-      <header className="flex min-h-8 items-center justify-between gap-3 border-b border-border px-2.5">
-        <h2 id={id} className="text-[11px] font-extrabold tracking-[0.12em] uppercase">
+      <header className="flex min-h-9 items-center justify-between gap-3 border-b border-border px-3">
+        <h2
+          id={id}
+          className="flex items-center gap-2 text-[11px] font-extrabold tracking-[0.14em] uppercase"
+        >
+          <span aria-hidden className="size-1.5 shrink-0 rounded-[1px] bg-accent" />
           {title}
         </h2>
         {open && (
@@ -41,7 +49,7 @@ export function WorkspacePanel({
               e.preventDefault()
               open.onOpen(open.view)
             }}
-            className="inline-flex min-h-7 items-center gap-1.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
+            className="group/open inline-flex min-h-7 items-center gap-1.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground"
           >
             {open.label}
             {open.hotkey && (
@@ -49,11 +57,14 @@ export function WorkspacePanel({
                 {open.hotkey}
               </kbd>
             )}
-            <ArrowUpRight aria-hidden className="size-3.5" />
+            <ArrowUpRight
+              aria-hidden
+              className="size-3.5 transition-transform duration-200 group-hover/open:translate-x-0.5 group-hover/open:-translate-y-0.5 group-hover/open:text-accent"
+            />
           </a>
         )}
       </header>
-      <div className="min-w-0 flex-1 px-2.5 py-1.5">{children}</div>
+      <div className="min-w-0 flex-1 px-3 py-2">{children}</div>
     </section>
   )
 }
