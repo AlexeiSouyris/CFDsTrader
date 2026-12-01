@@ -17,12 +17,12 @@ use cfds_analytics::seasonality::{
 };
 use cfds_core::InstrumentId;
 use cfds_storage::{EiaValueRow, PgStore};
-use chrono::{DateTime, Datelike, NaiveDate, SecondsFormat, Utc};
+use chrono::{DateTime, Datelike, NaiveDate, Utc};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
-use crate::Reply;
 use crate::energy::EiaSeries;
+use crate::{Reply, json, text, utc_secs as utc};
 
 const PREFIX: &str = "/api/v1/analytics/";
 const SEASONALITY: &str = "/api/v1/analytics/seasonality";
@@ -108,34 +108,8 @@ pub fn is_analytics_route(path: &str) -> bool {
     path.starts_with(PREFIX)
 }
 
-fn utc(t: DateTime<Utc>) -> String {
-    t.to_rfc3339_opts(SecondsFormat::Secs, true)
-}
-
 fn dec(d: Decimal) -> String {
     d.normalize().to_string()
-}
-
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
-fn json<T: Serialize>(body: &T) -> Reply {
-    match serde_json::to_string(body) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: estudios: no se pudo serializar: {e}");
-            text(500, "error interno")
-        }
-    }
 }
 
 #[derive(Debug, Serialize)]
@@ -342,7 +316,7 @@ pub async fn respond_analytics<S: AnalyticsSource>(
         return text(405, "solo GET: los estudios son de solo lectura");
     }
     match seasonality_reply(source, cfg, now).await {
-        Ok(body) => json(&body),
+        Ok(body) => json(&body, "estudios: no se pudo serializar"),
         Err(e) => {
             eprintln!("gateway: estudios: {e}");
             text(500, "error interno")
