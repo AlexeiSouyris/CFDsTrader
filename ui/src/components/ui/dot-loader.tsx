@@ -17,7 +17,7 @@ const CANDLE_FRAMES: number[][] = [
   [3, 10, 17, 24, 31, 38, 16, 18, 23, 25, 30, 32],
 ]
 
-export function DotLoader({
+function DotLoader({
   frames = CANDLE_FRAMES,
   interval = 140,
   className,

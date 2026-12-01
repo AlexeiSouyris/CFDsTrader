@@ -1,7 +1,7 @@
 /**
  * Geometría del globo de rutas (#903): vectores en la esfera unitaria, giro, interpolación por
- * círculo máximo (slerp), puntos de tierra y el dibujo del globo en un canvas 2D. Solo dibujo: no
- * calcula nada de trading ni de navegación.
+ * círculo máximo (slerp) y puntos de tierra. Solo geometría para dibujar: no calcula nada de
+ * trading ni de navegación.
  */
 import { isLand } from './land'
 
@@ -65,34 +65,4 @@ export function landDots(n: number): Vec3[] {
   }
   cache.set(n, out)
   return out
-}
-
-export type View = { cx: number; cy: number; r: number; yaw: number; tilt: number }
-
-/** Punto proyectado (ortográfica) y su profundidad: `z > 0` está del lado visible. */
-export function project(v: Vec3, view: View): { x: number; y: number; z: number } {
-  const p = rotate(v, view.yaw, view.tilt)
-  return { x: view.cx + p[0] * view.r, y: view.cy - p[1] * view.r, z: p[2] }
-}
-
-/** Dibuja el disco del globo y los puntos de tierra visibles, más tenues hacia el borde. */
-export function drawGlobe(
-  ctx: CanvasRenderingContext2D,
-  dots: readonly Vec3[],
-  view: View,
-  colors: { ground: string; land: string },
-): void {
-  ctx.beginPath()
-  ctx.arc(view.cx, view.cy, view.r, 0, Math.PI * 2)
-  ctx.fillStyle = colors.ground
-  ctx.fill()
-  ctx.fillStyle = colors.land
-  const size = Math.max(0.8, view.r / 260)
-  for (const d of dots) {
-    const p = project(d, view)
-    if (p.z <= 0.02) continue
-    ctx.globalAlpha = 0.25 + 0.6 * p.z
-    ctx.fillRect(p.x - size / 2, p.y - size / 2, size, size)
-  }
-  ctx.globalAlpha = 1
 }

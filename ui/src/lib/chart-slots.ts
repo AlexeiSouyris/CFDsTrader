@@ -18,7 +18,7 @@ import { LIQUIDITY_US100, TERMINAL_INSTRUMENTS } from '@/mocks'
 
 /** `feed`: sin él, el broker simulado (vista de liquidez); `ibkr`, los datos de IBKR. */
 export type ChartSel = { instrument: string; timeframe: ChartTimeframe; feed?: 'ibkr' }
-export const TIMEFRAMES: ViewTimeframe[] = ['15m', '1h', '1d']
+const TIMEFRAMES: ViewTimeframe[] = ['15m', '1h', '1d']
 /** Lo que abre cada lugar de la grilla la primera vez. */
 export const DEFAULT_SLOTS: ChartSel[] = [
   { instrument: 'US100', timeframe: '15m' },

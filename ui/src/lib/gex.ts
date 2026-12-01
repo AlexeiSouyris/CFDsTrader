@@ -56,7 +56,7 @@ export interface GatewayGex {
   mapped: GexMapped[]
 }
 
-export async function fetchGex(signal?: AbortSignal): Promise<GatewayGex> {
+async function fetchGex(signal?: AbortSignal): Promise<GatewayGex> {
   const res = await fetch('/api/v1/gex', { signal, headers: { Accept: 'application/json' } })
   if (!res.ok) throw new Error(`el gateway respondió ${res.status}`)
   const body = (await res.json()) as Partial<GatewayGex> | null
@@ -78,7 +78,7 @@ export interface GexLine {
   label: string
 }
 
-export const LINE_NAME: Record<GexLineKind, string> = {
+const LINE_NAME: Record<GexLineKind, string> = {
   zero_gamma: 'zero-gamma',
   call_wall: 'call wall',
   put_wall: 'put wall',

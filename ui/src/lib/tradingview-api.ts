@@ -22,7 +22,7 @@ export type TradingViewAlert = {
   message: string
 }
 
-export async function fetchTradingViewAlerts(signal?: AbortSignal): Promise<TradingViewAlert[]> {
+async function fetchTradingViewAlerts(signal?: AbortSignal): Promise<TradingViewAlert[]> {
   const res = await fetch('/api/v1/tradingview/alerts', {
     signal,
     headers: { Accept: 'application/json' },

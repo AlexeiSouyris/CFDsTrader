@@ -102,7 +102,7 @@ export const ibkrSummaries: SummarySource = {
 }
 
 /** Sin gateway: el cierre de la última vela del ejemplo (solo US100), marcado como ejemplo. */
-export function exampleSummaries(instruments: string[]): MarketSummary[] {
+function exampleSummaries(instruments: string[]): MarketSummary[] {
   const last = chartBars(LIQUIDITY_US100).at(-1)
   return instruments.map((id) =>
     id === LIQUIDITY_US100.instrument_id && last
@@ -112,7 +112,7 @@ export function exampleSummaries(instruments: string[]): MarketSummary[] {
 }
 
 /** Cada cuánto se vuelven a pedir los resúmenes. */
-export const SUMMARY_REFRESH_MS = 60_000
+const SUMMARY_REFRESH_MS = 60_000
 
 /**
  * Los resúmenes de la lista de mercados. Con la fuente caída, los de ejemplo, con

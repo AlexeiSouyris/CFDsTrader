@@ -42,7 +42,7 @@ function Stats({ items }: { items: [string, string, string?][] }) {
 /** Las rachas que se muestran: las que dicen algo (de 3 en adelante). */
 const STREAKS = [3, 5, 7, 10, 15, 20]
 
-export function VarianceResult({ r }: { r: VarianceReport }) {
+function VarianceResult({ r }: { r: VarianceReport }) {
   const f = r.final_equity
   const ruinLevel = 1 - Number(r.ruin_threshold_pct) / 100
   const streaks = r.losing_streak_at_least.filter((s) => STREAKS.includes(s.k))

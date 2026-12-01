@@ -87,11 +87,11 @@ export const activateKillSwitch = (reason: string) =>
     body: JSON.stringify({ confirm: true, reason }),
   })
 
-export const fetchPositions = (signal?: AbortSignal) =>
+const fetchPositions = (signal?: AbortSignal) =>
   request<Position[]>('/api/v1/paper/positions', { signal })
-export const fetchAccount = (signal?: AbortSignal) =>
+const fetchAccount = (signal?: AbortSignal) =>
   request<PaperAccount>('/api/v1/paper/account', { signal })
-export const fetchBacktestRuns = (signal?: AbortSignal) =>
+const fetchBacktestRuns = (signal?: AbortSignal) =>
   request<BacktestRun[]>('/api/v1/backtest_runs', { signal })
 
 /** Cada cuánto se vuelven a pedir la cuenta y las posiciones (las valúa el motor por vela). */
@@ -105,7 +105,7 @@ export const usePaperPositions = (refresh = 0) =>
 export const useBacktestRuns = () => useRemote('backtest_runs', fetchBacktestRuns, REFRESH_MS)
 
 /** El detalle de una corrida (#299). Una corrida terminada no cambia: se pide una vez. */
-export const fetchRunDetail = (runId: string, signal?: AbortSignal) =>
+const fetchRunDetail = (runId: string, signal?: AbortSignal) =>
   request<RunDetail>(`/api/v1/backtest_runs/${encodeURIComponent(runId)}`, { signal })
 export const useRunDetail = (runId: string | null) =>
   useRemote(runId && `run-detail|${runId}`, (signal) => fetchRunDetail(runId!, signal))

@@ -24,17 +24,17 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return (await res.json()) as T
 }
 
-export const fetchSeasonality = (signal?: AbortSignal) =>
+const fetchSeasonality = (signal?: AbortSignal) =>
   getJson<GatewaySeasonality>('/api/v1/analytics/seasonality', signal)
 
 export const useSeasonality = () => useRemote('analytics-seasonality', fetchSeasonality, EVERY_MS)
 
-export const fetchEventStudy = (signal?: AbortSignal) =>
+const fetchEventStudy = (signal?: AbortSignal) =>
   getJson<GatewayEventStudy>('/api/v1/analytics/event-study', signal)
 
 export const useEventStudy = () => useRemote('analytics-event-study', fetchEventStudy, EVERY_MS)
 
-export const fetchCorrelation = (signal?: AbortSignal) =>
+const fetchCorrelation = (signal?: AbortSignal) =>
   getJson<GatewayCorrelation>('/api/v1/analytics/correlation', signal)
 
 export const useCorrelation = () => useRemote('analytics-correlation', fetchCorrelation, EVERY_MS)

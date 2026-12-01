@@ -78,7 +78,7 @@ export type BruniLens = {
 /** Instrumentos con la lente: donde se congelaron las reglas (`[bruni_lens]` del gateway). */
 export const LENS_INSTRUMENTS = ['US100']
 
-export async function fetchBruniLens(
+async function fetchBruniLens(
   instrument: string,
   source: 'futures' | 'ibkr' | 'ig',
   signal?: AbortSignal,
@@ -135,7 +135,7 @@ export function label(text: string, rules: LensRules): string {
 }
 
 /** Cierre de una vela de 15 m (para ubicarla en el gráfico, que marca por cierre). */
-export const closeOf = (start: string) =>
+const closeOf = (start: string) =>
   new Date(Date.parse(start) + 15 * 60_000).toISOString().replace('.000Z', 'Z')
 
 /**

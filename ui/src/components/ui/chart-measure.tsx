@@ -40,6 +40,7 @@ import {
 } from 'react'
 
 import { decimal } from '@/lib/format'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 /** Cómo se dibuja el precio: velas o línea de cierre con área (#377). */
 export const CHART_MODES = ['Velas', 'Línea'] as const
@@ -115,12 +116,8 @@ export type PointerState = {
 
 const CLICK_PX = 3
 /** constante de tiempo del acercamiento, en ms: a los ~5 τ el punto ya llegó */
-export const GLIDE_TAU_MS = 55
+const GLIDE_TAU_MS = 55
 const GLIDE_DONE_MS = GLIDE_TAU_MS * 5
-
-export const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
 const EMPTY: PointerState = {
   hover: null,

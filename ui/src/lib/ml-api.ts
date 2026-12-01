@@ -93,7 +93,7 @@ export type MlExperimentEntry = {
   experiment: MlExperiment
 }
 
-export async function fetchMlExperiments(signal?: AbortSignal): Promise<MlExperimentEntry[]> {
+async function fetchMlExperiments(signal?: AbortSignal): Promise<MlExperimentEntry[]> {
   const res = await fetch('/api/v1/ml/experiments', {
     signal,
     headers: { Accept: 'application/json' },

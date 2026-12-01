@@ -16,7 +16,7 @@ async function get(url: string, signal?: AbortSignal): Promise<unknown> {
   return res.json()
 }
 
-export async function fetchAisVessels(signal?: AbortSignal): Promise<GatewayAisVessels> {
+async function fetchAisVessels(signal?: AbortSignal): Promise<GatewayAisVessels> {
   const body = (await get('/api/v1/ais/vessels', signal)) as Partial<GatewayAisVessels> | null
   if (!body || !Array.isArray(body.vessels) || typeof body.window_minutes !== 'number') {
     throw new Error('el gateway respondió algo que no es gateway_ais_vessels.v1')
@@ -24,7 +24,7 @@ export async function fetchAisVessels(signal?: AbortSignal): Promise<GatewayAisV
   return body as GatewayAisVessels
 }
 
-export async function fetchAisStatus(signal?: AbortSignal): Promise<GatewayAisStatus> {
+async function fetchAisStatus(signal?: AbortSignal): Promise<GatewayAisStatus> {
   const body = (await get('/api/v1/ais/status', signal)) as Partial<GatewayAisStatus> | null
   if (!body || !body.feed || !Array.isArray(body.chokepoints) || !Array.isArray(body.ports)) {
     throw new Error('el gateway respondió algo que no es gateway_ais_status.v1')

@@ -164,7 +164,7 @@ function Outcomes({ r }: { r: NonNullable<PropSimResult['monte_carlo']> }) {
   )
 }
 
-export function PropSimResultView({ r }: { r: PropSimResult }) {
+function PropSimResultView({ r }: { r: PropSimResult }) {
   const cur = r.rules.currency ?? ''
   const mc = r.monte_carlo
   const funded = r.rules.funded !== null

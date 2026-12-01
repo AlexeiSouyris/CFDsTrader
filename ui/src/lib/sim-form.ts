@@ -11,7 +11,7 @@ export const ESMA_URL =
 
 export const dec = (s: string) => s.trim().replace(',', '.')
 export const isDecimal = (s: string) => /^\d+(\.\d+)?$/.test(s)
-export const isInt = (s: string) => /^\d{1,9}$/.test(s.trim())
+const isInt = (s: string) => /^\d{1,9}$/.test(s.trim())
 
 /**
  * Un porcentaje escrito ("45" o "45,5") como fracción del contrato ("0.45", "0.455"), moviendo la

@@ -10,6 +10,7 @@
  * - Sin canvas (jsdom o un navegador viejo) no dibuja nada y no rompe.
  */
 import { useEffect, useRef } from 'react'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 const FPS = 24
 const GRID = 28
@@ -40,10 +41,6 @@ function walk(n: number, seed = 7): Candle[] {
 
 const CANDLES = walk(240)
 
-const reducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-
 export function Backdrop() {
   const ref = useRef<HTMLCanvasElement>(null)
 
@@ -51,7 +48,7 @@ export function Backdrop() {
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const still = reducedMotion()
+    const still = prefersReducedMotion()
     let w = 0
     let h = 0
     let fg = '#e4e6e9'

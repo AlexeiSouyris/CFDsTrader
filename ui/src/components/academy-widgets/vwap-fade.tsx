@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react'
 
 import { focusLesson } from '@/lib/academy-locks'
 import { cn } from '@/lib/utils'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 import { Footnote } from './parts'
 
@@ -91,9 +92,7 @@ const DWELL_MS = 4200
 
 export function VwapFadeStepper() {
   const [at, setAt] = useState(0)
-  const reduced =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+  const reduced = prefersReducedMotion()
   const [playing, setPlaying] = useState(!reduced)
   useEffect(() => {
     if (!playing) return

@@ -45,7 +45,7 @@ export function Price({ value, reference }: { value: string; reference?: string 
 }
 
 /** Cuántas operaciones se ven antes de "Mostrar más" (una corrida puede tener cientos). */
-export const TRADES_PAGE = 25
+const TRADES_PAGE = 25
 
 function Block({
   title,

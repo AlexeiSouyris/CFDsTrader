@@ -33,7 +33,7 @@ export const LEVEL_SHORT: Record<LevelKind, string> = {
   round_low: 'Redondo',
 }
 
-export const SESSION_LABEL: Record<TradingSession, string> = {
+const SESSION_LABEL: Record<TradingSession, string> = {
   asia: 'Asia',
   london: 'Londres',
   ny: 'Nueva York',

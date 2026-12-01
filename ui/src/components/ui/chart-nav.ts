@@ -55,7 +55,7 @@ import {
 /** Un gesto que se mueve menos que esto (px) es un clic. */
 const CLICK_PX = 3
 /** Después de este tiempo quieto (ms) se vuelven a dibujar las velas con su escala exacta. */
-export const SETTLE_MS = 150
+const SETTLE_MS = 150
 /** Sensibilidad de la rueda (zoom) y del pellizco del trackpad (`ctrl` + rueda). */
 const WHEEL_ZOOM = 0.002
 const PINCH_ZOOM = 0.01
@@ -145,7 +145,7 @@ type Data = {
  * Une el almacén con el dibujo, fuera de React: la escala vigente (una por estado), la
  * transformación de las capas y cuándo hay que volver a dibujar las velas.
  */
-export class ViewportLink {
+class ViewportLink {
   private d: Data = { lows: [], highs: [], plotW: 1, top: 0, h: 1 }
   private cache: { s: ViewportState; d: Data; m: Mapping; f: Frame } | null = null
   private base: ViewportState

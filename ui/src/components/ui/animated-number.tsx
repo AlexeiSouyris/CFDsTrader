@@ -7,12 +7,9 @@
  * Mientras anima, el valor final queda para los lectores de pantalla.
  */
 import { useEffect, useRef, useState } from 'react'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 const DURATION_MS = 600
-
-const reducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
 export function AnimatedNumber({
   value,
@@ -29,7 +26,8 @@ export function AnimatedNumber({
     const start = Number(from.current)
     const end = Number(value)
     from.current = value
-    if (!Number.isFinite(start) || !Number.isFinite(end) || start === end || reducedMotion()) return
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start === end || prefersReducedMotion())
+      return
     const digits = (value.split('.')[1] ?? '').length
     const t0 = performance.now()
     let frame = requestAnimationFrame(function tick(now) {

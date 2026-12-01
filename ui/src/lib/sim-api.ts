@@ -31,7 +31,7 @@ export const runVariance = (req: VarianceRequest, signal?: AbortSignal) =>
     signal,
   })
 
-export const fetchPropTemplates = (signal?: AbortSignal) =>
+const fetchPropTemplates = (signal?: AbortSignal) =>
   request<PropRules[]>('/api/v1/lab/propsim/templates', { signal })
 
 /** Las plantillas de reglas del motor (`config/propsim.toml`). No cambian mientras corre. */
