@@ -34,25 +34,3 @@ export type GatewayChokepoints = {
   }
   chokepoints: ChokepointData[]
 }
-
-/** Un buque de `gateway_vessels.v1`: su última posición en la ventana, tal cual de AISStream. */
-export type VesselData = {
-  mmsi: string
-  name: string | null
-  ship_type: number
-  chokepoint_id: string
-  lat: number
-  lon: number
-  sog: number | null
-  cog: number | null
-  destination: string | null
-  available_at: Utc
-}
-
-/** `gateway_vessels.v1`: respuesta de `GET /api/v1/vessels`. */
-export type GatewayVessels = {
-  as_of: Utc
-  window_minutes: number
-  source: 'AISStream.io'
-  vessels: VesselData[]
-}

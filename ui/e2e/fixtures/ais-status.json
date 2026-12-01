@@ -1,0 +1,230 @@
+{
+  "as_of": "2026-12-01T12:00:00Z",
+  "source": "AISStream.io",
+  "feed": {
+    "last_message_at": "2026-12-01T11:59:00Z",
+    "down_since": null,
+    "last_computed_at": "2026-12-01T11:58:00Z",
+    "service_running": true
+  },
+  "chokepoints": [
+    {
+      "chokepoint_id": "chokepoint6",
+      "name": "Estrecho de Ormuz",
+      "lat": 26.6,
+      "lon": 56.4,
+      "status": {
+        "computed_at": "2026-12-01T11:58:00Z",
+        "window_hours": 6,
+        "n_recent": 9,
+        "baseline_windows": 12,
+        "baseline_median": 20.0,
+        "baseline_min": 1,
+        "baseline_max": 40,
+        "share_as_low": 0.25,
+        "ratio": 0.45,
+        "coverage": 1.0,
+        "state": "reducido",
+        "reason": null
+      }
+    },
+    {
+      "chokepoint_id": "chokepoint4",
+      "name": "Bab el-Mandeb",
+      "lat": 12.6,
+      "lon": 43.4,
+      "status": {
+        "computed_at": "2026-12-01T11:58:00Z",
+        "window_hours": 6,
+        "n_recent": 14,
+        "baseline_windows": 12,
+        "baseline_median": 15.0,
+        "baseline_min": 1,
+        "baseline_max": 40,
+        "share_as_low": 0.25,
+        "ratio": 0.9333333333333333,
+        "coverage": 1.0,
+        "state": "normal",
+        "reason": null
+      }
+    },
+    {
+      "chokepoint_id": "chokepoint1",
+      "name": "Canal de Suez",
+      "lat": 30.4,
+      "lon": 32.4,
+      "status": {
+        "computed_at": "2026-12-01T11:58:00Z",
+        "window_hours": 6,
+        "n_recent": 0,
+        "baseline_windows": 12,
+        "baseline_median": 0.0,
+        "baseline_min": 1,
+        "baseline_max": 40,
+        "share_as_low": 0.25,
+        "ratio": null,
+        "coverage": 1.0,
+        "state": "sin_datos",
+        "reason": "línea base insuficiente"
+      }
+    },
+    {
+      "chokepoint_id": "chokepoint5",
+      "name": "Estrecho de Malaca",
+      "lat": 2.6,
+      "lon": 101.4,
+      "status": {
+        "computed_at": "2026-12-01T11:58:00Z",
+        "window_hours": 6,
+        "n_recent": 40,
+        "baseline_windows": 12,
+        "baseline_median": 38.0,
+        "baseline_min": 1,
+        "baseline_max": 40,
+        "share_as_low": 0.25,
+        "ratio": 1.0526315789473684,
+        "coverage": 1.0,
+        "state": "normal",
+        "reason": null
+      }
+    },
+    {
+      "chokepoint_id": "chokepoint2",
+      "name": "Canal de Panamá",
+      "lat": 9.1,
+      "lon": -79.7,
+      "status": {
+        "computed_at": "2026-12-01T11:58:00Z",
+        "window_hours": 6,
+        "n_recent": 22,
+        "baseline_windows": 12,
+        "baseline_median": 25.0,
+        "baseline_min": 1,
+        "baseline_max": 40,
+        "share_as_low": 0.25,
+        "ratio": 0.88,
+        "coverage": 1.0,
+        "state": "normal",
+        "reason": null
+      }
+    },
+    {
+      "chokepoint_id": "chokepoint3",
+      "name": "Bósforo",
+      "lat": 41.1,
+      "lon": 29.05,
+      "status": null
+    },
+    {
+      "chokepoint_id": "chokepoint7",
+      "name": "Cabo de Buena Esperanza",
+      "lat": -34.4,
+      "lon": 18.5,
+      "status": {
+        "computed_at": "2026-12-01T11:58:00Z",
+        "window_hours": 6,
+        "n_recent": 6,
+        "baseline_windows": 12,
+        "baseline_median": 6.0,
+        "baseline_min": 1,
+        "baseline_max": 40,
+        "share_as_low": 0.25,
+        "ratio": 1.0,
+        "coverage": 1.0,
+        "state": "normal",
+        "reason": null
+      }
+    },
+    {
+      "chokepoint_id": "chokepoint9",
+      "name": "Estrecho de Dover",
+      "lat": 51.0,
+      "lon": 1.45,
+      "status": {
+        "computed_at": "2026-12-01T11:58:00Z",
+        "window_hours": 6,
+        "n_recent": 30,
+        "baseline_windows": 12,
+        "baseline_median": 31.0,
+        "baseline_min": 1,
+        "baseline_max": 40,
+        "share_as_low": 0.25,
+        "ratio": 0.967741935483871,
+        "coverage": 1.0,
+        "state": "normal",
+        "reason": null
+      }
+    }
+  ],
+  "ports": [
+    {
+      "id": "ras_tanura",
+      "name": "Ras Tanura",
+      "locode": "SARTA",
+      "lat": 26.70639,
+      "lon": 50.05278,
+      "kinds": [
+        "crude",
+        "product"
+      ],
+      "approx": false,
+      "source": "https://en.wikipedia.org/wiki/Ras_Tanura"
+    },
+    {
+      "id": "ras_laffan",
+      "name": "Ras Laffan",
+      "locode": "QARLF",
+      "lat": 25.8575,
+      "lon": 51.53889,
+      "kinds": [
+        "lng",
+        "lpg"
+      ],
+      "approx": false,
+      "source": "https://en.wikipedia.org/wiki/Ras_Laffan_Industrial_City"
+    },
+    {
+      "id": "fujairah",
+      "name": "Fujairah",
+      "locode": "AEFJR",
+      "lat": 25.18806,
+      "lon": 56.35972,
+      "kinds": [
+        "crude",
+        "product"
+      ],
+      "approx": false,
+      "source": "https://en.wikipedia.org/wiki/Port_of_Fujairah"
+    },
+    {
+      "id": "singapore",
+      "name": "Singapur",
+      "locode": "SGSIN",
+      "lat": 1.264,
+      "lon": 103.84,
+      "kinds": [
+        "container",
+        "crude",
+        "product",
+        "lng"
+      ],
+      "approx": false,
+      "source": "https://en.wikipedia.org/wiki/Port_of_Singapore"
+    },
+    {
+      "id": "rotterdam",
+      "name": "Róterdam",
+      "locode": "NLRTM",
+      "lat": 51.885,
+      "lon": 4.2867,
+      "kinds": [
+        "container",
+        "crude",
+        "product",
+        "lng"
+      ],
+      "approx": false,
+      "source": "https://en.wikipedia.org/wiki/Port_of_Rotterdam"
+    }
+  ]
+}
