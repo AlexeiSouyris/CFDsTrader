@@ -14,7 +14,7 @@ describe('Sala de Situación (#1076)', () => {
     vi.useRealTimers()
   })
 
-  it('arma el mosaico con los ocho paneles y el foco en el primero', () => {
+  it('arma el mosaico con los nueve paneles y el foco en el primero', () => {
     render(<SalaView />)
     expect(tiles().map((t) => t.dataset.salaTile)).toEqual([
       'globo',
@@ -25,6 +25,7 @@ describe('Sala de Situación (#1076)', () => {
       'noticias',
       'riesgo',
       'alertas',
+      'brief',
     ])
     expect(focused()).toBe('globo')
     expect(screen.getByRole('heading', { name: 'Relojes' })).toBeInTheDocument()
@@ -52,7 +53,7 @@ describe('Sala de Situación (#1076)', () => {
     fireEvent.keyDown(window, { key: 'ArrowLeft' })
     expect(focused()).toBe('globo')
     fireEvent.keyDown(window, { key: 'ArrowLeft' })
-    expect(focused()).toBe('alertas')
+    expect(focused()).toBe('brief')
   })
 
   it('recuerda cada cuánto rota', () => {
@@ -96,7 +97,7 @@ describe('Sala de Situación (#1076)', () => {
     fireEvent.change(input, { target: { value: 'SALA' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(location.hash).toBe('#sala')
-    expect(tiles()).toHaveLength(8)
+    expect(tiles()).toHaveLength(9)
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(location.hash).toBe('#estudios')
   })

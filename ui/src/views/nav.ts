@@ -20,6 +20,7 @@ import {
   LayoutGrid,
   MonitorPlay,
   NotebookPen,
+  ScrollText,
   Sigma,
   Trophy,
   Wallet,
@@ -202,6 +203,14 @@ export const VIEWS: ShellView[] = [
       'La vista de pared: globo, precios, relojes, pasos estrechos, noticias, VIX y alertas en mosaico, con el foco rotando. Contexto, no señales.',
   },
   {
+    id: 'brief',
+    label: 'Brief diario',
+    short: 'Brief diario',
+    icon: ScrollText,
+    description:
+      'El resumen de las 06:00 UTC escrito por el modelo local con los datos de la base, cada frase con su fuente. Describe; no recomienda.',
+  },
+  {
     id: 'fondo',
     label: 'Fondo',
     short: 'Fondo',
@@ -264,6 +273,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { id: 'noticias', children: [] },
       { id: 'energia', children: [] },
       { id: 'sala', children: [] },
+      { id: 'brief', children: [] },
       { id: 'fondo', children: [] },
     ],
   },

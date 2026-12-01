@@ -45,6 +45,7 @@ import {
   ReplayView,
   CrisisView,
   WhatIfView,
+  BriefView,
   ResearchView,
   SalaView,
   StudiesView,
@@ -332,6 +333,7 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
                   {view === 'replay' && <ReplayView />}
                   {view === 'crisis' && <CrisisView />}
                   {view === 'ysi' && <WhatIfView />}
+                  {view === 'brief' && <BriefView />}
                   {view === 'sala' && <SalaView onExit={() => select(beforeSala)} />}
                   {view === 'glosario' && <GlossaryView />}
                   {view === NOT_FOUND && <NotFound onHome={() => select(HOME_VIEW)} />}

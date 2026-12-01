@@ -60,6 +60,7 @@ use cfds_gateway::backtest_replay::{
 use cfds_gateway::backtest_sweep::{
     SweepDeps, SweepReply, is_backtest_sweep_route, respond_backtest_sweep,
 };
+use cfds_gateway::brief::{is_brief_route, respond_brief};
 use cfds_gateway::chart_events::{ChartEventsConfig, is_chart_events_route, respond_chart_events};
 use cfds_gateway::chokepoint_tension::{TensionCache, is_tension_route, respond_tension};
 use cfds_gateway::chokepoints::{ChokepointsConfig, is_chokepoints_route, respond_chokepoints};
@@ -1072,6 +1073,14 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             &state.degree_days_cfg,
             req.method().as_str(),
             req.uri().path(),
+            chrono::Utc::now(),
+        )
+        .await
+    } else if is_brief_route(req.uri().path()) {
+        respond_brief(
+            &state.source.store,
+            req.method().as_str(),
+            req.uri().query(),
             chrono::Utc::now(),
         )
         .await

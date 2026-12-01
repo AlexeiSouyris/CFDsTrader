@@ -30,6 +30,7 @@ import aisVessels from './fixtures/ais-vessels.json' with { type: 'json' }
 import analyticsSeasonality from './fixtures/analytics-seasonality.json' with { type: 'json' }
 import crisisCatalog from './fixtures/crisis-catalog.json' with { type: 'json' }
 import whatifReport from './fixtures/whatif-report.json' with { type: 'json' }
+import dailyBrief from './fixtures/daily-brief.json' with { type: 'json' }
 import backtestRuns from './fixtures/backtest-runs.json' with { type: 'json' }
 import calendar from './fixtures/calendar.json' with { type: 'json' }
 import emotions from './fixtures/emotions.json' with { type: 'json' }
@@ -455,6 +456,8 @@ export const ROUTES: MockRoute[] = [
     body: () => crisisCatalog,
   },
   { path: '/api/v1/whatif', schema: 'whatif_report.v1.schema.json', body: () => whatifReport },
+  // Brief diario (#1123): texto y hechos inventados con la forma del contrato (no son datos reales)
+  { path: '/api/v1/brief', schema: 'daily_brief.v1.schema.json', body: () => dailyBrief },
   // Estudio de evento (#1038): caminos inventados con la forma del contrato (no son datos reales)
   {
     path: '/api/v1/analytics/event-study',
