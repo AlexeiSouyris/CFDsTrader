@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/degree_day.v1.schema.json",
+  "title": "Degree day v1",
+  "description": "Grados-día de un día y una región de EE. UU. (HDD o CDD, ponderados por población) de NOAA CPC, con la normal de ese día del calendario (ADR 0027, #1128). Una fila de la tabla degree_days. Solo se agrega: si NOAA cambia un día (los datos son preliminares), va otra fila con otra available_at. Lo escribe Python (cfds_intel.degree_days); es contexto, no entra al puntaje.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["region", "kind", "weights", "date", "value", "normal", "normals_period", "available_at"],
+  "properties": {
+    "region": {
+      "description": "Fila del archivo de NOAA: CONUS (48 estados contiguos) o una división del censo (1 a 9).",
+      "type": "string",
+      "pattern": "^(CONUS|[1-9])$"
+    },
+    "kind": {
+      "description": "hdd = grados-día de calefacción (Heating); cdd = de refrigeración (Cooling).",
+      "enum": ["hdd", "cdd"]
+    },
+    "weights": {
+      "description": "Ponderación del archivo de NOAA.",
+      "const": "population"
+    },
+    "date": {
+      "description": "Día del dato (AAAA-MM-DD, día local de EE. UU.).",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "value": { "$ref": "#/$defs/dd" },
+    "normal": {
+      "$ref": "#/$defs/dd",
+      "description": "Normal del mismo día del calendario (MMDD) en el período normals_period."
+    },
+    "normals_period": {
+      "description": "Período de las normales, por ejemplo 1981-2010.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{4}$"
+    },
+    "available_at": {
+      "description": "Desde cuándo el valor estuvo disponible para el sistema, en UTC: la hora en que terminó nuestra lectura (NOAA no documenta la hora de publicación). Nunca antes de las 08:00 UTC del día siguiente a date (fin del día del Pacífico). Nada lo puede usar antes (CLAUDE.md §5b).",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  },
+  "$defs": {
+    "dd": {
+      "description": "Grados-día (°F·día) como string decimal exacto, nunca número JSON.",
+      "type": "string",
+      "pattern": "^\\d+(\\.\\d+)?$"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+# Grados-día de calefacción (HDD) y refrigeración (CDD) de EE. UU., ponderados por población, de
+# NOAA CPC (ADR 0027, #1128). Fuente nueva: APAGADA hasta que el dueño apruebe el ADR 0027.
+# Apagado, `python -m cfds_intel.degree_days` dice «apagado» y no abre ninguna conexión.
+
+[source]
+enabled = false
+# Carpeta oficial de los datos diarios ponderados (leída el 01-12-2026). Por año:
+# <base_url>/<año>/Population.Heating.txt y Population.Cooling.txt; normales:
+# <base_url>/climatology/<normals>/Population.Heating.txt y Population.Cooling.txt.
+base_url = "https://ftp.cpc.ncep.noaa.gov/htdocs/degree_days/weighted/daily_data"
+weights = "Population"
+normals = "1981-2010"
+user_agent = "cfds-intel/0.1 (automated data reader)"
+timeout_secs = 60
+# Pausa entre pedidos (cuatro por corrida diaria).
+min_interval_secs = 2
+# Filas del archivo que se guardan: CONUS y las 9 divisiones del censo, tal como vienen.
+regions = ["CONUS", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+
+[load]
+# `--backfill` lee desde este año (una vez). Cada día se vuelven a leer los últimos `days_back`
+# días: los datos son preliminares y pueden cambiar (va una fila nueva, nunca se pisa).
+start_year = 2015
+days_back = 45
+
+[schedule]
+# Solo informativo para el cron: el 01-12-2026 el archivo tenía Last-Modified 08:07 UTC y llegaba
+# hasta dos días antes. La hora de publicación NO está documentada: cada valor vale desde nuestra
+# hora de lectura (§5b), nunca desde la fecha del dato.
+run_after_utc = "09:00"

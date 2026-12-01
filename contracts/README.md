@@ -65,6 +65,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`daily_drawdown.v1`](daily_drawdown.v1.schema.json) | Daily drawdown v1 | Caída desde el máximo de una vela diaria cerrada de un instrumento (#213, spec §9.1) |
 | [`daily_indicator.v1`](daily_indicator.v1.schema.json) | Daily indicator v1 | Indicadores de una vela diaria cerrada de un instrumento (#148, spec §13) |
 | [`daily_vol_tercile.v1`](daily_vol_tercile.v1.schema.json) | Daily volatility tercile v1 | Tercio de la volatilidad realizada de una vela diaria cerrada frente a su propia historia (spec §13 y spec ML §3) |
+| [`degree_day.v1`](degree_day.v1.schema.json) | Degree day v1 | Grados-día de un día y una región de EE |
 | [`economic_event.v1`](economic_event.v1.schema.json) | Economic event v1 | Un evento del calendario económico (#91) |
 | [`eia_release.v1`](eia_release.v1.schema.json) | EIA release v1 | Una publicación de un informe semanal de la EIA (ADR 0021 §3.1 y §5) |
 | [`eia_weekly_value.v1`](eia_weekly_value.v1.schema.json) | EIA weekly value v1 | Un valor semanal de una serie de la EIA leído por su API v2 (ADR 0021 §3 y §5) |
@@ -404,6 +405,16 @@ Entre el gateway (`cfds_gateway::auth`, con la lógica en `cfds-auth`) y la UI. 
 - **`released_at` null** = sin hora documentada (WPSR antes de agosto de 2011; WNGSR antes de la primera lectura del calendario): se muestra, no entra a ningún backtest.
 - Tablas de **solo agregar** (`infra/migrations/0056_eia.sql`, triggers). Claves naturales: `eia_releases (report, period_end, status, scheduled_at)` y `eia_weekly_values (series_id, period_end, vintage, value)`. Un solo `first` por serie y semana.
 - Cita: "Fuente: U.S. Energy Information Administration (<fecha de publicación>)", sin el logo. Lo que se calcule con estos valores es cálculo nuestro, no dato de la EIA.
+
+### Grados-día de NOAA CPC (ADR 0027 en propuesta, #1128)
+
+| Contrato | Tabla | Contenido |
+|---|---|---|
+| `degree_day.v1` | `degree_days` | Grados-día de un día y una región (`CONUS` o división del censo 1 a 9): `kind` (`hdd`/`cdd`), `weights` (`population`), `date`, `value` y `normal` (strings decimales), `normals_period` y `available_at`. |
+
+- Los escribe Python (`python -m cfds_intel.degree_days`, solo con `CFDS_DATA_MACHINE=1`). **Apagado** (`config/degree_days.toml`, `enabled = false`) hasta que el dueño apruebe el ADR 0027.
+- **Anti look-ahead:** `available_at` = hora de nuestra lectura (NOAA no documenta la de publicación). Un `CHECK` impide que sea anterior a las 08:00 UTC del día siguiente a `date`.
+- Tabla de **solo agregar** (`infra/migrations/0070_degree_days.sql`, trigger): si NOAA cambia un día (datos preliminares), va otra fila con otra `available_at`.
 
 ### Pasos estrechos de energía (ADR 0022, #995)
 
