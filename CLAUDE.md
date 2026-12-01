@@ -56,12 +56,13 @@ Monorepo híbrido. Decisión registrada en `docs/decisions/0001-arquitectura-hib
 - Tipos: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`.
 - **Commits** con Conventional Commits y alcance = módulo: `feat(engine/patterns): detectar doble techo`.
 - **Un PR = un Issue = un tema.** Nada de "de paso arreglé otras cosas": eso va en otro Issue.
-- PRs **chicos** (idealmente menos de 400 líneas cambiadas sin contar tests ni datos). Si crece, partilo.
-- Antes de abrir el PR: `git fetch origin && git rebase origin/main`, y que pasen los checks del punto 4.
-- Usá la plantilla de PR (`.github/pull_request_template.md`) y completá **todas** las secciones.
+- PRs de **un tema**, hasta unas **1.000 líneas** cambiadas sin contar tests ni datos (#1025). Si crece más, partilo.
+- Antes de abrir el PR: `git fetch origin && git rebase origin/main`, y corré los checks del punto 4 **del módulo que tocaste** (rápidos, locales).
+- Usá la plantilla de PR (`.github/pull_request_template.md`). En cambios chicos alcanza con **qué cambia, cómo verificarlo y `Closes #`** (#1025). El **checklist de trading** sigue siendo obligatorio cuando el PR toca lógica de trading, datos, backtest o riesgo.
+- Los Issues pueden ser cortos (título + 2–3 líneas): la plantilla es opcional.
 - El cuerpo debe incluir `Closes #<nº>`.
 - **El merge a `main` lo aprueba y lo hace siempre el dueño del repo (Alexei).** Ni los agentes ni los colaboradores mergean por su cuenta: abren el PR, y queda esperando la aprobación del dueño. Merge con **squash**.
-  - **Delegación vigente (#32, 20-11-2026):** el dueño delegó el merge en **su propio agente** (Claude Code de Alexei), que mergea con squash cuando el **CI está en verde**, no hay conflictos y el PR tiene la plantilla completa. Los PRs de otra persona los revisa primero y, si ve un problema, avisa al dueño en vez de mergear. **Nunca** mergea solo lo que habilite dinero real o toque credenciales o seguridad, y **no da por aprobado ningún ADR**: un ADR se mergea como *propuesta* y aprobarlo sigue siendo de las dos personas. La delegación no alcanza a ningún otro agente, y el dueño la puede revocar en cualquier momento.
+  - **Delegación vigente (#32, 20-11-2026; ampliada en #1025, 01-12-2026):** el dueño delegó el merge en **su propio agente** (Claude Code de Alexei), que mergea con squash **apenas abre el PR**, sin esperar el CI, si no hay conflictos. `main` ya no exige el check `CI ok` (decisión del dueño: «Sin CI, instantáneo», confirmada con «Sí, hacelo»); sigue bloqueado el force-push y el borrado. **El CI corre igual después del merge: si da rojo en `main`, arreglarlo es la prioridad número uno** del agente que lo rompió, antes de cualquier otra tarea. Los PRs de otra persona los revisa primero y, si ve un problema, avisa al dueño en vez de mergear. **Nunca** mergea solo lo que habilite dinero real o toque credenciales o seguridad, y **no da por aprobado ningún ADR**: un ADR se mergea como *propuesta* y aprobarlo sigue siendo de las dos personas. La delegación no alcanza a ningún otro agente, y el dueño la puede revocar en cualquier momento.
 - Cualquiera (persona o agente) puede **revisar y comentar** un PR para mejorarlo, pero la decisión de mergear es solo del dueño.
 - **Nunca** `git push --force` a `main` ni a la rama de otra persona.
 - Al mergear se borra la rama. Si el PR se abandona, quitá `in-progress` y desasignate del Issue.
@@ -86,6 +87,7 @@ Monorepo híbrido. Decisión registrada en `docs/decisions/0001-arquitectura-hib
 
 - **Modo por defecto: simulación/paper.** No se envían órdenes reales. Cambiar esto requiere un ADR aprobado por las dos personas.
 - **Nunca** commitear claves, tokens ni contraseñas. Usá `.env` (está en `.gitignore`) y documentá las variables en `.env.example` con valores falsos.
+- **Cargar una key en `.env`:** el dueño la copia y corre `sh tools/set_key.sh NOMBRE` (#1025). Lee el portapapeles, la guarda sin mostrarla y lo vacía. El agente le da ese comando listo; la key **nunca** pasa por el chat.
 - Toda estrategia debe pasar por el módulo de **riesgo** (límite de apalancamiento por instrumento, stop-loss obligatorio, pérdida máxima diaria). No hay atajos que lo salteen.
 - Las señales muestran **probabilidades e incertidumbre**, nunca certezas. Ningún texto de la UI promete ganancias.
 
@@ -113,7 +115,7 @@ Detalle y criterios de aprobación por fase en `docs/ROADMAP.md`. Resumen obliga
 
 - El proyecto avanza por las fases de `docs/ROADMAP.md`. **No se empieza una fase sin que la anterior esté aprobada por las dos personas** (aprobación registrada en el Issue de la fase).
 - Toda entrega de una fase incluye: (1) qué se hizo, (2) código, (3) tests, (4) cómo verificarlo, (5) supuestos y riesgos, y (6) el **checklist de trading** de la plantilla de PR respondido.
-- Si algo es ambiguo, el agente **pregunta antes de suponer**.
+- Si algo es ambiguo, el agente **decide los detalles técnicos** y deja anotado el supuesto en el PR (#1025). **Pregunta solo** por dinero real, credenciales, parámetros de riesgo y de estrategia (umbrales, tolerancias, apalancamiento) y ADRs, siempre como tarjeta de opciones.
 
 ## 6. Decisiones (ADRs)
 
