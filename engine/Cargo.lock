@@ -276,6 +276,7 @@ dependencies = [
 name = "cfds-analytics"
 version = "0.1.0"
 dependencies = [
+ "cfds-indicators",
  "chrono",
  "rust_decimal",
  "serde",

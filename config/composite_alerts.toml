@@ -1,0 +1,58 @@
+# Alertas compuestas (#1121). Cada regla es un Y de condiciones sobre series que el motor ya
+# calcula. El gateway las evalúa cada `every_minutes` con datos cerrados o publicados hasta ese
+# momento y, si una regla se cumple, guarda un AVISO (tabla composite_alert_events): la UI lo
+# muestra como toast, notificación del navegador (si se pidió) y entrada del Diario.
+# SOLO AVISAN: nunca crean, cambian ni frenan órdenes (test `composite_alerts_never_reach_orders`).
+#
+# Series de una condición (`series`):
+#   itc_score         { chokepoint }                     puntaje 0–100 del ITC (#1119)
+#   itc_z             { chokepoint, component }          z de transits | ais | conflict del ITC
+#   chokepoint_state  { chokepoint }                     estado según el AIS; op eq | ne y
+#                                                        value normal | reducido | casi_cerrado |
+#                                                        sin_datos
+#   atr_move          { instrument }                     (cierre − cierre anterior) / ATR de
+#                                                        Wilder del último día cerrado de un
+#                                                        futuro (futures_bars_1d)
+#   vix_level         {}                                 último cierre publicado del VIX
+#   calendar_surprise { event, country, within_hours }   dato real − consenso de un evento
+#                                                        publicado en las últimas N horas
+#                                                        (config/calendar_surprise.toml)
+# op = lt | le | gt | ge (números) | eq | ne (estados). value va entre comillas.
+
+[composite_alerts]
+every_minutes = 10
+# Un aviso por regla como mucho cada tantas horas, aunque siga cumpliéndose.
+cooldown_hours = 24
+# Avisos que devuelve GET /api/v1/alerts/composite (los más nuevos).
+events_limit = 50
+# Período del ATR de atr_move y días de velas diarias que se leen.
+atr_period = 14
+atr_source = "databento"
+load_days = 40
+# Un cierre o un VIX más viejo que esto no cuenta (fin de semana incluido).
+max_age_hours = 96
+
+[[rule]]
+id = "ormuz_transitos_crudo"
+name = "Tránsitos de Ormuz < −2σ y crudo > 1 ATR"
+conditions = [
+    { series = "itc_z", chokepoint = "chokepoint6", component = "transits", op = "lt", value = "-2" },
+    { series = "atr_move", instrument = "CL", op = "gt", value = "1" },
+]
+
+[[rule]]
+id = "ormuz_tension_vix"
+name = "ITC de Ormuz alto y VIX > 25"
+conditions = [
+    { series = "itc_score", chokepoint = "chokepoint6", op = "ge", value = "50" },
+    { series = "vix_level", op = "gt", value = "25" },
+]
+
+[[rule]]
+id = "bab_reducido_crudo"
+name = "Bab el-Mandeb no normal según AIS y crudo > 1 ATR"
+conditions = [
+    { series = "chokepoint_state", chokepoint = "chokepoint4", op = "ne", value = "normal" },
+    { series = "chokepoint_state", chokepoint = "chokepoint4", op = "ne", value = "sin_datos" },
+    { series = "atr_move", instrument = "CL", op = "gt", value = "1" },
+]

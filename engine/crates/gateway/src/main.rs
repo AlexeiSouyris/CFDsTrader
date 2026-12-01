@@ -27,6 +27,7 @@ use std::sync::Arc;
 use cfds_academy::crisis::CrisisConfig;
 use cfds_academy::pg::PgAcademy;
 use cfds_academy::{AcademyConfig, LessonDocs};
+use cfds_analytics::composite_alerts::AlertsConfig;
 use cfds_analytics::dark_fleet::DarkFleetConfig;
 use cfds_analytics::tension::TensionConfig;
 use cfds_auth::pg::PgAuthStore;
@@ -62,6 +63,9 @@ use cfds_gateway::backtest_sweep::{
 use cfds_gateway::chart_events::{ChartEventsConfig, is_chart_events_route, respond_chart_events};
 use cfds_gateway::chokepoint_tension::{TensionCache, is_tension_route, respond_tension};
 use cfds_gateway::chokepoints::{ChokepointsConfig, is_chokepoints_route, respond_chokepoints};
+use cfds_gateway::composite_alerts::{
+    AlertsCache, AlertsDeps, is_composite_route, respond_composite, run_once as run_composite,
+};
 use cfds_gateway::context::{ContextConfig, is_context_route, respond_context};
 use cfds_gateway::crisis_exam::{
     CrisisDeps, CrisisSessions, PgCrisis, is_crisis_route, respond_crisis,
@@ -151,6 +155,7 @@ const EIA: &str = include_str!("../../../../config/eia.toml");
 const ANALYTICS: &str = include_str!("../../../../config/analytics.toml");
 const CHOKEPOINTS: &str = include_str!("../../../../config/chokepoints.toml");
 const CALENDAR_SURPRISE: &str = include_str!("../../../../config/calendar_surprise.toml");
+const COMPOSITE_ALERTS: &str = include_str!("../../../../config/composite_alerts.toml");
 const PORTS: &str = include_str!("../../../../config/ports.toml");
 const SEA_LANES: &str = include_str!("../../../../config/sea_lanes.toml");
 const LAB: &str = include_str!("../../../../config/lab.toml");
@@ -197,6 +202,8 @@ struct State {
     tension_cache: TensionCache,
     dark_fleet_cfg: DarkFleetConfig,
     dark_fleet_cache: DarkFleetCache,
+    alerts_deps: AlertsDeps,
+    alerts_cache: AlertsCache,
     vessels_cfg: VesselsConfig,
     /// Buques AIS del globo (#1033): config, puertos y carriles.
     ais_cfg: AisConfig,
@@ -1026,6 +1033,16 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             chrono::Utc::now(),
         )
         .await
+    } else if is_composite_route(req.uri().path()) {
+        respond_composite(
+            &state.source.store,
+            &state.alerts_deps,
+            &state.alerts_cache,
+            req.method().as_str(),
+            req.uri().path(),
+            chrono::Utc::now(),
+        )
+        .await
     } else if is_dark_fleet_route(req.uri().path()) {
         respond_dark_fleet(
             &state.source.store,
@@ -1508,6 +1525,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         tension_cache: TensionCache::default(),
         dark_fleet_cfg: DarkFleetConfig::from_toml(ANALYTICS).map_err(|e| e.to_string())?,
         dark_fleet_cache: DarkFleetCache::default(),
+        alerts_deps: AlertsDeps {
+            cfg: AlertsConfig::from_toml(COMPOSITE_ALERTS).map_err(|e| e.to_string())?,
+            tension: TensionConfig::from_toml(ANALYTICS).map_err(|e| e.to_string())?,
+            chokepoints: ChokepointsConfig::from_toml(GATEWAY, CHOKEPOINTS)?.chokepoints,
+            surprise: cfds_market_data::surprise::SurpriseConfig::from_toml(CALENDAR_SURPRISE)
+                .map_err(|e| e.to_string())?,
+        },
+        alerts_cache: AlertsCache::default(),
         vessels_cfg: VesselsConfig::from_toml(GATEWAY)?,
         ais_cfg: AisConfig::from_toml(GATEWAY)?,
         ais_geo: Geo::from_toml(PORTS, SEA_LANES)?,
@@ -1607,6 +1632,38 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             json!({ "reason": "el broker simulado no arrancó" }),
         ),
         (None, _) => {}
+    }
+    // Alertas compuestas (#1121): solo avisos, cada `every_minutes`. Un error queda en el log y se
+    // reintenta en el próximo tick.
+    {
+        let state = state.clone();
+        let log = log.clone();
+        let every =
+            std::time::Duration::from_secs(u64::from(state.alerts_deps.cfg.every_minutes) * 60);
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(every);
+            tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+            loop {
+                tick.tick().await;
+                match run_composite(&state.source.store, &state.alerts_deps, chrono::Utc::now())
+                    .await
+                {
+                    Ok(fired) if !fired.is_empty() => log.log(
+                        Level::Info,
+                        "composite_alerts",
+                        "fired",
+                        json!({ "rules": fired }),
+                    ),
+                    Ok(_) => {}
+                    Err(e) => log.log(
+                        Level::Warn,
+                        "composite_alerts",
+                        "evaluation_failed",
+                        json!({ "error": e }),
+                    ),
+                }
+            }
+        });
     }
     let listener = TcpListener::bind(cfg.bind).await?;
     log.log(

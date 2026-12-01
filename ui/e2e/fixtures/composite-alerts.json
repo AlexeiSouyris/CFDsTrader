@@ -1,0 +1,36 @@
+{
+  "as_of": "2026-11-25T15:55:00Z",
+  "notice": "Solo avisos: no crean, cambian ni frenan órdenes. No son una señal ni una recomendación.",
+  "rules": [
+    {
+      "id": "ormuz_transitos_crudo",
+      "name": "Tránsitos de Ormuz < −2σ y crudo > 1 ATR",
+      "met": false,
+      "conditions": [
+        { "label": "z de tránsitos del ITC de Estrecho de Ormuz < -2", "observed": "-2.1", "met": true },
+        { "label": "movimiento de CL en ATR (día cerrado) > 1", "observed": "0.4", "met": false }
+      ]
+    },
+    {
+      "id": "ormuz_tension_vix",
+      "name": "ITC de Ormuz alto y VIX > 25",
+      "met": false,
+      "conditions": [
+        { "label": "ITC de Estrecho de Ormuz ≥ 50", "observed": "62.5", "met": true },
+        { "label": "VIX > 25", "observed": null, "met": false }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "seq": 3,
+      "rule_id": "ormuz_transitos_crudo",
+      "rule_name": "Tránsitos de Ormuz < −2σ y crudo > 1 ATR",
+      "fired_at": "2026-11-24T14:10:00Z",
+      "conditions": [
+        { "label": "z de tránsitos del ITC de Estrecho de Ormuz < -2", "observed": "-2.3", "met": true },
+        { "label": "movimiento de CL en ATR (día cerrado) > 1", "observed": "1.4", "met": true }
+      ]
+    }
+  ]
+}

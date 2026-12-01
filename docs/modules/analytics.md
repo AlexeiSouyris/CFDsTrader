@@ -17,6 +17,7 @@ resumen: Estudios descriptivos, Índice de Tensión de Chokepoints y huecos de A
 - Correlación móvil (`correlation`): Pearson de los cambios diarios entre pares de series en varias ventanas, solo con barras cerradas o publicadas, sin repintado, con marcas de quiebre de régimen (umbral en config).
 - Índice de Tensión de Chokepoints (`tension`, #1119): puntaje 0–100 por paso con tres z-scores frente al pasado del mismo paso (tránsitos de PortWatch, cociente del AIS en vivo, conflicto de GDELT), con pesos, ventanas y bandas en `[chokepoint_tension]`. Solo filas disponibles hasta la hora calculada y línea base de días anteriores: sin repintado (test). Si falta un componente, su peso no cuenta.
 - Flota oscura (`dark_fleet`, #1120): huecos de AIS de buques tanque en cajas de transbordo (STS) de `[dark_fleet]`: última posición dentro de la caja, la siguiente `min_gap_hours` o más después y la fuente viendo la caja en al menos `min_coverage` de esas horas. Hueco de AIS ≠ apagado intencional. El almacenamiento flotante no se recalcula (sale de `tanker_estimates`, #1058).
+- Alertas compuestas (`composite_alerts`, #1121): reglas de `config/composite_alerts.toml` (Y de condiciones sobre ITC, estado AIS de un paso, movimiento del día en ATR —con el ATR de Wilder de `cfds-indicators`—, nivel del VIX y sorpresa del calendario), evaluación pura y enfriamiento por regla. **Solo avisos, nunca órdenes** (test `composite_alerts_never_reach_orders`).
 - Estacionalidad (`seasonality`): año en curso de cada serie semanal de la EIA contra la banda mín/máx/promedio por semana ISO de los años anteriores; retornos mensuales con velas diarias cerradas (solo meses terminados).
 
 ## Estado
@@ -26,3 +27,4 @@ resumen: Estudios descriptivos, Índice de Tensión de Chokepoints y huecos de A
 - Correlación móvil: `GET /api/v1/analytics/correlation`, `gateway_correlation.v1` (#1039).
 - Índice de Tensión de Chokepoints: `GET /api/v1/chokepoints/tension`, `gateway_chokepoint_tension.v1` (#1119).
 - Flota oscura: `GET /api/v1/ais/dark-fleet`, `gateway_dark_fleet.v1` (#1120).
+- Alertas compuestas: `GET /api/v1/alerts/composite`, `gateway_composite_alerts.v1`; avisos en `composite_alert_events` (`composite_alert_event.v1`) (#1121).

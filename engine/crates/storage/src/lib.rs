@@ -23,6 +23,7 @@
 mod ais;
 mod chart_events;
 mod chokepoints;
+mod composite_alerts;
 mod crisis_inputs;
 mod daily_series;
 mod degree_days;
@@ -57,6 +58,7 @@ mod whatif_reports;
 pub use ais::{AisBoxFixRow, AisStaticRow, AisTrackRow, AisVesselRow, ChokepointAisStatusRow};
 pub use chart_events::{EiaReleaseRow, GdeltBatchCount};
 pub use chokepoints::{ConflictCountRow, HourlyValueRow, PresenceCellRow, TransitDayRow};
+pub use composite_alerts::CompositeAlertEventRow;
 pub use crisis_inputs::{DailyBarRow, PublishedSource, PublishedValue};
 pub use degree_days::DegreeDayRow;
 pub use eia_values::EiaValueRow;

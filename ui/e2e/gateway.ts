@@ -20,6 +20,7 @@ import academyLessonDoc from './fixtures/academy-lesson-doc.json' with { type: '
 import academyProgress from './fixtures/academy-progress.json' with { type: 'json' }
 import analogs from './fixtures/analogs.json' with { type: 'json' }
 import chokepointTension from './fixtures/chokepoint-tension.json' with { type: 'json' }
+import compositeAlerts from './fixtures/composite-alerts.json' with { type: 'json' }
 import darkFleet from './fixtures/dark-fleet.json' with { type: 'json' }
 import analyticsCorrelation from './fixtures/analytics-correlation.json' with { type: 'json' }
 import analyticsEventStudy from './fixtures/analytics-event-study.json' with { type: 'json' }
@@ -611,6 +612,12 @@ export const ROUTES: MockRoute[] = [
     path: '/api/v1/ais/dark-fleet',
     schema: 'gateway_dark_fleet.v1.schema.json',
     body: () => darkFleet,
+  },
+  // Alertas compuestas (#1121): reglas y un aviso inventados con la forma del contrato.
+  {
+    path: '/api/v1/alerts/composite',
+    schema: 'gateway_composite_alerts.v1.schema.json',
+    body: () => compositeAlerts,
   },
   // Índice de Tensión de Chokepoints (#1119): cifras inventadas con la forma del contrato.
   {
