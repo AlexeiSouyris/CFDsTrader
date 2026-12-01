@@ -4,6 +4,7 @@
 //! |---|---|
 //! | `GET /api/v1/analytics/seasonality` | `gateway_seasonality.v1` (#1037) |
 //! | `GET /api/v1/analytics/event-study` | `gateway_event_study.v1` (#1038) |
+//! | `GET /api/v1/analytics/correlation` | `gateway_correlation.v1` (#1039) |
 //!
 //! El cálculo vive en `cfds_analytics` (funciones puras); acá solo se lee de PostgreSQL y se
 //! serializa. Sin mirar el futuro: de la EIA sale lo leído hasta la hora del pedido
@@ -15,6 +16,9 @@
 use std::future::Future;
 use std::str::FromStr;
 
+use cfds_analytics::correlation::{
+    self, CorrelationConfig, Obs, PairStudy, SeriesSource, SeriesSpec,
+};
 use cfds_analytics::event_study::{
     self, Aggregate, Bar, EiaFirst, Event, EventStudyConfig, FomcNovelty, Side,
 };
@@ -38,12 +42,15 @@ const EIA_SOURCE: &str = "U.S. Energy Information Administration";
 const LABEL: &str = "descriptivo, no es un pronóstico";
 const EVENT_STUDY: &str = "/api/v1/analytics/event-study";
 const EVENT_LABEL: &str = "descriptivo, no es una prueba de hipótesis";
+const CORRELATION: &str = "/api/v1/analytics/correlation";
+const CORRELATION_LABEL: &str = "descriptivo, no es una señal";
 
 /// `config/analytics.toml` y las series de `config/eia.toml`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AnalyticsConfig {
     pub seasonality: SeasonalityConfig,
     pub event_study: EventStudyConfig,
+    pub correlation: CorrelationConfig,
     /// `[[surprise]]` de `config/calendar_surprise.toml`: qué eventos del calendario tienen sorpresa.
     pub surprise: SurpriseConfig,
     pub eia_series: Vec<EiaSeries>,
@@ -61,6 +68,7 @@ impl AnalyticsConfig {
         Ok(Self {
             seasonality: SeasonalityConfig::from_toml(analytics).map_err(|e| e.to_string())?,
             event_study: EventStudyConfig::from_toml(analytics).map_err(|e| e.to_string())?,
+            correlation: CorrelationConfig::from_toml(analytics).map_err(|e| e.to_string())?,
             surprise: SurpriseConfig::from_toml(calendar_surprise).map_err(|e| e.to_string())?,
             eia_series,
         })
@@ -114,6 +122,13 @@ pub trait AnalyticsSource: Sync {
         from: DateTime<Utc>,
         to: DateTime<Utc>,
     ) -> impl Future<Output = Result<Vec<Bar>, String>> + Send;
+
+    /// Observaciones diarias de una serie de `[[correlation.series]]` desde el día `from`.
+    fn daily_series(
+        &self,
+        spec: &SeriesSpec,
+        from: NaiveDate,
+    ) -> impl Future<Output = Result<Vec<Obs>, String>> + Send;
 }
 
 impl AnalyticsSource for PgStore {
@@ -195,12 +210,47 @@ impl AnalyticsSource for PgStore {
             })
             .collect())
     }
+
+    async fn daily_series(&self, spec: &SeriesSpec, from: NaiveDate) -> Result<Vec<Obs>, String> {
+        let e = |e: cfds_storage::StorageError| e.to_string();
+        let points = match spec.source {
+            SeriesSource::DailyCandles => {
+                let inst = InstrumentId::from_str(&spec.key).map_err(|x| x.to_string())?;
+                // Hasta el final: lo no cerrado lo filtra `daily_changes` (`end ≤ as_of`).
+                let to = NaiveDate::from_ymd_opt(9999, 12, 31).unwrap_or(NaiveDate::MAX);
+                return Ok(self
+                    .daily_candles(&inst, from, to)
+                    .await
+                    .map_err(e)?
+                    .into_iter()
+                    .map(|c| Obs {
+                        date: c.day,
+                        available_at: c.end,
+                        value: c.close,
+                    })
+                    .collect());
+            }
+            SeriesSource::FuturesDaily => self.futures_daily_closes(&spec.key, from).await,
+            SeriesSource::VixDaily => self.vix_daily_points(from).await,
+            SeriesSource::TreasuryYields => self.treasury_yield_points(&spec.key, from).await,
+        };
+        Ok(points
+            .map_err(e)?
+            .into_iter()
+            .map(|(date, available_at, value)| Obs {
+                date,
+                available_at,
+                value,
+            })
+            .collect())
+    }
 }
 
-/// La respuesta del estudio de evento guardada en memoria (`[event_study] cache_minutes`).
+/// Respuestas guardadas en memoria (`cache_minutes` de cada estudio).
 #[derive(Debug, Default)]
 pub struct AnalyticsCache {
     event_study: Mutex<Option<(DateTime<Utc>, Reply)>>,
+    correlation: Mutex<Option<(DateTime<Utc>, Reply)>>,
 }
 
 /// `true` si la ruta es de este módulo.
@@ -591,6 +641,102 @@ async fn event_study_reply<S: AnalyticsSource>(
     })
 }
 
+// ---- correlación móvil (#1039) ----
+
+#[derive(Debug, Serialize)]
+struct Correlation {
+    as_of: String,
+    label: &'static str,
+    windows: Vec<u32>,
+    break_threshold: String,
+    break_lookback: u32,
+    series: Vec<CorrSeriesOut>,
+    pairs: Vec<PairOut>,
+}
+
+#[derive(Debug, Serialize)]
+struct CorrSeriesOut {
+    id: String,
+    label: String,
+    /// Último día con cambio diario (`null`: sin datos).
+    last_date: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct PairOut {
+    a: String,
+    b: String,
+    date: Option<String>,
+    values: Vec<Option<String>>,
+    in_break: bool,
+    breaks: Vec<String>,
+}
+
+async fn correlation_reply<S: AnalyticsSource>(
+    source: &S,
+    cfg: &AnalyticsConfig,
+    now: DateTime<Utc>,
+) -> Result<Correlation, String> {
+    let cc = &cfg.correlation;
+    let from = now.date_naive() - TimeDelta::days(i64::from(cc.load_days));
+    let mut changes = Vec::with_capacity(cc.series.len());
+    for spec in &cc.series {
+        let obs = source.daily_series(spec, from).await?;
+        changes.push(correlation::daily_changes(&obs, spec.kind, now));
+    }
+    let pairs = correlation::study(&changes, cc);
+    let id = |i: usize| cc.series[i].id.clone();
+    Ok(Correlation {
+        as_of: utc(now),
+        label: CORRELATION_LABEL,
+        windows: cc.windows.clone(),
+        break_threshold: dec(cc.break_threshold),
+        break_lookback: cc.break_lookback,
+        series: cc
+            .series
+            .iter()
+            .zip(&changes)
+            .map(|(s, c)| CorrSeriesOut {
+                id: s.id.clone(),
+                label: s.label.clone(),
+                last_date: c.keys().next_back().map(|d| d.to_string()),
+            })
+            .collect(),
+        pairs: pairs
+            .into_iter()
+            .map(|p: PairStudy| PairOut {
+                a: id(p.a),
+                b: id(p.b),
+                date: p.date.map(|d| d.to_string()),
+                values: p.values.into_iter().map(|v| v.map(dec)).collect(),
+                in_break: p.in_break,
+                breaks: p.breaks.into_iter().map(|d| d.to_string()).collect(),
+            })
+            .collect(),
+    })
+}
+
+/// Una respuesta guardada `ttl`, o una nueva.
+async fn cached<F: Future<Output = Reply>>(
+    slot: &Mutex<Option<(DateTime<Utc>, Reply)>>,
+    ttl: TimeDelta,
+    now: DateTime<Utc>,
+    fresh: F,
+) -> Reply {
+    let mut saved = slot.lock().await;
+    if let Some((at, reply)) = saved.as_ref()
+        && now >= *at
+        && now - *at < ttl
+    {
+        return reply.clone();
+    }
+    let reply = fresh.await;
+    if reply.status == 200 {
+        *saved = Some((now, reply.clone()));
+    }
+    reply
+}
+
 /// Atiende `/api/v1/analytics/*`. Solo `GET`, sin parámetros.
 pub async fn respond_analytics<S: AnalyticsSource>(
     source: &S,
@@ -600,7 +746,7 @@ pub async fn respond_analytics<S: AnalyticsSource>(
     path: &str,
     now: DateTime<Utc>,
 ) -> Reply {
-    if path != SEASONALITY && path != EVENT_STUDY {
+    if ![SEASONALITY, EVENT_STUDY, CORRELATION].contains(&path) {
         return text(404, "ruta desconocida");
     }
     if method != "GET" {
@@ -616,24 +762,25 @@ pub async fn respond_analytics<S: AnalyticsSource>(
             Err(e) => fail(e),
         };
     }
-    let ttl = TimeDelta::minutes(i64::from(cfg.event_study.cache_minutes));
-    let mut saved = cache.event_study.lock().await;
-    if let Some((at, reply)) = saved.as_ref()
-        && now >= *at
-        && now - *at < ttl
-    {
-        return reply.clone();
-    }
-    match event_study_reply(source, cfg, now).await {
-        Ok(body) => {
-            let reply = json(&body, "estudios: no se pudo serializar");
-            if reply.status == 200 {
-                *saved = Some((now, reply.clone()));
+    let minutes = |m: u32| TimeDelta::minutes(i64::from(m));
+    if path == CORRELATION {
+        let ttl = minutes(cfg.correlation.cache_minutes);
+        return cached(&cache.correlation, ttl, now, async {
+            match correlation_reply(source, cfg, now).await {
+                Ok(body) => json(&body, "estudios: no se pudo serializar"),
+                Err(e) => fail(e),
             }
-            reply
-        }
-        Err(e) => fail(e),
+        })
+        .await;
     }
+    let ttl = minutes(cfg.event_study.cache_minutes);
+    cached(&cache.event_study, ttl, now, async {
+        match event_study_reply(source, cfg, now).await {
+            Ok(body) => json(&body, "estudios: no se pudo serializar"),
+            Err(e) => fail(e),
+        }
+    })
+    .await
 }
 
 #[cfg(test)]
@@ -647,6 +794,8 @@ mod tests {
     const SURPRISE: &str = include_str!("../../../../config/calendar_surprise.toml");
     const EVENT_CONTRACT: &str =
         include_str!("../../../../contracts/gateway_event_study.v1.schema.json");
+    const CORR_CONTRACT: &str =
+        include_str!("../../../../contracts/gateway_correlation.v1.schema.json");
     const CONTRACT: &str = include_str!("../../../../contracts/gateway_seasonality.v1.schema.json");
 
     #[derive(Default)]
@@ -658,6 +807,7 @@ mod tests {
         bars: Vec<Bar>,
         /// Hasta dónde se pidieron velas de 1h (nunca después del fuera de muestra).
         asked_to: std::sync::Mutex<Vec<DateTime<Utc>>>,
+        series: Vec<(String, Obs)>,
     }
 
     impl AnalyticsSource for Fake {
@@ -726,6 +876,19 @@ mod tests {
                 .iter()
                 .filter(|b| b.end - TimeDelta::hours(1) >= from && b.end - TimeDelta::hours(1) < to)
                 .copied()
+                .collect())
+        }
+
+        async fn daily_series(
+            &self,
+            spec: &SeriesSpec,
+            from: NaiveDate,
+        ) -> Result<Vec<Obs>, String> {
+            Ok(self
+                .series
+                .iter()
+                .filter(|(id, o)| *id == spec.id && o.date >= from)
+                .map(|(_, o)| o.clone())
                 .collect())
         }
     }
@@ -949,5 +1112,68 @@ mod tests {
         let again = respond_analytics(&src, &c, &cache, "GET", EVENT_STUDY, now).await;
         assert_eq!(again, r);
         assert_eq!(src.asked_to.lock().unwrap().len(), asked);
+    }
+
+    #[tokio::test]
+    async fn correlation_marks_missing_series_and_uses_only_closed_days() {
+        let c = cfg();
+        let now = Utc.with_ymd_and_hms(2026, 11, 30, 12, 0, 0).unwrap();
+        let start = now.date_naive() - TimeDelta::days(400);
+        let obs = |k: i64, v: Decimal| Obs {
+            date: start + TimeDelta::days(k),
+            available_at: (start + TimeDelta::days(k + 1))
+                .and_hms_opt(5, 0, 0)
+                .unwrap()
+                .and_utc(),
+            value: v,
+        };
+        let mut series = Vec::new();
+        for k in 0..400 {
+            let x = Decimal::from(100 + (k * 7) % 13);
+            series.push(("US500".to_string(), obs(k, x)));
+            series.push(("US100".to_string(), obs(k, x * dec!(2))));
+        }
+        // Una vela que todavía no cerró: no entra.
+        series.push(("US500".to_string(), obs(400, dec!(5000))));
+        let src = Fake {
+            series,
+            ..Fake::default()
+        };
+        let r = respond_analytics(
+            &src,
+            &c,
+            &AnalyticsCache::default(),
+            "GET",
+            CORRELATION,
+            now,
+        )
+        .await;
+        assert_eq!(r.status, 200, "{}", r.body);
+        let v: serde_json::Value = serde_json::from_str(&r.body).unwrap();
+        let schema =
+            jsonschema::validator_for(&serde_json::from_str(CORR_CONTRACT).unwrap()).unwrap();
+        let errors: Vec<String> = schema.iter_errors(&v).map(|e| e.to_string()).collect();
+        assert!(
+            errors.is_empty(),
+            "no valida contra el contrato: {errors:?}"
+        );
+        assert_eq!(v["label"], CORRELATION_LABEL);
+        assert_eq!(v["windows"], serde_json::json!([20, 60, 250]));
+        let last = (start + TimeDelta::days(399)).to_string();
+        assert_eq!(v["series"][0]["last_date"], last.as_str());
+        // Las series sin datos se marcan con null.
+        assert_eq!(v["series"][3]["last_date"], serde_json::Value::Null);
+        let p = &v["pairs"][0];
+        assert_eq!(
+            (p["a"].clone(), p["b"].clone()),
+            ("US500".into(), "US100".into())
+        );
+        assert_eq!(p["values"], serde_json::json!(["1", "1", "1"]));
+        assert_eq!(p["in_break"], false);
+        // Un par con una serie sin datos: sin valores.
+        assert_eq!(
+            v["pairs"][2]["values"],
+            serde_json::json!([null, null, null])
+        );
     }
 }

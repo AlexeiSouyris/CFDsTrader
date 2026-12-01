@@ -58,6 +58,26 @@ export type EventStudyEntry = {
   results: { instrument_id: string; positive: EventGroup; negative: EventGroup }[]
 }
 
+/** `gateway_correlation.v1`: respuesta de `GET /api/v1/analytics/correlation` (#1039). */
+export type GatewayCorrelation = {
+  as_of: Utc
+  label: 'descriptivo, no es una señal'
+  windows: number[]
+  break_threshold: Decimal
+  break_lookback: number
+  /** `last_date` null = la serie no tiene datos. */
+  series: { id: string; label: string; last_date: string | null }[]
+  /** `values`: ρ por ventana (orden de `windows`) o null. */
+  pairs: {
+    a: string
+    b: string
+    date: string | null
+    values: (Decimal | null)[]
+    in_break: boolean
+    breaks: string[]
+  }[]
+}
+
 /** `gateway_event_study.v1`: respuesta de `GET /api/v1/analytics/event-study` (#1038). */
 export type GatewayEventStudy = {
   as_of: Utc

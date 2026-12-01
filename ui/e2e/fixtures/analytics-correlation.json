@@ -1,0 +1,304 @@
+{
+ "as_of": "2026-12-01T12:00:00Z",
+ "label": "descriptivo, no es una señal",
+ "windows": [
+  20,
+  60,
+  250
+ ],
+ "break_threshold": "0.5",
+ "break_lookback": 60,
+ "series": [
+  {
+   "id": "US500",
+   "label": "S&P 500 (futuro)",
+   "last_date": "2026-11-27"
+  },
+  {
+   "id": "US100",
+   "label": "Nasdaq 100 (futuro)",
+   "last_date": "2026-11-27"
+  },
+  {
+   "id": "DE40",
+   "label": "DAX 40",
+   "last_date": "2026-11-27"
+  },
+  {
+   "id": "CL",
+   "label": "Crudo WTI (futuro)",
+   "last_date": null
+  },
+  {
+   "id": "XAU",
+   "label": "Oro (futuro)",
+   "last_date": "2026-11-27"
+  },
+  {
+   "id": "VIX",
+   "label": "VIX",
+   "last_date": "2026-11-27"
+  },
+  {
+   "id": "US10Y",
+   "label": "Rendimiento del Tesoro a 10 años",
+   "last_date": "2026-11-27"
+  }
+ ],
+ "pairs": [
+  {
+   "a": "US500",
+   "b": "US100",
+   "date": "2026-11-27",
+   "values": [
+    "0.93",
+    "0.95",
+    "0.92"
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "US500",
+   "b": "DE40",
+   "date": "2026-11-27",
+   "values": [
+    "0.55",
+    "0.61",
+    "0.58"
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "US500",
+   "b": "CL",
+   "date": null,
+   "values": [
+    null,
+    null,
+    null
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "US500",
+   "b": "XAU",
+   "date": "2026-11-27",
+   "values": [
+    "-0.42",
+    "0.05",
+    "0.12"
+   ],
+   "in_break": true,
+   "breaks": [
+    "2026-11-10"
+   ]
+  },
+  {
+   "a": "US500",
+   "b": "VIX",
+   "date": "2026-11-27",
+   "values": [
+    "-0.78",
+    "-0.74",
+    "-0.71"
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "US500",
+   "b": "US10Y",
+   "date": "2026-11-27",
+   "values": [
+    "0.18",
+    "-0.05",
+    "-0.12"
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "US100",
+   "b": "DE40",
+   "date": "2026-11-27",
+   "values": [
+    "0.48",
+    "0.52",
+    "0.5"
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "US100",
+   "b": "CL",
+   "date": null,
+   "values": [
+    null,
+    null,
+    null
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "US100",
+   "b": "XAU",
+   "date": "2026-11-27",
+   "values": [
+    "0.08",
+    "0.04",
+    "0.02"
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "US100",
+   "b": "VIX",
+   "date": "2026-11-27",
+   "values": [
+    "-0.74",
+    "-0.7",
+    "-0.68"
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "US100",
+   "b": "US10Y",
+   "date": "2026-11-27",
+   "values": [
+    "0.1",
+    "-0.12",
+    "-0.2"
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "DE40",
+   "b": "CL",
+   "date": null,
+   "values": [
+    null,
+    null,
+    null
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "DE40",
+   "b": "XAU",
+   "date": "2026-11-27",
+   "values": [
+    "0.08",
+    "0.04",
+    "0.02"
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "DE40",
+   "b": "VIX",
+   "date": "2026-11-27",
+   "values": [
+    "-0.45",
+    "-0.41",
+    "-0.4"
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "DE40",
+   "b": "US10Y",
+   "date": "2026-11-27",
+   "values": [
+    "0.08",
+    "0.04",
+    "0.02"
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "CL",
+   "b": "XAU",
+   "date": null,
+   "values": [
+    null,
+    null,
+    null
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "CL",
+   "b": "VIX",
+   "date": null,
+   "values": [
+    null,
+    null,
+    null
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "CL",
+   "b": "US10Y",
+   "date": null,
+   "values": [
+    null,
+    null,
+    null
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "XAU",
+   "b": "VIX",
+   "date": "2026-11-27",
+   "values": [
+    "0.08",
+    "0.04",
+    "0.02"
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "XAU",
+   "b": "US10Y",
+   "date": "2026-11-27",
+   "values": [
+    "-0.31",
+    "-0.28",
+    "-0.25"
+   ],
+   "in_break": false,
+   "breaks": []
+  },
+  {
+   "a": "VIX",
+   "b": "US10Y",
+   "date": "2026-11-27",
+   "values": [
+    "0.08",
+    "0.04",
+    "0.02"
+   ],
+   "in_break": false,
+   "breaks": []
+  }
+ ]
+}
