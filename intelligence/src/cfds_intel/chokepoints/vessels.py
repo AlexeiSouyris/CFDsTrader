@@ -29,8 +29,8 @@ def insert_positions(conn: psycopg.Connection, rows: Sequence[AisPosition]) -> i
                 """
                 INSERT INTO ais_positions
                     (mmsi, ship_type, zone_id, chokepoint_id, lat, lon, sog, cog, heading,
-                     nav_status, available_at)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                     nav_status, available_at, source)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT ON CONSTRAINT ais_positions_key DO NOTHING
                 """,
                 (
@@ -45,6 +45,7 @@ def insert_positions(conn: psycopg.Connection, rows: Sequence[AisPosition]) -> i
                     r.heading,
                     r.nav_status,
                     r.available_at,
+                    r.source,
                 ),
             )
             inserted += cur.rowcount
@@ -61,8 +62,8 @@ def insert_statics(conn: psycopg.Connection, rows: Sequence[Static]) -> int:
                 """
                 INSERT INTO ais_vessel_statics
                     (mmsi, imo, name, ship_type, length_m, beam_m, draught, destination, eta,
-                     category, confidence, basis, available_at)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                     category, confidence, basis, available_at, source)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT ON CONSTRAINT ais_vessel_statics_key DO NOTHING
                 """,
                 (
@@ -79,6 +80,7 @@ def insert_statics(conn: psycopg.Connection, rows: Sequence[Static]) -> int:
                     r.confidence,
                     r.basis,
                     r.available_at,
+                    r.source,
                 ),
             )
             inserted += cur.rowcount
@@ -96,8 +98,8 @@ def insert_status(conn: psycopg.Connection, rows: Sequence[ChokepointStatus]) ->
                 INSERT INTO chokepoint_ais_status
                     (chokepoint_id, computed_at, window_hours, n_recent, baseline_windows,
                      baseline_median, baseline_min, baseline_max, share_as_low, ratio, coverage,
-                     state, reason, feed_last_message_at, feed_down_since)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                     state, reason, feed_last_message_at, feed_down_since, source)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT ON CONSTRAINT chokepoint_ais_status_key DO NOTHING
                 """,
                 (
@@ -116,6 +118,7 @@ def insert_status(conn: psycopg.Connection, rows: Sequence[ChokepointStatus]) ->
                     r.reason,
                     r.feed_last_message_at,
                     r.feed_down_since,
+                    r.source,
                 ),
             )
             inserted += cur.rowcount
@@ -176,10 +179,15 @@ def table_mb(conn: psycopg.Connection) -> float:
 
 
 def status_inputs(
-    conn: psycopg.Connection, now: datetime, days: int, min_knots: float
+    conn: psycopg.Connection,
+    now: datetime,
+    days: int,
+    min_knots: float,
+    source: str = "aisstream",
 ) -> tuple[dict[str, dict[int, list[tuple[int, str]]]], set[int]]:
     """Lo que necesita `status.compute` para todos los pasos: por paso, {día: [(hora hacia
-    atrás, mmsi)]} de buques en movimiento; y las horas hacia atrás con algún dato de la fuente."""
+    atrás, mmsi)]} de buques en movimiento; y las horas hacia atrás con algún dato de la fuente.
+    Solo filas de `source`: no se mezcla la línea base de dos fuentes (ADR 0025)."""
     since = now - timedelta(days=days + 1)
     hits: dict[str, dict[int, list[tuple[int, str]]]] = defaultdict(lambda: defaultdict(list))
     with conn.cursor() as cur:
@@ -189,18 +197,18 @@ def status_inputs(
                    floor(extract(epoch FROM (%s - available_at)) / 3600)::int AS h, mmsi
             FROM ais_positions
             WHERE chokepoint_id IS NOT NULL AND available_at > %s AND available_at <= %s
-              AND sog >= %s
+              AND sog >= %s AND source = %s
             """,
-            (now, since, now, min_knots),
+            (now, since, now, min_knots, source),
         )
         for cid, h, mmsi in cur.fetchall():
             hits[cid][int(h) // 24].append((int(h), mmsi))
         cur.execute(
             """
             SELECT DISTINCT floor(extract(epoch FROM (%s - available_at)) / 3600)::int
-            FROM ais_positions WHERE available_at > %s AND available_at <= %s
+            FROM ais_positions WHERE available_at > %s AND available_at <= %s AND source = %s
             """,
-            (now, since, now),
+            (now, since, now, source),
         )
         covered = {int(r[0]) for r in cur.fetchall()}
     return {k: dict(v) for k, v in hits.items()}, covered

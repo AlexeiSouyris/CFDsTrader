@@ -42,7 +42,7 @@ KM_PER_DEG = 111.32
 EARTH_KM = 6371.0
 
 
-def _box(c: Chokepoint, radius_km: float) -> list[list[float]]:
+def box_of(c: Chokepoint, radius_km: float) -> list[list[float]]:
     """La caja [lat, lon] que contiene el círculo del paso (AISStream solo acepta cajas)."""
     dlat = radius_km / KM_PER_DEG
     dlon = radius_km / (KM_PER_DEG * max(math.cos(math.radians(c.lat)), 0.01))
@@ -63,7 +63,7 @@ def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 def subscription(cfg: ChokepointsConfig, key: str) -> str:
     """El mensaje de suscripción: una caja por paso y una por ruta clave, solo posiciones y datos
     estáticos."""
-    boxes = [_box(c, cfg.ais.radius_of(c)) for c in cfg.chokepoints]
+    boxes = [box_of(c, cfg.ais.radius_of(c)) for c in cfg.chokepoints]
     boxes += [[[ln.south, ln.west], [ln.north, ln.east]] for ln in cfg.ais.lanes]
     return json.dumps(
         {"APIKey": key, "BoundingBoxes": boxes, "FilterMessageTypes": list(MESSAGE_TYPES)}
@@ -108,6 +108,7 @@ class Static:
     confidence: str
     basis: str
     available_at: datetime
+    source: str = "aisstream"
 
     def key(self) -> tuple[object, ...]:
         """Lo que, si cambia, merece una fila nueva."""
@@ -139,6 +140,7 @@ class AisPosition:
     heading: int | None
     nav_status: int | None
     available_at: datetime
+    source: str = "aisstream"
 
 
 def _int(v: object) -> int | None:
@@ -199,6 +201,7 @@ class Tracker:
     Todo en memoria hasta que el servicio lo guarda."""
 
     cfg: ChokepointsConfig
+    source: str = "aisstream"
     statics: dict[str, Static] = field(default_factory=dict)
     last_kept: dict[str, datetime] = field(default_factory=dict)
     pending: list[AisPosition] = field(default_factory=list)
@@ -238,37 +241,89 @@ class Tracker:
         t = _int(msg.get("Type"))
         if t is None:
             return
-        if not self.cfg.ais.ship_type_min <= t <= self.cfg.ais.ship_type_max:
-            self.statics.pop(mmsi, None)
-            return
-        imo = _int(msg.get("ImoNumber"))
-        draught = _num(msg.get("MaximumStaticDraught"))
-        name = _text(msg.get("Name"))
         length, beam = dims_of(msg.get("Dimension"))
-        cat = classify(self.cfg.ais.classify, t, length, beam, name)
+        self.add_static(
+            mmsi,
+            t,
+            imo=_int(msg.get("ImoNumber")),
+            name=_text(msg.get("Name")),
+            length=length,
+            beam=beam,
+            draught=_num(msg.get("MaximumStaticDraught")),
+            destination=_text(msg.get("Destination")),
+            eta=eta_of(msg.get("Eta"), at),
+            at=at,
+        )
+
+    def add_static(
+        self,
+        mmsi: str,
+        ship_type: int,
+        *,
+        imo: int | None,
+        name: str | None,
+        length: float | None,
+        beam: float | None,
+        draught: float | None,
+        destination: str | None,
+        eta: datetime | None,
+        at: datetime,
+    ) -> Static | None:
+        """Lo declarado de un buque, venga de la fuente que venga. Fuera de los tipos de la
+        config, el buque se olvida (sus posiciones no se guardan)."""
+        if not self.cfg.ais.ship_type_min <= ship_type <= self.cfg.ais.ship_type_max:
+            self.statics.pop(mmsi, None)
+            return None
+        cat = classify(self.cfg.ais.classify, ship_type, length, beam, name)
         st = Static(
             mmsi=mmsi,
             imo=imo if imo is not None and imo > 0 else None,
             name=name,
-            ship_type=t,
+            ship_type=ship_type,
             length_m=length,
             beam_m=beam,
             draught=draught if draught is not None and draught > 0 else None,
-            destination=_text(msg.get("Destination")),
-            eta=eta_of(msg.get("Eta"), at),
+            destination=destination,
+            eta=eta,
             category=cat.category,
             confidence=cat.confidence,
             basis=cat.basis,
             available_at=at,
+            source=self.source,
         )
         prev = self.statics.get(mmsi)
         self.statics[mmsi] = st
         if prev is None or prev.key() != st.key():
             self.pending_statics.append(st)
+        return st
 
     def _position(self, mmsi: str, msg: Mapping[str, object], at: datetime) -> AisPosition | None:
+        return self.add_position(
+            mmsi,
+            _num(msg.get("Latitude")),
+            _num(msg.get("Longitude")),
+            sog=_num(msg.get("Sog")),
+            cog=_num(msg.get("Cog")),
+            heading=_int(msg.get("TrueHeading")),
+            nav_status=_int(msg.get("NavigationalStatus")),
+            at=at,
+        )
+
+    def add_position(
+        self,
+        mmsi: str,
+        lat: float | None,
+        lon: float | None,
+        *,
+        sog: float | None,
+        cog: float | None,
+        heading: int | None,
+        nav_status: int | None,
+        at: datetime,
+    ) -> AisPosition | None:
+        """Una posición, venga de la fuente que venga: solo de un buque ya identificado, dentro
+        de un paso o de una ruta, y una cada `sample_minutes` como mucho."""
         st = self.statics.get(mmsi)
-        lat, lon = _num(msg.get("Latitude")), _num(msg.get("Longitude"))
         if st is None or lat is None or lon is None or abs(lat) > 90 or abs(lon) > 180:
             return None
         zone = zone_for(self.cfg, lat, lon)
@@ -277,8 +332,7 @@ class Tracker:
         prev = self.last_kept.get(mmsi)
         if prev is not None and at - prev < timedelta(minutes=self.cfg.ais.sample_minutes):
             return None
-        sog, cog = _num(msg.get("Sog")), _num(msg.get("Cog"))
-        hd, ns = _int(msg.get("TrueHeading")), _int(msg.get("NavigationalStatus"))
+        hd, ns = heading, nav_status
         pos = AisPosition(
             mmsi=mmsi,
             ship_type=st.ship_type,
@@ -291,6 +345,7 @@ class Tracker:
             heading=hd if hd is not None and 0 <= hd <= 359 else None,
             nav_status=ns if ns is not None and 0 <= ns <= 15 else None,
             available_at=at,
+            source=self.source,
         )
         self.last_kept[mmsi] = at
         self.pending.append(pos)

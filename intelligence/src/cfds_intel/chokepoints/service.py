@@ -8,6 +8,10 @@ estado de cada paso, también con la fuente caída (así queda escrito «sin dat
 desde cuándo). Pasado `max_table_mb`, deja de guardar posiciones y lo dice en el log (una vez por
 hora) hasta que la retención libere lugar. Retención y submuestreo cada `purge_every_minutes`. Lo
 corre launchd (`com.cfdstrader.ais`), que lo vuelve a levantar si el proceso muere.
+
+`serve_rest` hace lo mismo con una fuente REST paga (Datalastic o MyShipTracking, ADR 0025):
+consulta cada `poll_minutes` con tope de créditos por día. Solo la fuente elegida en
+`[ais] source` calcula el estado de los pasos; otra (doble corrida) solo guarda.
 """
 
 import asyncio
@@ -29,6 +33,7 @@ from cfds_intel.chokepoints.ais import (
     subscription,
 )
 from cfds_intel.chokepoints.config import ChokepointsConfig
+from cfds_intel.chokepoints.rest import CreditLedger, Opener, RestError, poll_once
 from cfds_intel.chokepoints.status import Feed, compute
 from cfds_intel.chokepoints.vessels import (
     downsample,
@@ -47,7 +52,7 @@ Log = Callable[[str], None]
 
 class Sink(Protocol):
     def save(self, rows: list[AisPosition], statics: list[Static], now: datetime) -> int: ...
-    def status(self, now: datetime, feed: Feed) -> None: ...
+    def status(self, now: datetime, feed: Feed, source: str = "aisstream") -> None: ...
 
 
 @dataclass
@@ -104,12 +109,14 @@ class DbSink:
         self.stats["saved"] += n
         return n
 
-    def status(self, now: datetime, feed: Feed) -> None:
+    def status(self, now: datetime, feed: Feed, source: str = "aisstream") -> None:
+        """El estado de cada paso con las posiciones de `source` solamente (ADR 0025)."""
         conn = self._db()
         s = self.cfg.ais.status
-        hits, covered = status_inputs(conn, now, s.baseline_days, s.min_moving_knots)
+        hits, covered = status_inputs(conn, now, s.baseline_days, s.min_moving_knots, source)
+        stale = self.cfg.ais.stale_minutes_of(source)
         rows = [
-            compute(s, self.cfg.ais.stale_minutes, c.id, now, hits.get(c.id, {}), covered, feed)
+            compute(s, stale, c.id, now, hits.get(c.id, {}), covered, feed, source)
             for c in self.cfg.chokepoints
         ]
         insert_status(conn, rows)
@@ -132,8 +139,10 @@ async def serve(
     log: Log = print,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     max_sessions: int | None = None,
+    primary: bool = True,
 ) -> Tracker:
-    """Corre hasta que lo frenen (o `max_sessions` conexiones, para los tests)."""
+    """Corre hasta que lo frenen (o `max_sessions` conexiones, para los tests). Con `primary`
+    falso (doble corrida, ADR 0025) guarda sin calcular el estado de los pasos."""
     a = cfg.ais
     tracker = Tracker(cfg)
     loop = asyncio.get_running_loop()
@@ -163,7 +172,8 @@ async def serve(
                 log(f"⚠️  ais: no se pudo calcular el estado de los pasos ({type(e).__name__})")
             await sleep(a.status.every_minutes * 60)
 
-    status_task = asyncio.create_task(status_loop()) if max_sessions is None else None
+    run_status = max_sessions is None and primary
+    status_task = asyncio.create_task(status_loop()) if run_status else None
     try:
         while max_sessions is None or sessions < max_sessions:
             sessions += 1
@@ -205,4 +215,60 @@ async def serve(
             status_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await status_task
+    return tracker
+
+
+async def serve_rest(
+    cfg: ChokepointsConfig,
+    source: str,
+    key: str,
+    opener: Opener,
+    sink: Sink,
+    ledger: CreditLedger,
+    now: Clock,
+    log: Log = print,
+    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    primary: bool = True,
+    max_ticks: int | None = None,
+) -> Tracker:
+    """Una fuente REST paga (ADR 0025): consulta cada `poll_minutes` sin pasarse del tope de
+    créditos del día, guarda, y cada `[ais.status] every_minutes` calcula el estado de los pasos
+    (solo si es la fuente elegida en la config). Corre hasta que lo frenen (o `max_ticks`)."""
+    rc = cfg.ais.rest[source]
+    tracker = Tracker(cfg, source=source)
+    down_since: datetime | None = None
+    next_poll: datetime | None = None
+    ticks = 0
+    while max_ticks is None or ticks < max_ticks:
+        ticks += 1
+        t = now()
+        if next_poll is None or t >= next_poll:
+            next_poll = t + timedelta(minutes=rc.poll_minutes)
+            try:
+                rep = poll_once(cfg, source, key, opener, tracker, ledger, t, log)
+                if rep.zones:
+                    down_since = None
+                log(
+                    f"ais {source}: {rep.zones} zonas, {rep.vessels} buques cobrados "
+                    f"({rep.credits} créditos), {rep.kept} posiciones nuevas"
+                )
+            except (RestError, OSError) as e:
+                down_since = down_since or t
+                log(f"⚠️  ais {source}: falló la consulta ({redact(str(e), key)})")
+            rows, statics = tracker.drain(), tracker.drain_statics()
+            try:
+                sink.save(rows, statics, t)
+            except (psycopg.Error, OSError) as e:
+                log(f"⚠️  ais {source}: no se pudo guardar ({type(e).__name__}); se reintenta")
+                tracker.pending[:0] = rows[-MAX_PENDING:]
+                tracker.pending_statics[:0] = statics[-MAX_PENDING:]
+                if isinstance(sink, DbSink) and sink.conn is not None:
+                    sink.conn.close()
+        if primary:
+            try:
+                sink.status(t, Feed(tracker.last_message_at, down_since), source)
+            except (psycopg.Error, OSError) as e:
+                log(f"⚠️  ais {source}: no se pudo calcular el estado ({type(e).__name__})")
+        if max_ticks is None or ticks < max_ticks:
+            await sleep(cfg.ais.status.every_minutes * 60)
     return tracker

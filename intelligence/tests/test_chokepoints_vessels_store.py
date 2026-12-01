@@ -147,3 +147,18 @@ def test_valores_fuera_de_rango_no_entran(conn: psycopg.Connection) -> None:
     bad = replace(pos(datetime.now(UTC)), zone_id="persian_gulf")  # paso ≠ zona
     with pytest.raises(psycopg.errors.CheckViolation):
         insert_positions(conn, [bad])
+
+
+def test_linea_base_por_fuente(conn: psycopg.Connection) -> None:
+    """ADR 0025: las posiciones de otra fuente no entran en el estado ni en la cobertura."""
+    now = datetime.now(UTC)
+    m = mmsi()
+    insert_positions(conn, [replace(pos(now - timedelta(minutes=5), m), source="datalastic")])
+    hits, _ = status_inputs(conn, now, 1, 2.0)
+    assert all(x != m for _, x in hits.get("chokepoint6", {}).get(0, []))
+    hits, covered = status_inputs(conn, now, 1, 2.0, "datalastic")
+    assert (0, m) in hits["chokepoint6"][0] and 0 in covered
+    row = conn.execute("SELECT source FROM ais_positions WHERE mmsi = %s", (m,)).fetchone()
+    assert row is not None and row[0] == "datalastic"
+    with pytest.raises(psycopg.errors.CheckViolation):
+        insert_positions(conn, [replace(pos(now), source="aishub")])

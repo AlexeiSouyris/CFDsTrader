@@ -95,6 +95,12 @@ countries = ["UK", "FR"]
 # Guarda desde el permiso de AISStream registrado en el ADR 0022 («Permiso de AISStream»).
 # Aviso de AISStream (documentación leída el 01-12-2026): el servicio cierra el 31-12-2026.
 [ais]
+# Fuente de las posiciones en vivo (ADR 0025): "aisstream" | "datalastic" | "myshiptracking" |
+# "none". AISStream se apaga el 31-12-2026. Volver atrás = cambiar esta línea. Cada fila guarda su
+# fuente y el estado de los pasos rehace su línea base con la fuente nueva (no mezcla medianas).
+# Para la doble corrida, un segundo servicio con `ais --serve --source <otra>` guarda sin calcular
+# el estado. Las fuentes pagas se apagan solas sin su clave en el .env.
+source = "aisstream"
 url = "wss://stream.aisstream.io/v0/stream"
 # Radio, en km, alrededor del centro de cada paso. Un paso puede tener su propio `radius_km`.
 radius_km = 60.0
@@ -123,6 +129,41 @@ reconnect_min_secs = 5
 reconnect_max_secs = 300
 # Sin ningún mensaje en tantos minutos, la fuente se da por caída.
 stale_minutes = 20
+
+# Dónde se anotan los créditos gastados por día de las fuentes pagas (sobrevive a un reinicio).
+credits_file = "~/.cache/cfds/ais_credits.json"
+
+# Datalastic, «Location Traffic» (https://docs.datalastic.com, leída el 01-12-2026):
+# GET <base_url>vessel_inradius?lat&lon&radius (radio en millas náuticas, máx. 50), clave en el
+# encabezado x-api-key, 1 crédito por buque encontrado (máx. 500 por pedido), 600 pedidos por
+# minuto. Solo radios: las rutas clave (cajas) no se consultan. Clave: DATALASTIC_API_KEY.
+[ais.datalastic]
+base_url = "https://api.datalastic.com/api/v0/"
+poll_minutes = 60
+# Tope de créditos por día: llegado el tope, no se consulta más hasta el día siguiente (UTC).
+# Starter = 20 000 por mes (≈ 650 por día).
+max_credits_per_day = 600
+credits_per_vessel = 1
+# Posición más vieja que esto (last_position_UTC) no se guarda.
+max_age_minutes = 60
+timeout_secs = 30
+include_lanes = false
+extended = false
+
+# MyShipTracking, «Vessels In Zone» (https://api.myshiptracking.com/docs/vessels-in-zone, leída el
+# 01-12-2026): GET <base_url>vessel/zone?minlat&maxlat&minlon&maxlon&minutesBack&response, clave
+# en Authorization: Bearer, 1 crédito por buque (simple) o 3 (extended: medidas, calado, destino y
+# ETA), máx. 500 por pedido, solo AIS terrestre. Clave: MYSHIPTRACKING_API_KEY.
+[ais.myshiptracking]
+base_url = "https://api.myshiptracking.com/api/v2/"
+poll_minutes = 60
+# La prueba gratis trae 2000 créditos por 10 días.
+max_credits_per_day = 200
+credits_per_vessel = 1
+max_age_minutes = 60
+timeout_secs = 30
+include_lanes = false
+extended = false
 
 # Estado de cada paso según el AIS en vivo (#1032): buques distintos que se mueven (sog ≥
 # `min_moving_knots`) dentro del radio del paso en las últimas `window_hours`, frente a la misma
