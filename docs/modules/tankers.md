@@ -23,4 +23,4 @@ Adaptado de Tanker Tracker (github.com/lmillan1216/tanker-tracker, MIT). Atribuc
 
 ## Estado
 
-- Ingesta y foto horaria (#1048). Sigue: ruta del gateway y panel en la vista Energía (#1049).
+- Ingesta y foto horaria (#1048). Ruta `GET /api/v1/tankers` y panel «Buques tanque: carga estimada» en la vista Energía (#1049). Sigue: marcar los buques en el globo cuando termine su rediseño (#1035).

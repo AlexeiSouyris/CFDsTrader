@@ -118,15 +118,19 @@ describe('Energía semanal de la EIA (#882)', () => {
   })
 })
 
-/** El aviso de la EIA (sin contar el del globo de pasos estrechos, #999). */
+/** Fuera del globo de pasos estrechos (#999) y del panel de buques tanque (#1049). */
+const isEia = (el: Element) =>
+  el.closest('[data-energy-routes]') === null && el.closest('[data-tankers]') === null
+
+/** El aviso de la EIA. */
 async function eiaStatus() {
   const all = await screen.findAllByRole('status')
-  const mine = all.filter((s) => s.closest('[data-energy-routes]') === null)
+  const mine = all.filter(isEia)
   expect(mine).toHaveLength(1)
   return mine[0]
 }
 
-/** Tablas de la EIA (sin contar la de pasos estrechos del globo, #903). */
+/** Tablas de la EIA. */
 function eiaTables() {
-  return screen.queryAllByRole('table').filter((t) => t.closest('[data-energy-routes]') === null)
+  return screen.queryAllByRole('table').filter(isEia)
 }

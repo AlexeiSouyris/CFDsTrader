@@ -442,6 +442,53 @@ export const ROUTES: MockRoute[] = [
       ],
     }),
   },
+  // Buques tanque con carga estimada (#1049): cifras inventadas con la forma del contrato.
+  {
+    path: '/api/v1/tankers',
+    schema: 'gateway_tankers.v1.schema.json',
+    body: () => ({
+      as_of: '2026-11-30T20:00:00Z',
+      computed_at: '2026-11-30T19:58:00Z',
+      max_age_minutes: 180,
+      source: 'AISStream.io; carga estimada por calado (adaptado de Tanker Tracker, MIT)',
+      summary: {
+        vessels: 1,
+        laden: 1,
+        partly_laden: 0,
+        ballast: 0,
+        unknown: 0,
+        cargo_t: 250000,
+        floating_storage: 0,
+        sanctioned: 0,
+      },
+      vessels: [
+        {
+          mmsi: '538000001',
+          imo: null,
+          name: 'TEST TANKER',
+          category: 'tanker_crude',
+          lat: 26.5,
+          lon: 56.5,
+          zone_id: 'chokepoint6',
+          position_at: '2026-11-30T19:55:00Z',
+          load_state: 'laden',
+          reason: null,
+          warning: null,
+          size_class: 'VLCC',
+          load_fraction: 0.9,
+          cargo_t: 250000,
+          barrels_low: 1700000,
+          barrels_high: 1900000,
+          basis: 'class',
+          stationary_since: null,
+          floating_storage: false,
+          sanction_list_at: null,
+          sanction_name: null,
+          sanction_programs: null,
+        },
+      ],
+    }),
+  },
   // Pasos estrechos (ADR 0022, #999): cifras inventadas con la forma del contrato (no son datos
   // reales). Ormuz con días y conteo; Bab el-Mandeb sin datos.
   {

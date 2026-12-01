@@ -1,0 +1,338 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/gateway_tankers.v1.schema.json",
+  "title": "Gateway tankers v1",
+  "description": "Respuesta de GET /api/v1/tankers (#1049): la foto más nueva de tanker_estimates (tanker_estimate.v1) de los últimos [tankers] max_age_minutes, solo lectura. La carga es una estimación por calado, no una medición; el posible almacenamiento flotante y la coincidencia con la lista SDN de OFAC (ADR 0024, apagada hasta su aprobación) son contexto con incertidumbre, no señales. El resumen lo cuenta el gateway; la UI solo muestra.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "as_of",
+    "computed_at",
+    "max_age_minutes",
+    "source",
+    "summary",
+    "vessels"
+  ],
+  "properties": {
+    "as_of": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "computed_at": {
+      "description": "Hora de la foto mostrada; null si no hay ninguna en la ventana.",
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "max_age_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440
+    },
+    "source": {
+      "type": "string",
+      "const": "AISStream.io; carga estimada por calado (adaptado de Tanker Tracker, MIT)"
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vessels",
+        "laden",
+        "partly_laden",
+        "ballast",
+        "unknown",
+        "cargo_t",
+        "floating_storage",
+        "sanctioned"
+      ],
+      "properties": {
+        "vessels": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "laden": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "partly_laden": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ballast": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cargo_t": {
+          "description": "Suma de cargo_t de los buques con estimación (toneladas, aproximado).",
+          "type": "number",
+          "minimum": 0
+        },
+        "floating_storage": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sanctioned": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "vessels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mmsi",
+          "imo",
+          "name",
+          "category",
+          "lat",
+          "lon",
+          "zone_id",
+          "position_at",
+          "load_state",
+          "reason",
+          "warning",
+          "size_class",
+          "load_fraction",
+          "cargo_t",
+          "barrels_low",
+          "barrels_high",
+          "basis",
+          "stationary_since",
+          "floating_storage",
+          "sanction_list_at",
+          "sanction_name",
+          "sanction_programs"
+        ],
+        "properties": {
+          "mmsi": {
+            "type": "string",
+            "pattern": "^[0-9]{9}$"
+          },
+          "imo": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "tanker_crude",
+              "tanker_product",
+              "tanker"
+            ]
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lon": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "zone_id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$"
+          },
+          "position_at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "description": "Hora de la última posición usada (≤ computed_at)."
+          },
+          "load_state": {
+            "type": "string",
+            "enum": [
+              "laden",
+              "partly_laden",
+              "ballast",
+              "unknown"
+            ]
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Por qué es unknown (sin medidas, sin calado, amarrado, calado que no encaja)."
+          },
+          "warning": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Aviso, por ejemplo calado sin cambios en stale_draught_days."
+          },
+          "size_class": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "load_fraction": {
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cargo_t": {
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "barrels_low": {
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "barrels_high": {
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "basis": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "class",
+                  "history"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "class = calados típicos de la clase; history = los calados mínimo y máximo propios del buque."
+          },
+          "stationary_since": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Desde cuándo está quieto sin cortes (sog ≤ max_knots, no amarrado, huecos ≤ max_gap_hours)."
+          },
+          "floating_storage": {
+            "type": "boolean",
+            "description": "Posible almacenamiento flotante: cargado y quieto al menos min_days."
+          },
+          "sanction_list_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hora de publicación de la lista con la que coincidió (null si no coincide o la fuente está apagada)."
+          },
+          "sanction_name": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sanction_programs": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

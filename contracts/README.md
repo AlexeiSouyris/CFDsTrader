@@ -91,6 +91,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`gateway_journal_notes.v1`](gateway_journal_notes.v1.schema.json) | Gateway journal notes v1 | Respuesta de GET /api/v1/journal/notes[?limit=<n>] del gateway (#923) |
 | [`gateway_news.v1`](gateway_news.v1.schema.json) | Gateway news v1 | Respuesta de GET /api/v1/news[?limit=<n>][&before=<UTC>][&feed=<feed>] del gateway (#600) |
 | [`gateway_seasonality.v1`](gateway_seasonality.v1.schema.json) | Gateway seasonality v1 | Respuesta de GET /api/v1/analytics/seasonality del gateway (#1037, épica #1031) |
+| [`gateway_tankers.v1`](gateway_tankers.v1.schema.json) | Gateway tankers v1 | Respuesta de GET /api/v1/tankers (#1049) |
 | [`gateway_vessels.v1`](gateway_vessels.v1.schema.json) | Gateway vessels v1 | Respuesta de GET /api/v1/vessels del gateway (ADR 0022 fase 2, #1016) |
 | [`gdelt_article.v1`](gdelt_article.v1.schema.json) | GDELT article v1 | Una nota del GKG 2.1 de GDELT filtrada por los temas de config/gdelt.toml (ADR 0020 §2.1, #876) |
 | [`gdelt_batch.v1`](gdelt_batch.v1.schema.json) | GDELT batch v1 | Un intento de leer un archivo de un lote de 15 minutos de GDELT 2.0 (ADR 0020 §3 y §6, #876), haya salido bien o no |
@@ -410,6 +411,7 @@ Entre el gateway (`cfds_gateway::auth`, con la lógica en `cfds-auth`) y la UI. 
 | `gateway_ais_track.v1` | `GET /api/v1/ais/track?mmsi=` | Trayecto guardado, último puerto **inferido**, destino declarado y ruta **estimada** por carriles hechos a mano (#1033). |
 | `gateway_ais_status.v1` | `GET /api/v1/ais/status` | Estado de cada paso según el AIS, frescura de la fuente y puertos de `config/ports.toml` con su fuente (#1033). |
 | `gateway_vessels.v1` | `GET /api/v1/vessels` | La última posición de cada buque tanque en los últimos minutos, para el globo. |
+| `gateway_tankers.v1` | `GET /api/v1/tankers` | La foto más nueva de buques tanque con carga estimada, posible almacenamiento flotante y coincidencias con OFAC SDN (#1049). |
 
 - Los escribe Python (`cfds_intel.chokepoints`); el gateway solo lee. La UI no calcula nada.
 - **Anti look-ahead:** un día de PortWatch vale desde `available_at`, nunca desde `date` (se publica los martes con atraso). Una revisión es una fila nueva; la vieja no se toca.
