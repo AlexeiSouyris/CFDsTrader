@@ -58,6 +58,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`chokepoint_presence_day.v1`](chokepoint_presence_day.v1.schema.json) | Chokepoint presence day v1 | Presencia de buques en una celda de 0,1° durante un día UTC, dentro de la caja de un paso estrecho o de una ruta clave, según el conjunto «AIS vessel presence»… |
 | [`chokepoint_transit_day.v1`](chokepoint_transit_day.v1.schema.json) | Chokepoint transit day v1 | Un día de tránsitos por un paso estrecho según IMF PortWatch (Daily_Chokepoints_Data), tal como lo leyó la ingesta (ADR 0022 §3 y §4, #995) |
 | [`cloud_sync_run.v1`](cloud_sync_run.v1.schema.json) | Cloud sync run v1 | Una fila de auditoría de la sincronización de un solo sentido Mac mini → Supabase (ADR 0019 fase 3b, #962) |
+| [`composite_alert_event.v1`](composite_alert_event.v1.schema.json) | Composite alert event v1 | Un aviso de una alerta compuesta (#1121) |
 | [`copilot_event.v1`](copilot_event.v1.schema.json) | Copilot event v1 | Un evento de la respuesta del copiloto local (#1124, #1125) |
 | [`copilot_request.v1`](copilot_request.v1.schema.json) | Copilot request v1 | Una pregunta al copiloto local (#1124, #1125, épica #1031) |
 | [`crisis_exam_catalog.v1`](crisis_exam_catalog.v1.schema.json) | Crisis exam catalog v1 | Los exámenes de crisis de la Academia (#1040) |
@@ -89,6 +90,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`gateway_chokepoint_presence.v1`](gateway_chokepoint_presence.v1.schema.json) | Gateway chokepoint presence v1 | Respuesta de GET /api/v1/chokepoints/presence del gateway (ADR 0025 §1, #1107) |
 | [`gateway_chokepoint_tension.v1`](gateway_chokepoint_tension.v1.schema.json) | Gateway chokepoint tension v1 | Respuesta de GET /api/v1/chokepoints/tension del gateway (#1119) |
 | [`gateway_chokepoints.v1`](gateway_chokepoints.v1.schema.json) | Gateway chokepoints v1 | Respuesta de GET /api/v1/chokepoints del gateway (ADR 0022, #998) |
+| [`gateway_composite_alerts.v1`](gateway_composite_alerts.v1.schema.json) | Gateway composite alerts v1 | Respuesta de GET /api/v1/alerts/composite del gateway (#1121) |
 | [`gateway_correlation.v1`](gateway_correlation.v1.schema.json) | Gateway correlation v1 | Respuesta de GET /api/v1/analytics/correlation del gateway (#1039, épica #1031) |
 | [`gateway_dark_fleet.v1`](gateway_dark_fleet.v1.schema.json) | Gateway dark fleet v1 | Respuesta de GET /api/v1/ais/dark-fleet del gateway (#1120) |
 | [`gateway_degree_days.v1`](gateway_degree_days.v1.schema.json) | Gateway degree days v1 | Respuesta de GET /api/v1/degree-days del gateway (ADR 0027, #1130) |

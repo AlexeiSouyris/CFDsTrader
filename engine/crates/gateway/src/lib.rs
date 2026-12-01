@@ -43,6 +43,7 @@ pub mod bruni_lens;
 pub mod chart_events;
 pub mod chokepoint_tension;
 pub mod chokepoints;
+pub mod composite_alerts;
 pub mod context;
 pub mod crisis_exam;
 pub mod dark_fleet;
