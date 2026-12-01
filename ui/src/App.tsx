@@ -12,6 +12,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { LoadingScreen } from '@/components/ui/dot-loader'
 import { CompositeAlertNotifier } from '@/components/ui/composite-alerts'
 import { AppShell } from '@/components/ui/app-shell'
+import { CopilotPanel } from '@/components/ui/copilot-panel'
 import { NotFound } from '@/components/ui/not-found'
 import { LoginIntroGate } from '@/components/ui/login-intro-gate'
 import { SessionSettings } from '@/components/ui/session-settings'
@@ -340,6 +341,7 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
                 </div>
               </Suspense>
             </ViewErrorBoundary>
+            {view !== 'sala' && <CopilotPanel view={view} />}
           </AppShell>
         )}
       </div>

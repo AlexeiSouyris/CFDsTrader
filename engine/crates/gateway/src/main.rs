@@ -68,6 +68,7 @@ use cfds_gateway::composite_alerts::{
     AlertsCache, AlertsDeps, is_composite_route, respond_composite, run_once as run_composite,
 };
 use cfds_gateway::context::{ContextConfig, is_context_route, respond_context};
+use cfds_gateway::copilot::{CopilotConfig, CopilotReply, is_copilot_route, respond_copilot};
 use cfds_gateway::crisis_exam::{
     CrisisDeps, CrisisSessions, PgCrisis, is_crisis_route, respond_crisis,
 };
@@ -269,6 +270,9 @@ struct State {
     /// El secreto de `[tradingview] secret_env`, o por qué el webhook está apagado.
     tv_secret: Result<Secret, &'static str>,
     tv_limiter: RateLimiter,
+    /// Copiloto local (#1125): servicio Python y límite de preguntas por minuto.
+    copilot_cfg: CopilotConfig,
+    copilot_limiter: RateLimiter,
     /// «Lente Bruni» (#968): su config, los futuros de Databento y el calendario de las bolsas.
     lens_cfg: cfds_gateway::bruni_lens::LensConfig,
     lens_feeds: cfds_market_data::FuturesFeeds,
@@ -663,6 +667,42 @@ async fn backtest_sweep_response(state: &State, req: Request<Incoming>) -> Respo
     }
 }
 
+/// Copiloto local (#1125): reenvía al servicio Python y pasa su respuesta en streaming (NDJSON).
+async fn copilot_response(state: &State, req: Request<Incoming>) -> Response<Body> {
+    let cookie = header(&req, "cookie").map(str::to_owned);
+    let max = state.copilot_cfg.max_body_bytes;
+    let (method, path, token, content_type, body) = match read_request(state, req, max).await {
+        Ok(r) => r,
+        Err(reply) => return reply_response(reply),
+    };
+    let reply = respond_copilot(
+        &state.copilot_cfg,
+        &state.copilot_limiter,
+        state.token.as_deref(),
+        cookie.as_deref(),
+        HttpIn {
+            method: &method,
+            path: &path,
+            token: token.as_deref(),
+            content_type: content_type.as_deref(),
+            body: &body,
+        },
+        chrono::Utc::now(),
+    );
+    match reply {
+        CopilotReply::Reply(r) => reply_response(r),
+        CopilotReply::Stream(body) => {
+            let mut res = Response::new(body.boxed());
+            no_store(&mut res, "application/x-ndjson; charset=utf-8");
+            res.headers_mut().insert(
+                "x-accel-buffering",
+                hyper::header::HeaderValue::from_static("no"),
+            );
+            res
+        }
+    }
+}
+
 async fn paper_reply(state: &State, req: Request<Incoming>) -> Reply {
     let (method, path, token, content_type, body) =
         match read_request(state, req, state.paper_cfg.max_body_bytes).await {
@@ -787,6 +827,9 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             hyper::header::HeaderValue::from_static("no"),
         );
         return Ok(res);
+    }
+    if is_copilot_route(req.uri().path()) {
+        return Ok(copilot_response(&state, req).await);
     }
     if is_backtest_sweep_route(req.uri().path()) {
         return Ok(backtest_sweep_response(&state, req).await);
@@ -1249,6 +1292,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         eprintln!("gateway: {why} ({})", tv_cfg.secret_env);
     }
     let tv_limiter = RateLimiter::new(tv_cfg.rate_per_minute);
+    let copilot_cfg = CopilotConfig::from_toml(GATEWAY)?;
+    let copilot_limiter = RateLimiter::new(copilot_cfg.rate_per_minute);
     // Ingreso (#960): la clave que cifra el secreto TOTP nunca va al log; sin ella, el ingreso y
     // el alta quedan apagados (503) y las sesiones que existen siguen valiendo.
     let auth_cfg = AuthConfig::from_toml(AUTH)?;
@@ -1510,6 +1555,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         tv_cfg,
         tv_secret,
         tv_limiter,
+        copilot_cfg,
+        copilot_limiter,
         feed,
         ops_events_limit: status_cfg.events_limit,
         ops_group_scan: status_cfg.group_scan,

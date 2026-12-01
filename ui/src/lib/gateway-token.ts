@@ -18,6 +18,8 @@ const POST_WRITE_PREFIXES = [
   '/api/v1/academy/',
   '/api/v1/lab/',
   '/api/v1/backtest/',
+  // copiloto local (#1125)
+  '/api/v1/copilot/',
   // ingreso, alta y cierre de sesión (#960)
   '/api/v1/auth/',
 ]
