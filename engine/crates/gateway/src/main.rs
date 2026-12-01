@@ -24,6 +24,7 @@ use std::convert::Infallible;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use cfds_academy::crisis::CrisisConfig;
 use cfds_academy::pg::PgAcademy;
 use cfds_academy::{AcademyConfig, LessonDocs};
 use cfds_auth::pg::PgAuthStore;
@@ -52,6 +53,9 @@ use cfds_gateway::backtest_replay::{
 use cfds_gateway::chart_events::{ChartEventsConfig, is_chart_events_route, respond_chart_events};
 use cfds_gateway::chokepoints::{ChokepointsConfig, is_chokepoints_route, respond_chokepoints};
 use cfds_gateway::context::{ContextConfig, is_context_route, respond_context};
+use cfds_gateway::crisis_exam::{
+    CrisisDeps, CrisisSessions, PgCrisis, is_crisis_route, respond_crisis,
+};
 use cfds_gateway::emotions::{is_emotions_route, respond_emotions};
 use cfds_gateway::energy::{EnergyConfig, is_energy_route, respond_energy};
 use cfds_gateway::fund::{is_fund_route, respond_fund};
@@ -125,6 +129,7 @@ const INDICATORS: &str = include_str!("../../../../config/indicators.toml");
 const TERMINAL: &str = include_str!("../../../../config/terminal.toml");
 const IBKR: &str = include_str!("../../../../config/ibkr.toml");
 const ACADEMY: &str = include_str!("../../../../config/academy.toml");
+const CRISIS_EXAMS: &str = include_str!("../../../../config/crisis_exams.toml");
 const DATA_SPLIT: &str = include_str!("../../../../config/data_split.toml");
 const EIA: &str = include_str!("../../../../config/eia.toml");
 const ANALYTICS: &str = include_str!("../../../../config/analytics.toml");
@@ -204,6 +209,9 @@ struct State {
     /// Replay de exámenes (#723): sesiones en memoria y su config.
     replay_sessions: ReplaySessions,
     replay_deps: ReplayDeps,
+    /// Exámenes de crisis (#1040): sesiones en memoria y su config.
+    crisis_sessions: CrisisSessions,
+    crisis_deps: CrisisDeps,
     /// Laboratorio (#776): catálogo, separación y la cola en PostgreSQL; el progreso por SSE.
     lab: LabDeps,
     lab_store: PgLabStore,
@@ -416,6 +424,34 @@ async fn replay_reply(state: &State, req: Request<Incoming>) -> Reply {
         &state.replay_deps,
         &state.academy_cfg,
         &state.academy_routes,
+        state.token.as_deref(),
+        HttpIn {
+            method: &method,
+            path: &path,
+            token: token.as_deref(),
+            content_type: content_type.as_deref(),
+            body: &body,
+        },
+        chrono::Utc::now(),
+    )
+    .await
+}
+
+/// Exámenes de crisis (#1040).
+async fn crisis_reply(state: &State, req: Request<Incoming>) -> Reply {
+    let max = state.crisis_deps.max_body_bytes;
+    let (method, path, token, content_type, body) = match read_request(state, req, max).await {
+        Ok(r) => r,
+        Err(reply) => return reply,
+    };
+    let store = PgCrisis {
+        store: &state.source.store,
+        source: &state.academy_cfg.replay.futures_source,
+    };
+    respond_crisis(
+        &store,
+        &state.crisis_sessions,
+        &state.crisis_deps,
         state.token.as_deref(),
         HttpIn {
             method: &method,
@@ -701,6 +737,8 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
         paper_reply(&state, req).await
     } else if is_replay_route(req.uri().path()) {
         replay_reply(&state, req).await
+    } else if is_crisis_route(req.uri().path()) {
+        crisis_reply(&state, req).await
     } else if cfds_gateway::absorption::is_absorption_route(req.uri().path()) {
         let store = cfds_gateway::absorption::PgAbsorption {
             store: &state.source.store,
@@ -958,6 +996,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let academy_data =
         AcademyDataDeps::from_config(RESEARCH, INDICATORS, REGISTRO, RONDA2_EUR, P5_SERIE)?;
     let ui_cfg = UiConfig::from_toml(GATEWAY)?;
+    let crisis_deps = CrisisDeps {
+        cfg: CrisisConfig::from_toml(CRISIS_EXAMS)?,
+        split: cfds_market_data::SplitConfig::from_toml(DATA_SPLIT)?,
+        max_sessions: academy_cfg.replay.max_sessions,
+        max_body_bytes: academy_routes.max_body_bytes,
+    };
     let replay_deps = ReplayDeps::from_config(
         &academy_cfg,
         &catalog,
@@ -1310,6 +1354,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         academy_data,
         replay_sessions: ReplaySessions::default(),
         replay_deps,
+        crisis_sessions: CrisisSessions::default(),
+        crisis_deps,
         lab,
         lab_store,
         lab_clients: Arc::default(),

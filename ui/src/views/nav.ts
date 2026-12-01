@@ -13,6 +13,7 @@ import {
   Gauge,
   GraduationCap,
   History,
+  Siren,
   House,
   LayoutDashboard,
   LayoutGrid,
@@ -55,6 +56,14 @@ export const VIEWS: ShellView[] = [
     icon: History,
     description:
       'Práctica vela a vela con velas del pasado y la fecha oculta. El cursor vive en el motor: nunca se ve una vela futura.',
+  },
+  {
+    id: 'crisis',
+    label: 'Examen de crisis',
+    short: 'Examen de crisis',
+    icon: Siren,
+    description:
+      'Reviví un evento real con lo que se sabía en cada momento y repartí probabilidades. Se mide la calibración, no el resultado.',
   },
   {
     id: 'glosario',
@@ -204,6 +213,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { id: 'academia', children: [] },
       { id: 'replay', children: [] },
+      { id: 'crisis', children: [] },
       { id: 'glosario', children: [] },
     ],
   },

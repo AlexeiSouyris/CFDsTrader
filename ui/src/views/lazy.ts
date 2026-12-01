@@ -32,6 +32,7 @@ export const CompetitionView = lazyView(() =>
 )
 export const AcademyView = lazyView(() => import('@/views/academy').then((m) => m.AcademyView))
 export const ReplayView = lazyView(() => import('@/views/replay').then((m) => m.ReplayView))
+export const CrisisView = lazyView(() => import('@/views/crisis').then((m) => m.CrisisView))
 
 /** Todas, para precargarlas cuando el navegador queda libre (y en los tests). */
 export const ALL_VIEWS = [
@@ -55,6 +56,7 @@ export const ALL_VIEWS = [
   CompetitionView,
   AcademyView,
   ReplayView,
+  CrisisView,
 ]
 
 export const preloadAllViews = () => Promise.all(ALL_VIEWS.map((v) => v.preload())).then(() => {})
