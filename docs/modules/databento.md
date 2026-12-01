@@ -20,3 +20,4 @@ resumen: Importador del histórico de 1 minuto de futuros desde Databento (ADR 0
 - hecho (#247)
 - tramo anterior a lo guardado (#369)
 - diarias de investigación (#522)
+- ticks de prueba (#1082): `python -m cfds_intel.databento.ticks --estimate | --run` baja `trades`/`tbbo` de una ventana corta (`config/databento_ticks.toml`, ADR 0023 en propuesta) como `.dbn.zst` **fuera del repo** (`~/cfds-data/databento/ticks/`), con tope duro **acumulado** (`max_usd` = USD 10) contra un registro local de gastos de solo agregar (`ledger.jsonl`, con `retrieved_at`). No carga a la base todavía.
