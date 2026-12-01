@@ -24,7 +24,7 @@ import { dayYear, numOrDash, pctOrDash, signedPct, tone } from '@/lib/run-format
 import { sortRows, useSort } from '@/lib/sort-rows'
 import { cn } from '@/lib/utils'
 import { BACKTEST_RUN_DETAIL, BACKTEST_RUNS, type BacktestRun } from '@/mocks'
-import { BacktestReplayPanel } from '@/views/backtest-replay'
+import { BacktestSweepPanel } from '@/views/backtest-sweep'
 import { Card, Kpi } from '@/views/report-card'
 
 /** Celda que, más angosto que `lg`, muestra el título de su columna arriba (la fila es una tarjeta). */
@@ -229,8 +229,8 @@ export function BacktestView() {
         </div>
       )}
 
-      {/* backtest visual (#965): una estrategia reproducida vela por vela con velas guardadas */}
-      <BacktestReplayPanel />
+      {/* barrido de variantes (#1028): muchas variantes de una estrategia, en varios mercados */}
+      <BacktestSweepPanel />
 
       <Card
         title="Corridas de backtest"

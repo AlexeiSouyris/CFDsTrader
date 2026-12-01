@@ -704,7 +704,7 @@ function Builder({ cat }: { cat: StrategyCatalog }) {
               className="w-max font-semibold underline-offset-4 hover:underline"
               onClick={() => built.spec && sendSpecToReplay(built.spec)}
             >
-              Verla vela a vela en Backtest →
+              Ver sus variantes en Backtest →
             </a>
           )}
           {validation && !validation.valid && (
