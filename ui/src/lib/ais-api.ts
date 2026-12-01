@@ -6,8 +6,14 @@
  * | `GET /api/v1/ais/vessels` | `gateway_ais_vessels.v1` |
  * | `GET /api/v1/ais/track?mmsi=…` | `gateway_ais_track.v1` |
  * | `GET /api/v1/ais/status` | `gateway_ais_status.v1` |
+ * | `GET /api/v1/ais/dark-fleet` | `gateway_dark_fleet.v1` (#1120) |
  */
-import type { GatewayAisStatus, GatewayAisTrack, GatewayAisVessels } from '@/lib/ais-contracts'
+import type {
+  GatewayAisStatus,
+  GatewayAisTrack,
+  GatewayAisVessels,
+  GatewayDarkFleet,
+} from '@/lib/ais-contracts'
 import { REFRESH_MS, useRemote } from '@/lib/liquidity-api'
 
 async function get(url: string, signal?: AbortSignal): Promise<unknown> {
@@ -44,3 +50,14 @@ export async function fetchAisTrack(mmsi: string, signal?: AbortSignal): Promise
 /** Casi en vivo: se vuelve a pedir cada minuto. */
 export const useAisVessels = () => useRemote('ais-vessels', fetchAisVessels, REFRESH_MS)
 export const useAisStatus = () => useRemote('ais-status', fetchAisStatus, REFRESH_MS)
+
+export async function fetchDarkFleet(signal?: AbortSignal): Promise<GatewayDarkFleet> {
+  const body = (await get('/api/v1/ais/dark-fleet', signal)) as Partial<GatewayDarkFleet> | null
+  if (!body || !Array.isArray(body.gaps) || !body.definition) {
+    throw new Error('el gateway respondió algo que no es gateway_dark_fleet.v1')
+  }
+  return body as GatewayDarkFleet
+}
+
+/** Huecos de AIS cerca de zonas de transbordo (#1120). */
+export const useDarkFleet = () => useRemote('ais-dark-fleet', fetchDarkFleet, REFRESH_MS)

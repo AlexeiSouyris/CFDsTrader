@@ -53,7 +53,7 @@ mod tradingview_alerts;
 mod vessels;
 mod whatif_reports;
 
-pub use ais::{AisStaticRow, AisTrackRow, AisVesselRow, ChokepointAisStatusRow};
+pub use ais::{AisBoxFixRow, AisStaticRow, AisTrackRow, AisVesselRow, ChokepointAisStatusRow};
 pub use chart_events::{EiaReleaseRow, GdeltBatchCount};
 pub use chokepoints::{ConflictCountRow, HourlyValueRow, PresenceCellRow, TransitDayRow};
 pub use crisis_inputs::{DailyBarRow, PublishedSource, PublishedValue};

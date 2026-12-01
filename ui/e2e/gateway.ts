@@ -20,6 +20,7 @@ import academyLessonDoc from './fixtures/academy-lesson-doc.json' with { type: '
 import academyProgress from './fixtures/academy-progress.json' with { type: 'json' }
 import analogs from './fixtures/analogs.json' with { type: 'json' }
 import chokepointTension from './fixtures/chokepoint-tension.json' with { type: 'json' }
+import darkFleet from './fixtures/dark-fleet.json' with { type: 'json' }
 import analyticsCorrelation from './fixtures/analytics-correlation.json' with { type: 'json' }
 import analyticsEventStudy from './fixtures/analytics-event-study.json' with { type: 'json' }
 import aisStatus from './fixtures/ais-status.json' with { type: 'json' }
@@ -604,6 +605,12 @@ export const ROUTES: MockRoute[] = [
         },
       ],
     }),
+  },
+  // Flota oscura (#1120): un hueco inventado con la forma del contrato (no es un buque real).
+  {
+    path: '/api/v1/ais/dark-fleet',
+    schema: 'gateway_dark_fleet.v1.schema.json',
+    body: () => darkFleet,
   },
   // Índice de Tensión de Chokepoints (#1119): cifras inventadas con la forma del contrato.
   {

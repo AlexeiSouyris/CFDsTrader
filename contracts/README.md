@@ -88,6 +88,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`gateway_chokepoint_tension.v1`](gateway_chokepoint_tension.v1.schema.json) | Gateway chokepoint tension v1 | Respuesta de GET /api/v1/chokepoints/tension del gateway (#1119) |
 | [`gateway_chokepoints.v1`](gateway_chokepoints.v1.schema.json) | Gateway chokepoints v1 | Respuesta de GET /api/v1/chokepoints del gateway (ADR 0022, #998) |
 | [`gateway_correlation.v1`](gateway_correlation.v1.schema.json) | Gateway correlation v1 | Respuesta de GET /api/v1/analytics/correlation del gateway (#1039, épica #1031) |
+| [`gateway_dark_fleet.v1`](gateway_dark_fleet.v1.schema.json) | Gateway dark fleet v1 | Respuesta de GET /api/v1/ais/dark-fleet del gateway (#1120) |
 | [`gateway_energy.v1`](gateway_energy.v1.schema.json) | Gateway energy v1 | Respuesta de GET /api/v1/energy del gateway (#882) |
 | [`gateway_event_study.v1`](gateway_event_study.v1.schema.json) | Gateway event study v1 | Respuesta de GET /api/v1/analytics/event-study del gateway (#1038, épica #1031) |
 | [`gateway_gex.v1`](gateway_gex.v1.schema.json) | Gateway GEX v1 | Respuesta de GET /api/v1/gex (#1086) |

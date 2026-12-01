@@ -153,3 +153,31 @@ bands = [
 history_days = 30
 decimals = 1
 cache_minutes = 10
+
+# Flota oscura (#1120): GET /api/v1/ais/dark-fleet. Huecos de AIS de buques tanque dentro de zonas
+# de transbordo entre buques (STS), desde nuestras posiciones (ais_positions). Un hueco = última
+# posición dentro de una caja, la siguiente `min_gap_hours` o más después (el buque reapareció) y
+# la fuente viendo la caja en al menos `min_coverage` de las horas del hueco (si no, es un corte de
+# la fuente). HUECO DE AIS ≠ APAGADO INTENCIONAL: zonas ciegas, interferencia y submuestreo (una
+# posición por hora pasados 7 días). Es contexto con incertidumbre, no una acusación ni una señal.
+[dark_fleet]
+# Categorías de ais_vessel_statics (#1032).
+categories = ["tanker_crude", "tanker_product", "tanker"]
+min_gap_hours = 12
+lookback_days = 14
+min_coverage = "0.5"
+max_gaps = 200
+cache_minutes = 15
+
+# Cajas [sur, oeste, norte, este] en grados, elegidas a mano: fondeaderos conocidos por transbordos
+# de crudo entre buques. Tienen que caer dentro de lo que guarda el AIS (radios de los pasos o
+# [[ais.lane]] de config/chokepoints.toml); si no, nunca hay posiciones.
+[[dark_fleet.box]]
+id = "fujairah"
+name = "Fujairah / Khor Fakkan (fondeadero)"
+bounds = [24.9, 56.3, 25.6, 56.8]
+
+[[dark_fleet.box]]
+id = "johor_eopl"
+name = "Johor, límite este del puerto (EOPL)"
+bounds = [1.2, 104.1, 1.45, 104.6]

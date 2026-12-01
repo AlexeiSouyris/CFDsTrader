@@ -6,6 +6,7 @@
 //! `config/analytics.toml`, una sección por estudio; cada una se lee aparte.
 
 pub mod correlation;
+pub mod dark_fleet;
 pub mod event_study;
 pub mod seasonality;
 pub mod tension;
