@@ -6,18 +6,24 @@
  *   (`/api/v1/ais/track`), marcados como tales;
  * - el estado de cada paso según el AIS frente a su propia línea base, la frescura de la fuente y
  *   los puertos (`/api/v1/ais/status`); aviso opcional del navegador si un paso cambia de estado;
- * - los tránsitos diarios de IMF PortWatch y el conflicto de GDELT (`/api/v1/chokepoints`).
+ * - los tránsitos diarios de IMF PortWatch y el conflicto de GDELT (`/api/v1/chokepoints`);
+ * - capa opcional de calor con la presencia diaria de Global Fishing Watch por celda
+ *   (`/api/v1/chokepoints/presence`, #1107), con su atraso y su atribución.
  * La UI no calcula nada de trading. Es contexto con incertidumbre, no una señal.
  */
-import { Bell, BellOff, Route } from 'lucide-react'
+import { Bell, BellOff, Flame, Route } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { AisGlobe, type GlobeChokepoint } from '@/components/ui/ais-globe/ais-globe'
+import {
+  AisGlobe,
+  type GlobeChokepoint,
+  type GlobePresence,
+} from '@/components/ui/ais-globe/ais-globe'
 import { Alerts, Legend, ShipCard } from '@/components/ui/ais-globe/panels'
 import { FILTERS, STATE_STYLE, styleOf, type Filter } from '@/components/ui/ais-globe/styles'
 import { fetchAisTrack, useAisStatus, useAisVessels } from '@/lib/ais-api'
 import type { AisVessel, ChokepointState, GatewayAisTrack } from '@/lib/ais-contracts'
-import { useChokepoints } from '@/lib/chokepoints-api'
+import { useChokepoints, usePresence } from '@/lib/chokepoints-api'
 import type { ChokepointData, GatewayChokepoints } from '@/lib/chokepoints-contracts'
 import { dateTimeUtc, dateUtc, decimal } from '@/lib/format'
 import { CHOKEPOINT_EVENT, clearFocusedChokepoint, focusedChokepoint } from '@/lib/terminal-focus'
@@ -26,6 +32,7 @@ import { cn } from '@/lib/utils'
 const FILTER_KEY = 'cfds.energy.ais.filters'
 const ALL_KEY = 'cfds.energy.ais.all-routes'
 const NOTIFY_KEY = 'cfds.energy.ais.notify'
+const PRESENCE_KEY = 'cfds.energy.ais.gfw-presence'
 /** Con "rutas de todos", como mucho tantos trayectos (los primeros de la lista filtrada). */
 const ALL_LIMIT = 40
 
@@ -141,6 +148,21 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
   )
   const [allRoutes, setAllRoutes] = useState(() => load(ALL_KEY, false, isBool))
   const [notify, setNotify] = useState(() => load(NOTIFY_KEY, false, isBool))
+  const [heat, setHeat] = useState(() => load(PRESENCE_KEY, false, isBool))
+  const presenceRemote = usePresence(heat)
+  const presenceData = heat && presenceRemote.status === 'ok' ? presenceRemote.data : null
+  const presenceDay = presenceData?.chokepoints.find((c) => c.date)?.date ?? null
+  const presence: GlobePresence | null = useMemo(
+    () =>
+      presenceData
+        ? {
+            cells: presenceData.chokepoints.flatMap((c) => c.cells),
+            cellDeg: presenceData.cell_deg,
+            hoursMax: presenceData.hours_max,
+          }
+        : null,
+    [presenceData],
+  )
   const [selected, setSelected] = useState<string | null>(null)
   const [tracks, setTracks] = useState<Map<string, GatewayAisTrack>>(() => new Map())
   const [trackErrors, setTrackErrors] = useState<ReadonlySet<string>>(() => new Set())
@@ -323,6 +345,14 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
           >
             <Route className="size-3.5" aria-hidden /> Rutas de todos
           </button>
+          <button
+            type="button"
+            aria-pressed={heat}
+            className={chip(heat)}
+            onClick={() => (setHeat(!heat), save(PRESENCE_KEY, !heat))}
+          >
+            <Flame className="size-3.5" aria-hidden /> Presencia GFW, atraso 3–4 días
+          </button>
           {canNotify && (
             <button
               type="button"
@@ -359,6 +389,7 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
             selected={selected}
             onSelect={setSelected}
             now={now}
+            presence={presence}
             motion={motion}
             focus={gateFocus}
             label="Globo con los buques AIS por categoría, los puertos y los pasos estrechos coloreados por su estado"
@@ -370,6 +401,30 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
               : 'Sin buques: no hay conexión con el gateway.'}
           </p>
           <Legend counts={counts} enabled={enabled} onToggle={toggle} onAll={setAll} />
+          {heat && (
+            <p className="text-[11.5px] text-muted-foreground" data-gfw-presence>
+              {presenceData ? (
+                <>
+                  Calor: horas de presencia de buques de carga por celda de {presenceData.cell_deg}°
+                  del último día con datos{presenceDay ? ` (${day(presenceDay)})` : ''},{' '}
+                  {presenceData.source.delay}. Es contexto atrasado, no una señal.{' '}
+                  <a
+                    href={presenceData.source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-2 hover:text-foreground"
+                  >
+                    {presenceData.source.citation}
+                  </a>{' '}
+                  ({presenceData.source.license}, uso no comercial).
+                </>
+              ) : presenceRemote.status === 'loading' ? (
+                'Pidiendo la presencia de Global Fishing Watch al gateway…'
+              ) : (
+                'Sin presencia de Global Fishing Watch: el gateway no respondió.'
+              )}
+            </p>
+          )}
         </div>
         <div className="grid gap-3">
           <label className="grid gap-1 text-[11.5px] text-muted-foreground">

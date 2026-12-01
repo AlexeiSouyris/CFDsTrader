@@ -103,4 +103,70 @@ impl PgStore {
             )
             .collect())
     }
+
+    /// Las celdas de presencia de Global Fishing Watch del último día con datos de cada zona de
+    /// `ids`, en la última versión disponible hasta `until` (ADR 0025 §1, #1107). Orden: zona,
+    /// latitud, longitud.
+    pub async fn chokepoint_presence_latest(
+        &self,
+        ids: &[String],
+        until: DateTime<Utc>,
+    ) -> Result<Vec<PresenceCellRow>, StorageError> {
+        let rows: Vec<PresenceRow> = sqlx::query_as(
+            "WITH last_day AS (
+                 SELECT DISTINCT ON (zone_id) zone_id, date
+                 FROM chokepoint_presence_days
+                 WHERE zone_id = ANY($1) AND available_at <= $2
+                 ORDER BY zone_id, date DESC
+             ), last_version AS (
+                 SELECT p.zone_id, p.date, max(p.available_at) AS at
+                 FROM chokepoint_presence_days p
+                 JOIN last_day d ON d.zone_id = p.zone_id AND d.date = p.date
+                 WHERE p.available_at <= $2
+                 GROUP BY p.zone_id, p.date
+             )
+             SELECT p.zone_id, p.date, p.lat, p.lon, p.hours, p.vessels, p.dataset, p.available_at
+             FROM chokepoint_presence_days p
+             JOIN last_version v
+               ON v.zone_id = p.zone_id AND v.date = p.date AND v.at = p.available_at
+             ORDER BY p.zone_id, p.lat, p.lon",
+        )
+        .bind(ids)
+        .bind(until)
+        .fetch_all(self.pool())
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(
+                |(zone_id, date, lat, lon, hours, vessels, dataset, available_at)| {
+                    PresenceCellRow {
+                        zone_id,
+                        date,
+                        lat,
+                        lon,
+                        hours,
+                        vessels,
+                        dataset,
+                        available_at,
+                    }
+                },
+            )
+            .collect())
+    }
 }
+
+/// Una celda de presencia de Global Fishing Watch (`chokepoint_presence_days`,
+/// `chokepoint_presence_day.v1`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PresenceCellRow {
+    pub zone_id: String,
+    pub date: NaiveDate,
+    pub lat: f64,
+    pub lon: f64,
+    pub hours: f32,
+    pub vessels: i32,
+    pub dataset: String,
+    pub available_at: DateTime<Utc>,
+}
+
+type PresenceRow = (String, NaiveDate, f64, f64, f32, i32, String, DateTime<Utc>);

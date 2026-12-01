@@ -55,7 +55,7 @@ mod whatif_reports;
 
 pub use ais::{AisStaticRow, AisTrackRow, AisVesselRow, ChokepointAisStatusRow};
 pub use chart_events::{EiaReleaseRow, GdeltBatchCount};
-pub use chokepoints::{ConflictCountRow, TransitDayRow};
+pub use chokepoints::{ConflictCountRow, PresenceCellRow, TransitDayRow};
 pub use crisis_inputs::{DailyBarRow, PublishedSource, PublishedValue};
 pub use eia_values::EiaValueRow;
 pub use futures_candles::{CandleFeed, IbkrFeed};

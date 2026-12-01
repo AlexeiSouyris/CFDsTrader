@@ -6,7 +6,8 @@
  * estrechos como marcadores discretos (el color del paso es su estado según el AIS). Clic en un
  * buque: lo elige. Rutas: lo pasado continuo y cortado donde un tramo cruzaría tierra (hueco de
  * datos), lo estimado punteado (el gateway ya lo calcula por agua). Solo dibuja lo que manda el
- * motor.
+ * motor. Capa opcional de calor: la presencia diaria de Global Fishing Watch por celda (#1107),
+ * con la intensidad que manda el gateway (horas de la celda frente al máximo).
  */
 import { Minus, Plus, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -44,6 +45,13 @@ import {
 } from './styles'
 import { toVec } from '../route-globe-utils/globe'
 
+/** Capa de calor de presencia (Global Fishing Watch, `gateway_chokepoint_presence.v1`). */
+export type GlobePresence = {
+  cells: readonly { lat: number; lon: number; hours: number }[]
+  cellDeg: number
+  hoursMax: number
+}
+
 export type GlobeChokepoint = {
   id: string
   name: string
@@ -62,6 +70,8 @@ type Props = {
   onSelect: (mmsi: string | null) => void
   /** Hora de referencia para atenuar posiciones viejas (ms). */
   now: number
+  /** Capa de calor de presencia; null o ausente = apagada. */
+  presence?: GlobePresence | null
   label: string
   motion?: 'full' | 'reduced'
   className?: string
@@ -112,6 +122,7 @@ export function AisGlobe({
   selected,
   onSelect,
   now,
+  presence = null,
   label,
   motion,
   className,
@@ -131,7 +142,7 @@ export function AisGlobe({
     reset: () => void
     focus: (lon: number, lat: number, zoom?: number) => void
   }>(null)
-  const data = useRef({ vessels, ports, chokepoints, tracks, selected, now })
+  const data = useRef({ vessels, ports, chokepoints, tracks, selected, now, presence })
   const select = useRef(onSelect)
 
   useEffect(() => {
@@ -270,6 +281,28 @@ export function AisGlobe({
       }
       const z = view.current.zoom
       hits = []
+      // Calor de presencia (GFW): cada celda como un cuadrilátero proyectado, más opaco con más
+      // horas (escala logarítmica frente al máximo que manda el gateway).
+      if (d.presence && d.presence.hoursMax > 0) {
+        const half = d.presence.cellDeg / 2
+        const top = Math.log1p(d.presence.hoursMax)
+        for (const c of d.presence.cells) {
+          const corners = [
+            [c.lon - half, c.lat - half],
+            [c.lon + half, c.lat - half],
+            [c.lon + half, c.lat + half],
+            [c.lon - half, c.lat + half],
+          ].map(([lon, lat]) => projectV(toVec(lon, lat), g))
+          if (corners.some((p) => p.z <= 0.02)) continue
+          const k = Math.log1p(c.hours) / top
+          ctx.fillStyle = presenceColor(k)
+          ctx.beginPath()
+          ctx.moveTo(corners[0].x, corners[0].y)
+          for (const p of corners.slice(1)) ctx.lineTo(p.x, p.y)
+          ctx.closePath()
+          ctx.fill()
+        }
+      }
       // Rutas: lo guardado continuo (cortado en los huecos), lo estimado punteado.
       for (const [mmsi, t] of d.tracks) {
         const v = d.vessels.find((x) => x.mmsi === mmsi)
@@ -570,10 +603,10 @@ export function AisGlobe({
 
   // Datos nuevos: se guardan para el dibujo y se vuelve a dibujar la capa de arriba.
   useEffect(() => {
-    data.current = { vessels, ports, chokepoints, tracks, selected, now }
+    data.current = { vessels, ports, chokepoints, tracks, selected, now, presence }
     select.current = onSelect
     api.current?.redraw()
-  }, [vessels, ports, chokepoints, tracks, selected, now, onSelect])
+  }, [vessels, ports, chokepoints, tracks, selected, now, presence, onSelect])
 
   // Al elegir un buque, el globo lo pone en el centro y se acerca.
   const focused = useRef<string | null>(null)
@@ -663,6 +696,12 @@ export function AisGlobe({
       )}
     </div>
   )
+}
+
+/** Rampa secuencial de un solo tono (ámbar), de transparente a casi opaco. */
+function presenceColor(k: number): string {
+  const t = Math.max(0, Math.min(1, k))
+  return `rgba(255, ${Math.round(196 - 90 * t)}, ${Math.round(80 - 50 * t)}, ${(0.12 + 0.6 * t).toFixed(3)})`
 }
 
 function label2(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string) {
