@@ -15,7 +15,7 @@ import type { AisPort, AisVessel, ChokepointState, GatewayAisTrack } from '@/lib
 import { cn } from '@/lib/utils'
 
 import {
-  coarseMask,
+  fastCoarseMask,
   loadDetailMask,
   loadLandMask,
   splitOnLand,
@@ -133,8 +133,8 @@ export function AisGlobe({
     const lctx = lc.getContext('2d')
     const ctx = tc.getContext('2d')
     if (!lctx || !ctx) return
-    let globalMask: LandMask = coarseMask
-    let mask: LandMask = coarseMask
+    let globalMask: LandMask = fastCoarseMask()
+    let mask: LandMask = globalMask
     let region: { box: Bbox; pxPerDeg: number } | null = null
     let detailTimer = 0
     let detailSeq = 0
