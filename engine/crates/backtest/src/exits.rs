@@ -65,13 +65,18 @@ pub struct Outcome {
     pub tp1: Decimal,
 }
 
+/// `+1` para un largo, `−1` para un corto: el signo del movimiento a favor.
+pub(crate) fn side_sign(side: Side) -> Decimal {
+    match side {
+        Side::Long => Decimal::ONE,
+        Side::Short => Decimal::NEGATIVE_ONE,
+    }
+}
+
 impl Outcome {
     /// Resultado en puntos por unidad de tamaño de lo ya cerrado (sin costos).
     pub fn realized_points(&self, trade: &Trade) -> Decimal {
-        let sign = match trade.side {
-            Side::Long => Decimal::ONE,
-            Side::Short => Decimal::NEGATIVE_ONE,
-        };
+        let sign = side_sign(trade.side);
         self.fills
             .iter()
             .map(|f| f.fraction * (f.price - trade.entry) * sign)

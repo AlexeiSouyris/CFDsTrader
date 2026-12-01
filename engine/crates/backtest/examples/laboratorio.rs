@@ -19,6 +19,8 @@
 //!   distintas de la familia suman al N del Sharpe deflactado del laboratorio, nunca al N del
 //!   proyecto (§9 punto 1 del diseño, PENDIENTE).
 //! - Con `--salida`, cada informe va a `<carpeta>/<report_id>.json`.
+#[path = "common/args.rs"]
+mod args;
 #[path = "common/lab_run.rs"]
 mod lab_run;
 #[path = "common/news_filter.rs"]
@@ -41,14 +43,8 @@ use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use serde_json::Value;
 
+use args::take;
 use lab_run::LabEnv;
-
-fn take(args: &mut Vec<String>, name: &str) -> Option<String> {
-    let i = args.iter().position(|a| a == name)?;
-    let v = args.get(i + 1).cloned();
-    args.drain(i..(i + 2).min(args.len()));
-    v
-}
 
 fn summary(r: &Value) {
     let s = |p: &str| {

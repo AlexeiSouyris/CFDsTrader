@@ -199,7 +199,7 @@ fn variants_are_one_family_one_period_and_capped() {
     let cat = engine_catalog();
     let a = valid(&spec(20, "1.5"));
     let b = valid(&spec(30, "2"));
-    assert!(check_variants(&[a.clone(), b.clone()], &cat).is_ok());
+    assert!(check_variants(&[a.clone(), b], &cat).is_ok());
     assert!(check_variants(&[], &cat).is_err());
     let mut other_period = spec(30, "2");
     other_period["period"]["from"] = json!("2016-01-01T00:00:00Z");

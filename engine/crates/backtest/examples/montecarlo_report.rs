@@ -22,16 +22,14 @@
     reason = "solo estadísticos y porcentajes para mostrar; no es dinero"
 )]
 
+#[path = "common/args.rs"]
+mod args;
+
 use std::collections::BTreeMap;
 
 use cfds_backtest::research::{ResearchConfig, monte_carlo, pbo_cscv};
 
-fn take(args: &mut Vec<String>, name: &str) -> Option<String> {
-    let i = args.iter().position(|a| a == name)?;
-    let v = args.get(i + 1).cloned();
-    args.drain(i..(i + 2).min(args.len()));
-    v
-}
+use args::take;
 
 /// Retornos por mes de la serie `label` (promedio de los instrumentos si hay más de uno).
 fn monthly(

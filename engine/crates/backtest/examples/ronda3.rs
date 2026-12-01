@@ -18,6 +18,8 @@
     reason = "solo estadísticos y porcentajes para mostrar; el dinero se calcula en Decimal"
 )]
 
+#[path = "common/args.rs"]
+mod args;
 #[path = "common/news_filter.rs"]
 mod news_filter;
 #[path = "common/prepare.rs"]
@@ -30,6 +32,7 @@ mod study;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+use args::take;
 use cfds_backtest::research::{
     Levels, ResearchConfig, RuleConfig, managed_returns, monthly_reviews, review_variances,
     round_number_plans, session_close_indices, stats, vol_constant, vol_weights, window_returns,
@@ -46,13 +49,6 @@ macro_rules! cfg {
     ($f:literal) => {
         include_str!(concat!("../../../../config/", $f))
     };
-}
-
-fn take(args: &mut Vec<String>, name: &str) -> Option<String> {
-    let i = args.iter().position(|a| a == name)?;
-    let v = args.get(i + 1).cloned();
-    args.drain(i..(i + 2).min(args.len()));
-    v
 }
 
 fn sharpe(xs: &[f64]) -> f64 {

@@ -63,10 +63,10 @@ fn confluence_setup(
     }
     let mut s = base.clone();
     if overrides.iter().any(|o| o.0 == ParamFile::Strategy) {
-        s.strategy.strategy = StrategyConfig::from_toml(&st).map_err(|e| e.to_string())?;
+        s.strategy.strategy = StrategyConfig::from_toml(&st)?;
     }
     if overrides.iter().any(|o| o.0 == ParamFile::Backtest) {
-        let mut b = BacktestConfig::from_toml(&bt).map_err(|e| e.to_string())?;
+        let mut b = BacktestConfig::from_toml(&bt)?;
         b.kill_switch_reset_days = base.backtest.kill_switch_reset_days;
         s.backtest = b;
     }

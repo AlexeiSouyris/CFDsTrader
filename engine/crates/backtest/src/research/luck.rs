@@ -27,14 +27,12 @@ use rust_decimal::Decimal;
 
 use super::program4::SplitMix64;
 use super::{StudyTrade, decision_allowed, simulate_leg};
+use crate::exits::side_sign;
 use crate::{Execution, Setup, fill_price};
 
 /// R neto de una ejecución: `(salida − entrada) × lado / distancia`, con los precios ejecutados.
 fn net_r(side: Side, entry_price: Decimal, exit_price: Decimal, distance: Decimal) -> Decimal {
-    let s = match side {
-        Side::Long => Decimal::ONE,
-        Side::Short => Decimal::NEGATIVE_ONE,
-    };
+    let s = side_sign(side);
     (exit_price - entry_price) * s / distance
 }
 

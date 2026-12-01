@@ -18,6 +18,8 @@
 
 #[path = "common/alpha_verdict.rs"]
 mod alpha_verdict;
+#[path = "common/args.rs"]
+mod args;
 #[path = "common/news_filter.rs"]
 mod news_filter;
 #[path = "common/prepare.rs"]
@@ -32,6 +34,7 @@ mod study;
 use std::collections::BTreeMap;
 
 use alpha_verdict::{Series, verdict};
+use args::take;
 use cfds_backtest::research::program4::{
     luck_test, outcome_after, rolling_after_loss_below, target_first, trade_net_r,
 };
@@ -48,13 +51,6 @@ macro_rules! cfg {
     ($f:literal) => {
         include_str!(concat!("../../../../config/", $f))
     };
-}
-
-fn take(args: &mut Vec<String>, name: &str) -> Option<String> {
-    let i = args.iter().position(|a| a == name)?;
-    let v = args.get(i + 1).cloned();
-    args.drain(i..(i + 2).min(args.len()));
-    v
 }
 
 fn pct(a: usize, n: usize) -> String {

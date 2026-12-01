@@ -25,6 +25,7 @@ use std::collections::BTreeSet;
 use cfds_core::{Candle, FuturesBar};
 use cfds_market_data::Session;
 use cfds_strategy::Side;
+
 use chrono::{DateTime, Datelike, Duration, NaiveDate, TimeZone, Utc, Weekday};
 use rust_decimal::Decimal;
 
@@ -34,6 +35,7 @@ use super::program4::{
     Breakout, Structure, direction, entry_window, execution_exit, is_valid, segment_starts,
 };
 use super::{ChampionshipConfig, Plan, Program4Config, decision_allowed};
+use crate::exits::side_sign;
 
 // ── perfil de volumen ──────────────────────────────────────────────────────────────────────
 
@@ -306,16 +308,9 @@ pub struct ChampionshipInputs<'a> {
     pub excluded: &'a BTreeSet<NaiveDate>,
 }
 
-fn sign(side: Side) -> Decimal {
-    match side {
-        Side::Long => Decimal::ONE,
-        Side::Short => Decimal::NEGATIVE_ONE,
-    }
-}
-
 /// `a` está estrictamente "más allá" de `b` en la dirección `side` (más arriba si es largo).
 fn beyond(side: Side, a: Decimal, b: Decimal) -> bool {
-    sign(side) * (a - b) > Decimal::ZERO
+    side_sign(side) * (a - b) > Decimal::ZERO
 }
 
 /// Valor "a favor" de la vela para el lado (máximo si es largo, mínimo si es corto), y el opuesto.
@@ -574,7 +569,7 @@ fn extreme(m15: &[Candle], side: Side, b: usize, touch: usize) -> Option<Decimal
     if touch <= b {
         return None;
     }
-    let sg = sign(side);
+    let sg = side_sign(side);
     m15.get(b..touch)?
         .iter()
         .map(|x| sg * favorable(side, x))
@@ -696,7 +691,7 @@ fn side_checks(
     let m15 = i.m15;
     let side = s.side;
     let c = &m15[t];
-    let sg = sign(side);
+    let sg = side_sign(side);
     let m = cfg.trigger_margin;
     let window = |days: &BTreeSet<NaiveDate>| match mode {
         Mode::Research => {

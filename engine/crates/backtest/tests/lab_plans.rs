@@ -185,7 +185,7 @@ fn direction_and_hours_only_remove_entries() {
         "params": { "from": "14:00", "to": hm(decision) } }]);
     assert!(plans(&outside, &m15, &session).is_empty());
     // Un tramo que cruza la medianoche (desde > hasta) deja pasar la tarde.
-    let mut overnight = doc.clone();
+    let mut overnight = doc;
     overnight["filters"] = json!([{ "type": "entry_hours_utc",
         "params": { "from": "15:00", "to": "02:00" } }]);
     assert_eq!(plans(&overnight, &m15, &session), both);
@@ -295,7 +295,7 @@ fn all_conditions_have_to_agree_and_warmup_gives_nothing() {
     assert!(other.iter().all(|c| c.index != a));
     assert!(plans(&apart, &m15, &session).is_empty());
     // Sin ATR (período más largo que los datos) no hay plan.
-    let mut cold = one.clone();
+    let mut cold = one;
     cold["stop"]["params"]["period"] = json!(40);
     assert!(plans(&cold, &m15, &session).is_empty());
 }

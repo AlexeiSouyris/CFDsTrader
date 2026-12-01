@@ -28,6 +28,7 @@ use cfds_strategy::{Analysis, Side, news_adjustment};
 use chrono::{DateTime, Datelike, NaiveDate, Utc, Weekday};
 use rust_decimal::Decimal;
 
+use crate::exits::side_sign;
 use crate::{RejectedSignal, RunError, Setup, TradeRecord, choose, execute};
 
 /// Un instrumento de la cartera. Todos comparten el riesgo, el capital inicial y la zona del día.
@@ -133,13 +134,6 @@ fn fx(setup: &Setup, t: DateTime<Utc>) -> Result<Decimal, PortfolioError> {
         .ok_or(PortfolioError::Run(RunError::MissingFxRate(t)))
 }
 
-fn sign(side: Side) -> Decimal {
-    match side {
-        Side::Long => Decimal::ONE,
-        Side::Short => Decimal::NEGATIVE_ONE,
-    }
-}
-
 /// Una operación está realizada cuando su última salida terminó a `now` o antes: al decidir en
 /// ese cierre, ya no ocupa margen ni lugar.
 fn is_closed(o: &Open, now: DateTime<Utc>) -> bool {
@@ -149,7 +143,7 @@ fn is_closed(o: &Open, now: DateTime<Utc>) -> bool {
 /// Valor a `now` de una operación abierta, en la moneda del instrumento, sin costos de salida.
 fn open_value(o: &Open, candles: &[Candle], now: DateTime<Utc>) -> Decimal {
     let r = &o.record;
-    let s = sign(r.side);
+    let s = side_sign(r.side);
     let mut value = Decimal::ZERO;
     let mut remaining = Decimal::ONE;
     for e in r.exits.iter().filter(|e| e.time <= now) {
