@@ -1,0 +1,70 @@
+# Barrido de variantes (#1028): la misma estrategia con pequeños ajustes de sus parámetros, en
+# varios mercados a la vez, sobre el período de investigación (nunca el fuera de muestra). Lo lee
+# el motor (cfds_backtest::sweep) y lo sirve el gateway (POST /api/v1/backtest/sweep).
+#
+# Es EXPLORATORIO: no elige ni cambia ningún parámetro de la estrategia en uso, no vota ninguna
+# hipótesis y no gasta el presupuesto global. Cada variante corre por el backtest de siempre (el
+# módulo de riesgo, el stop obligatorio y todos los costos).
+#
+# PENDIENTE del dueño: todos los valores de este archivo son valores por defecto EXPLORATORIOS,
+# "a confirmar por el dueño". Cambiarlos no toca la estrategia en uso.
+
+[sweep]
+# Largo del tramo en días corridos: termina donde empieza el fuera de muestra de cada mercado.
+period_days = 730
+# Días de velas antes del tramo para el calentamiento de los indicadores (ahí no se opera).
+warmup_days = 30
+# Variantes por mercado como mucho (la base incluida). Si la grilla tiene más, se toman a
+# intervalos parejos, siempre con la base.
+max_variants = 24
+# Mercados por barrido como mucho.
+max_markets = 4
+# Mercados que se barren si el pedido no dice cuáles (los que no tengan velas se saltan).
+default_markets = ["US500", "US100", "US30", "DE40"]
+# Puntos de la curva de cada variante que se mandan (capital al cierre de cada día, a intervalos
+# parejos si hay más) y de a cuántos por mensaje.
+curve_points = 260
+chunk_points = 65
+# Puntos de la curva del detalle de una variante.
+detail_points = 1500
+# Barridos corriendo a la vez en el gateway, y corridas en paralelo dentro de cada uno (hilos de
+# cálculo). La confluencia tarda unos 4 s por corrida en 730 días de velas de 15m.
+max_running = 1
+workers = 3
+# Tope del body del pedido (una spec del Laboratorio pesa menos de 2 KB).
+max_body_bytes = 32768
+
+# Estrategia del Laboratorio: factores sobre el valor de la spec, por "bloque.parámetro". Un
+# parámetro que la spec no tiene se ignora. El entero se redondea y todo se recorta al rango del
+# catálogo (config/lab.toml) y de config/risk.toml; una variante que la validación rechaza (por
+# ejemplo, la media rápida más lenta que la lenta) se salta. El 1 es la spec tal como vino.
+[lab]
+"ma_cross.fast" = ["0.8", "1", "1.25"]
+"ma_cross.slow" = ["0.8", "1", "1.25"]
+"atr.k" = ["0.8", "1", "1.2"]
+"time_target.max_candles" = ["0.75", "1", "1.5"]
+"time_target.target_r" = ["0.75", "1", "1.25"]
+"opening_range_breakout.range_candles" = ["0.5", "1", "2"]
+
+# Estrategia del motor (la confluencia): valores de claves que ya existen en strategy.toml y
+# backtest.toml (mismo tipo). Nunca risk.toml: el riesgo no se barre. La base son los valores de
+# config, siempre incluidos.
+[[confluence]]
+file = "strategy.toml"
+key = "score.min_score"
+values = [4, 5, 6]
+
+[[confluence]]
+file = "strategy.toml"
+key = "stop.atr_buffer"
+values = ["0.25", "0.5", "0.75"]
+
+[[confluence]]
+file = "backtest.toml"
+key = "exits.tp1_r"
+values = ["1.5", "2", "2.5"]
+
+[[confluence]]
+file = "backtest.toml"
+key = "exits.trailing_atr"
+values = ["1.5", "2", "2.5"]
