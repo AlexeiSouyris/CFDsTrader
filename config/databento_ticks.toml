@@ -1,0 +1,28 @@
+# Trades uno por uno (tick by tick) de futuros desde Databento, para probar el footprint y la
+# absorción (ADR 0023, en propuesta; #982, #1082). Se valida al arrancar
+# (`cfds_intel.databento.ticks`). La key va en el .env (DATABENTO_API_KEY), nunca acá.
+#
+# El dato tiene licencia de CME: los archivos se guardan FUERA del repo (`out_dir`), nunca se
+# commitean ni se comparten. Decisión del dueño: «Medir costo y probar 1 semana de ES (tope USD 10)».
+
+[ticks]
+# Tope duro ACUMULADO (USD) de todo lo bajado con esta herramienta, sumando el registro local de
+# gastos (`ledger.jsonl` en `out_dir`). Antes de cada pedido se pide `metadata.get_cost` (gratis)
+# y, si lo ya gastado más el pedido pasa el tope, se frena sin bajar.
+max_usd = "10"
+dataset = "GLBX.MDP3"
+# Contrato continuo del vencimiento más cercano (docs: standards-and-conventions/symbology).
+symbol = "ES.c.0"
+stype_in = "continuous"
+# `trades`: cada operación con su lado del agresor. `tbbo`: lo mismo más el mejor bid y ask
+# justo antes (docs: schemas-and-data-formats). Estimación gratis del 30-11-2026 (#982):
+# trades USD 2,05 / 78,7 MB; tbbo USD 3,42 / 131,1 MB.
+schemas = ["trades", "tbbo"]
+# Semana del FOMC del 20-03-2024. `end` es exclusivo (medianoche UTC).
+start = "2024-03-18"
+end = "2024-03-23"
+# Inicio del tramo fuera de muestra (`config/analytics.toml` `oos_from`): nada de ese tramo se
+# baja con esta herramienta (`end` tiene que ser anterior o igual).
+oos_from = "2025-11-01"
+# Carpeta de salida, fuera del repo. `~` se expande al home.
+out_dir = "~/cfds-data/databento/ticks"

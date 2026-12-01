@@ -129,3 +129,17 @@ Un detector que corre en el motor sobre datos de CME **podría** contar como uso
 2. La opción **ya paga** que mejor encaja es el **crédito gratis de Databento** que queda: trae el lado del agresor de la bolsa, nanosegundos, CME desde 2010 y Eurex desde 2025-03, y el importador ya existe. El límite es el saldo (unos USD 24) y que compite con el programa 3.
 3. IBKR es barato (USD 1,55/mes la L1 de CME, Eurex L1 sin cargo), pero **no da el lado del agresor**, tiene 3 años de historia, bajarla es lento, y la cuenta puede no cumplir los requisitos (permiso de futuros negado, saldo mínimo de USD 500 no verificado).
 4. En los dos casos falta leer los términos de licencia para uso personal sin pantalla.
+
+## Medición: una semana de ES (01-12-2026, #1082)
+
+Decisión del dueño: «Medir costo y probar 1 semana de ES (tope USD 10)». Herramienta: `python -m cfds_intel.databento.ticks` (`config/databento_ticks.toml`). Pedido: `ES.c.0`, GLBX.MDP3, 2024-03-18 → 2024-03-23 (exclusivo), antes del fuera de muestra (2025-11-01).
+
+| Esquema | `get_cost` antes de bajar | Resultado | Archivo (fuera del repo) |
+|---|---|---|---|
+| `trades` | USD 2,0516 | **bajado** (01-12-2026 15:19 UTC) | 27,2 MB `.dbn.zst` (≈ 78,7 MB sin comprimir) |
+| `tbbo` | USD 3,4193 | **rechazado por Databento**: `402 account_insufficient_funds`. No se cobró ni quedó archivo | — |
+
+- **Gastado con esta herramienta: USD 2,05** (el `get_cost` del pedido; el cobro final se ve en el portal). Tope: USD 10.
+- **El crédito del portal no alcanzó para `tbbo` (USD 3,42)** después de `trades`: el saldo real es menor que los ~USD 24 que se suponían. Hay que mirarlo en el portal antes de pedir más.
+- **Chequeo descriptivo** (sin hipótesis, sin fila en el registro de resultados): un solo contrato en toda la semana (ya pasó el vencimiento de marzo), un solo publisher, todos los registros son trades, `ts_recv` creciente, todos los precios en la grilla de 0,25, sin tamaños en cero. El lado del agresor viene en prácticamente todos (4 trades sin lado en la semana, ninguno en la sesión regular). En la sesión regular del 20-03-2024 (13:30–20:00 UTC) el footprint tiene unos 230 niveles de precio, casi todos con volumen de los dos lados. **Sirve para el footprint y la absorción**; falta `tbbo` para ver el libro antes del trade.
+- La licencia para uso personal sigue sin leer (decisión 4 de ADR 0023): el dato no se publica ni se comparte, y ninguna orden se decide con él.
