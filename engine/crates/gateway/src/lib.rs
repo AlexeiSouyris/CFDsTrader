@@ -36,6 +36,7 @@ pub mod academy_widgets;
 pub mod auth;
 pub mod backtest_replay;
 pub mod bruni_lens;
+pub mod chart_events;
 pub mod chokepoints;
 pub mod context;
 pub mod emotions;
@@ -221,6 +222,9 @@ struct RawConfig {
     news: toml::Table,
     #[allow(dead_code)]
     calendar: toml::Table,
+    /// `[chart_events]`: lo lee [`chart_events::ChartEventsConfig`] (#1034).
+    #[allow(dead_code)]
+    chart_events: toml::Table,
     /// `[academy]`: lo lee [`academy::AcademyRoutes`] (#719).
     #[allow(dead_code)]
     academy: toml::Table,

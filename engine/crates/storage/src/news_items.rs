@@ -115,4 +115,52 @@ impl PgStore {
         .await?;
         rows.into_iter().map(row_to_news_interpretation).collect()
     }
+
+    /// Las noticias de esas fuentes (`fed`, `ecb`…) y feeds publicadas en `[from, to]` y hasta
+    /// `published_until`, en orden de publicación (#1034, la línea de tiempo del gráfico). Como
+    /// mucho `limit`, las más viejas primero.
+    pub async fn news_between(
+        &self,
+        feeds: &[(String, String)],
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+        published_until: DateTime<Utc>,
+        limit: u32,
+    ) -> Result<Vec<NewsItemRow>, StorageError> {
+        if feeds.is_empty() {
+            return Ok(Vec::new());
+        }
+        let (sources, names): (Vec<String>, Vec<String>) = feeds.iter().cloned().unzip();
+        let rows: Vec<Row> = sqlx::query_as(
+            "SELECT n.source, n.feed, n.item_id, n.title, n.url, n.published_at, n.retrieved_at
+             FROM news_items n
+             JOIN unnest($1::text[], $2::text[]) AS k(source, feed)
+               ON n.source = k.source AND n.feed = k.feed
+             WHERE n.published_at >= $3 AND n.published_at <= $4 AND n.published_at <= $5
+             ORDER BY n.published_at, n.source, n.item_id
+             LIMIT $6",
+        )
+        .bind(sources)
+        .bind(names)
+        .bind(from)
+        .bind(to)
+        .bind(published_until)
+        .bind(i64::from(limit))
+        .fetch_all(self.pool())
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(
+                |(source, feed, item_id, title, url, published_at, retrieved_at)| NewsItemRow {
+                    source,
+                    feed,
+                    item_id,
+                    title,
+                    url,
+                    published_at,
+                    retrieved_at,
+                },
+            )
+            .collect())
+    }
 }
