@@ -86,6 +86,8 @@ import {
   usePaperPositions,
 } from '@/lib/paper-api'
 import type { PaperAccount } from '@/lib/paper-contracts'
+import { LinkDot } from '@/components/ui/link-dot'
+import { linkColorOf, onLinkInstrument, publishLink } from '@/lib/link-groups'
 import {
   clearFocusedInstrument,
   clearFocusedTimeframe,
@@ -216,6 +218,7 @@ function ChartSlot({
   index,
   sel,
   onChange,
+  onLink,
   instruments,
   ibkrInstruments,
   ibkrDelay,
@@ -229,6 +232,8 @@ function ChartSlot({
   index: number
   sel: ChartSel
   onChange: (sel: ChartSel) => void
+  /** se sumó a un grupo de enlace (#1073) que ya tiene instrumento */
+  onLink: (instrument: string, feed?: 'ibkr') => void
   instruments: string[]
   /** los de IBKR (solo datos), para el mismo selector */
   ibkrInstruments: string[]
@@ -250,7 +255,16 @@ function ChartSlot({
   const current = selKey(sel)
   return (
     <Panel
-      title={`Gráfico ${index + 1}`}
+      title={
+        <span className="inline-flex items-center gap-1">
+          Gráfico {index + 1}
+          <LinkDot
+            panel={`terminal:${index}`}
+            label={`el gráfico ${index + 1} del Terminal`}
+            onJoin={(l) => onLink(l.instrument, l.feed)}
+          />
+        </span>
+      }
       className={cn(active && 'ring-1 ring-accent ring-inset')}
       aside={
         slot.source === 'motor'
@@ -392,7 +406,9 @@ export function TerminalView({ member }: { member: Member }) {
     clearFocusedInstrument()
     const onFocus = (e: Event) => {
       clearFocusedInstrument()
-      setSaved((prev) => withInstrument(prev, (e as CustomEvent<string>).detail))
+      const id = (e as CustomEvent<string>).detail
+      setSaved((prev) => withInstrument(prev, id))
+      publishLink('terminal:0', id)
       setActive(0)
     }
     window.addEventListener(FOCUS_EVENT, onFocus)
@@ -468,8 +484,24 @@ export function TerminalView({ member }: { member: Member }) {
   // los de IBKR (#556) son solo datos: abren el gráfico, el ticket queda como estaba
   const pickMarket = (id: string, feed?: 'ibkr') => {
     setSaved((prev) => withInstrument(prev, id, current, feed))
+    publishLink(`terminal:${current}`, id, feed)
     setPane('Gráfico')
   }
+  // Grupos de enlace (#1073): los gráficos del mismo color siguen el instrumento
+  useEffect(
+    () =>
+      onLinkInstrument((d) =>
+        setSaved((prev) => ({
+          ...prev,
+          slots: prev.slots.map((s, i) =>
+            `terminal:${i}` !== d.source && linkColorOf(`terminal:${i}`) === d.color
+              ? withInstrumentSel(s, d.instrument, d.feed)
+              : s,
+          ),
+        })),
+      ),
+    [],
+  )
   const patchTools = (i: number, patch: Partial<ChartTools>) =>
     setTools((all) => all.map((t, k) => (k === i ? { ...t, ...patch } : t)))
 
@@ -523,12 +555,14 @@ export function TerminalView({ member }: { member: Member }) {
                 tools={tools[i]}
                 onTools={(patch) => patchTools(i, patch)}
                 names={names}
-                onChange={(s) =>
+                onLink={(id, feed) => setSaved((prev) => withInstrument(prev, id, i, feed))}
+                onChange={(s) => {
                   setSaved((prev) => ({
                     ...prev,
                     slots: prev.slots.map((old, k) => (k === i ? s : old)),
                   }))
-                }
+                  if (selKey(s) !== selKey(sel)) publishLink(`terminal:${i}`, s.instrument, s.feed)
+                }}
               />
             </div>
           ))}

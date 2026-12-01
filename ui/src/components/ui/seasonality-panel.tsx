@@ -3,12 +3,14 @@
  * anteriores, y el mapa de retornos mensuales por instrumento. Todo lo calcula el motor
  * (`gateway_seasonality.v1`); acá solo se ubica en pantalla. Descriptivo, no es un pronóstico.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { MonthlyInstrument, SeasonalSeries } from '@/lib/analytics-contracts'
 import { useSeasonality } from '@/lib/analytics-api'
 import { decimal, signed } from '@/lib/format'
 import { ScrollRegion } from '@/components/ui/scroll-region'
+import { LinkDot } from '@/components/ui/link-dot'
+import { linkColorOf, linkedInstrument, onLinkInstrument, publishLink } from '@/lib/link-groups'
 
 const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
@@ -135,18 +137,45 @@ function cellStyle(t: string | null) {
   }
 }
 
+/** El panel de los Estudios en los grupos de enlace (#1073). */
+const LINK_PANEL = 'estudios'
+
 function MonthlyHeatmap({ instruments }: { instruments: MonthlyInstrument[] }) {
-  const [id, setId] = useState(instruments[0]?.instrument_id ?? '')
+  const has = (x: string) => instruments.some((i) => i.instrument_id === x)
+  const [id, setId] = useState(() => {
+    const color = linkColorOf(LINK_PANEL)
+    const linked = color ? linkedInstrument(color)?.instrument : undefined
+    return linked && has(linked) ? linked : (instruments[0]?.instrument_id ?? '')
+  })
+  // otro panel del mismo color cambió de instrumento: si el estudio lo tiene, lo sigue
+  useEffect(
+    () =>
+      onLinkInstrument((d) => {
+        if (d.source !== LINK_PANEL && linkColorOf(LINK_PANEL) === d.color && !d.feed)
+          setId((prev) =>
+            instruments.some((i) => i.instrument_id === d.instrument) ? d.instrument : prev,
+          )
+      }),
+    [instruments],
+  )
   const inst = instruments.find((i) => i.instrument_id === id) ?? instruments[0]
   if (inst === undefined || inst.rows.length === 0)
     return <Note>Sin meses terminados para mostrar.</Note>
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2" data-monthly-heatmap>
       <label className="flex flex-wrap items-center gap-2 text-[12px]">
+        <LinkDot
+          panel={LINK_PANEL}
+          label="los Estudios"
+          onJoin={(l) => !l.feed && has(l.instrument) && setId(l.instrument)}
+        />
         <span className="font-semibold">Instrumento</span>
         <select
           value={inst.instrument_id}
-          onChange={(e) => setId(e.target.value)}
+          onChange={(e) => {
+            setId(e.target.value)
+            publishLink(LINK_PANEL, e.target.value)
+          }}
           className="rounded border border-border bg-surface px-2 py-1"
         >
           {instruments.map((i) => (
