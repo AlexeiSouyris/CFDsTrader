@@ -15,7 +15,7 @@ use cfds_risk::drill::{Outcome, losing_streak, r_measures};
 use rust_decimal::Decimal;
 use serde::Serialize;
 
-use crate::{Reply, param};
+use crate::{Reply, param, text};
 
 const PREFIX: &str = "/api/v1/academy/tools/";
 /// Tope de pérdidas de la mala racha: con la configuración de hoy el kill switch llega antes.
@@ -28,26 +28,8 @@ pub fn is_academy_tools_route(path: &str) -> bool {
     path.starts_with(PREFIX)
 }
 
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
-fn json<T: Serialize>(v: &T) -> Reply {
-    match serde_json::to_string(v) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: herramientas de la Academia: {e}");
-            text(500, "error interno")
-        }
-    }
+fn json<T: serde::Serialize>(v: &T) -> Reply {
+    crate::json(v, "herramientas de la Academia")
 }
 
 /// Decimal con signo opcional, sin exponente ni espacios, acotado por [`MAX_INPUT`].

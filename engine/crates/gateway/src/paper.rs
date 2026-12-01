@@ -55,9 +55,9 @@ use serde::Deserialize;
 use serde_json::json;
 use tokio::sync::Mutex;
 
-use crate::Reply;
 use crate::ops::{Gate, GateState, alert_events, gate_after_reconcile, log_events, report_failure};
 use crate::status::{ReconcileKind, ReconcileStatus};
+use crate::{Reply, text};
 
 /// `[paper]` de `config/gateway.toml`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -331,26 +331,8 @@ fn run_detail_id(path: &str) -> Option<Result<&str, ()>> {
     Some(if ok { Ok(id) } else { Err(()) })
 }
 
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
 fn json<T: serde::Serialize>(v: &T) -> Reply {
-    match serde_json::to_string(v) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: no se pudo serializar: {e}");
-            text(500, "error interno")
-        }
-    }
+    crate::json(v, "no se pudo serializar")
 }
 
 fn internal(e: String) -> Reply {

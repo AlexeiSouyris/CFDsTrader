@@ -26,8 +26,8 @@ use cfds_journal::pg::{JournalError, PgJournal, Recorded};
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 
-use crate::Reply;
 use crate::paper::{HttpIn, write_guard};
+use crate::{Reply, text};
 
 const JOURNAL: &str = "/api/v1/journal";
 const NOTES: &str = "/api/v1/journal/notes";
@@ -120,14 +120,6 @@ pub fn is_journal_route(path: &str) -> bool {
 /// `true` si es la ruta de las notas (la única que puede escribir: necesita el body).
 pub fn is_notes_route(path: &str) -> bool {
     path == NOTES
-}
-
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
 }
 
 /// `Ok(DEFAULT_LIMIT)` sin parámetros; `Ok(n)` con `limit=<n>` en `1..=MAX_LIMIT` y nada más.

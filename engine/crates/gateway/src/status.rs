@@ -31,10 +31,10 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use crate::Reply;
 use crate::ops::GateState;
 use crate::ops_store::{EventStore, Persistence, from_record};
 use crate::paper::{PaperService, PgPaper};
+use crate::{Reply, text};
 
 const STATUS: &str = "/api/v1/ops/status";
 const EVENTS: &str = "/api/v1/ops/events";
@@ -382,26 +382,8 @@ pub fn is_status_route(path: &str) -> bool {
     matches!(path, STATUS | EVENTS)
 }
 
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
-fn json<T: Serialize>(v: &T) -> Reply {
-    match serde_json::to_string(v) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: no se pudo serializar el estado: {e}");
-            text(500, "error interno")
-        }
-    }
+fn json<T: serde::Serialize>(v: &T) -> Reply {
+    crate::json(v, "no se pudo serializar el estado")
 }
 
 /// Lo que necesita la ruta además del broker.

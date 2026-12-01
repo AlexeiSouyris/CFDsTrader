@@ -496,8 +496,14 @@ fn ser_timeframe<S: serde::Serializer>(tf: &StatsTimeframe, s: S) -> Result<S::O
     s.serialize_str(timeframe_name(*tf))
 }
 
-fn utc(t: DateTime<Utc>) -> String {
+/// RFC 3339 en UTC (`…Z`), con la fracción de segundo solo si la hay.
+pub(crate) fn utc(t: DateTime<Utc>) -> String {
     t.to_rfc3339_opts(SecondsFormat::AutoSi, true)
+}
+
+/// RFC 3339 en UTC (`…Z`), en segundos enteros.
+pub(crate) fn utc_secs(t: DateTime<Utc>) -> String {
+    t.to_rfc3339_opts(SecondsFormat::Secs, true)
 }
 
 impl LiquidityView {
@@ -775,7 +781,8 @@ pub struct Reply {
     pub body: String,
 }
 
-fn text(status: u16, body: &str) -> Reply {
+/// Respuesta de texto plano.
+pub(crate) fn text(status: u16, body: &str) -> Reply {
     Reply {
         status,
         content_type: "text/plain; charset=utf-8",
@@ -783,7 +790,8 @@ fn text(status: u16, body: &str) -> Reply {
     }
 }
 
-fn json<T: Serialize>(value: &T, what: &str) -> Reply {
+/// Respuesta JSON 200; si no se puede serializar, 500 y `context` en el log.
+pub(crate) fn json<T: Serialize>(value: &T, context: &str) -> Reply {
     match serde_json::to_string(value) {
         Ok(body) => Reply {
             status: 200,
@@ -791,10 +799,20 @@ fn json<T: Serialize>(value: &T, what: &str) -> Reply {
             body,
         },
         Err(e) => {
-            eprintln!("gateway: no se pudo serializar {what}: {e}");
+            eprintln!("gateway: {context}: {e}");
             text(500, "error interno")
         }
     }
+}
+
+/// Un id de instrumento de la query: 1 a 32 caracteres `A-Z0-9._-`, empezando por letra o dígito.
+pub(crate) fn valid_instrument(s: &str) -> bool {
+    (1..=32).contains(&s.len())
+        && s.bytes()
+            .next()
+            .is_some_and(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+        && s.bytes()
+            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b"._-".contains(&b))
 }
 
 pub(crate) fn param<'q>(query: Option<&'q str>, name: &str) -> Option<&'q str> {
@@ -847,7 +865,7 @@ pub async fn respond<S: LiquiditySource>(
                 )
                 .collect(),
         };
-        return json(&reply, "los instrumentos");
+        return json(&reply, "no se pudo serializar los instrumentos");
     }
     let Some(Ok(id)) = param(query, "instrument").map(str::parse::<InstrumentId>) else {
         return text(400, "falta ?instrument=<id> válido");
@@ -893,7 +911,7 @@ pub async fn respond<S: LiquiditySource>(
                     &format!("el script de Pine de {id}"),
                 );
             }
-            json(&view, &format!("la vista de {id}"))
+            json(&view, &format!("no se pudo serializar la vista de {id}"))
         }
         Err(e) => {
             eprintln!(

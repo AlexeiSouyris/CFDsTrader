@@ -20,7 +20,7 @@ use cfds_journal::votes::{ChangeStatus, VoteRules};
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 
-use crate::Reply;
+use crate::{Reply, text};
 
 const COMPARISONS: &str = "/api/v1/paper_comparisons";
 const COMPARISON_BY_ID: &str = "/api/v1/paper_comparisons/";
@@ -97,26 +97,8 @@ fn valid_id(id: &str) -> bool {
         && id != ".."
 }
 
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
 fn json<T: serde::Serialize>(v: &T) -> Reply {
-    match serde_json::to_string(v) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: no se pudo serializar: {e}");
-            text(500, "error interno")
-        }
-    }
+    crate::json(v, "no se pudo serializar")
 }
 
 fn internal(e: String) -> Reply {

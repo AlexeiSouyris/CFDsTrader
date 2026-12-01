@@ -26,8 +26,8 @@ use cfds_academy::{
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
 
-use crate::Reply;
 use crate::paper::{HttpIn, write_guard};
+use crate::{Reply, text};
 
 const PREFIX: &str = "/api/v1/academy/";
 
@@ -102,14 +102,6 @@ impl AcademyStore for PgAcademy {
 /// `true` si la ruta es de este módulo.
 pub fn is_academy_route(path: &str) -> bool {
     path.starts_with(PREFIX)
-}
-
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
 }
 
 fn json<T: serde::Serialize>(v: &T) -> Reply {

@@ -27,7 +27,7 @@ use cfds_storage::{CandleFeed, IbkrFeed, PgStore};
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::Deserialize;
 
-use crate::{Reply, param, parse_before};
+use crate::{Reply, param, parse_before, text};
 
 pub const PATH: &str = "/api/v1/bruni_lens";
 
@@ -103,14 +103,6 @@ pub trait LensStore: Sync {
         at: DateTime<Utc>,
         cfg: &LensConfig,
     ) -> impl Future<Output = Result<Option<LensSeries>, String>> + Send;
-}
-
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
 }
 
 /// Responde la ruta de la lente.

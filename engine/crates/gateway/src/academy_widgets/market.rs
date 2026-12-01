@@ -26,10 +26,10 @@ use cfds_storage::PgStore;
 use chrono::{DateTime, Utc};
 use serde::de::DeserializeOwned;
 
-use crate::Reply;
 use crate::academy::AcademyRoutes;
 use crate::academy_replay::ReplayDeps;
 use crate::paper::{HttpIn, write_guard};
+use crate::{Reply, text};
 
 const PREFIX: &str = "/api/v1/academy/widgets/";
 
@@ -63,26 +63,8 @@ pub fn is_widget_route(path: &str) -> bool {
     path.starts_with(PREFIX)
 }
 
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
 fn json<T: serde::Serialize>(v: &T) -> Reply {
-    match serde_json::to_string(v) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: interactivos: {e}");
-            text(500, "error interno")
-        }
-    }
+    crate::json(v, "interactivos")
 }
 
 fn error(e: WidgetError) -> Reply {
