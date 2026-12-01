@@ -7,8 +7,8 @@
 ## Objetivo
 
 Medir la volatilidad como la mide el motor, y saber qué miden el [RSI](../GLOSARIO.md#rsi) y el
-[VWAP](../GLOSARIO.md#vwap) (que el motor **todavía no calcula**) y por qué ninguno es una señal
-por sí mismo.
+[VWAP](../GLOSARIO.md#vwap) (el RSI, el motor **todavía no lo calcula**) y por qué ninguno es una
+señal por sí mismo.
 
 ## La idea
 
@@ -44,11 +44,12 @@ a bajar.
 **VWAP.** El precio promedio del día ponderado por el volumen: cada precio pesa según cuánto se
 operó a ese precio. Necesita el volumen de cada vela.
 
-**Lo que el motor no tiene.** El motor **no calcula hoy ni el RSI ni el VWAP**: no hay código para
-ellos en el módulo de indicadores (la guía de las pruebas contra TradingView lo dice del RSI: "no
-existe en el motor"). La UI tampoco los calcula: nunca calcula lógica de trading (CLAUDE.md §1). Por eso
-esta lección **no abre ninguna capa** de RSI ni de VWAP. Cuando el motor los agregue, con su prueba
-contra la fórmula publicada, esta lección abrirá su capa.
+**Lo que el motor tiene y lo que no.** El motor **no calcula el RSI**: no hay código para él en el
+módulo de indicadores (la guía de las pruebas contra TradingView lo dice: "no existe en el motor").
+El **VWAP de sesión** sí lo calcula desde el 01-12-2026 (Issue #1087), con sus bandas de ±1, 2 y
+3 σ y solo con velas que traen volumen (los futuros; el CFD de IG no lo trae). Su capa la abre la
+lección 11.8, donde se usa. La UI no calcula ninguno de los dos: nunca calcula lógica de trading
+(CLAUDE.md §1).
 
 > **Probá antes de seguir:** en las últimas 14 velas, la ganancia media fue 15 puntos y la pérdida
 > media 10. ¿Cuánto da el RSI?
@@ -64,8 +65,8 @@ contra la fórmula publicada, esta lección abrirá su capa.
 Arriba de este texto, en **Interactivo**, hay una tabla del motor con la volatilidad realizada
 (20 días) y el ATR diario de los últimos días de un instrumento (`daily_indicator.v1`) y el tercio
 de cada día (`daily_vol_tercile.v1`), tal como quedaron guardados al cierre de cada vela diaria.
-Fijate cómo un día de volatilidad alta cambia de tercio. No hay capa de RSI ni de VWAP porque el
-motor no los calcula.
+Fijate cómo un día de volatilidad alta cambia de tercio. No hay capa de RSI porque el motor no lo
+calcula; la del VWAP la abre la lección 11.8.
 
 ## Ejemplo resuelto
 
@@ -96,8 +97,8 @@ toda la historia metería datos del futuro (mirar el futuro, CLAUDE.md §5b).
 
 ## Desbloquea
 
-Nada por ahora. El temario decía "RSI y VWAP", pero el motor no los calcula: no se abre una
-herramienta que no existe.
+Nada. El RSI no existe en el motor y la capa del VWAP la abre la lección 11.8 (fade de la
+desviación VWAP).
 
 ## Cifras y fuentes
 
@@ -110,6 +111,6 @@ herramienta que no existe.
 | R019: alfa por mes, p y Sharpe frente a comprar y mantener | `+0.192 % (p 0.171; 0.245 vs 0.261)` | `docs/analysis/registro-de-resultados.csv` `R019` | A |
 | R019: hacía falta p menor que 0,0125 | `hacía falta < 0,0125` | `docs/analysis/2026-11-ronda3-volatilidad-y-numeros-redondos.md` | A |
 | El motor no tiene RSI | `no existe en el motor` | `docs/guides/golden-tradingview.md` | A |
-| Indicadores que sí tiene el motor (sin RSI ni VWAP) | `pub use moving_average::{ema, ema_values, sma, sma_values};` | `engine/crates/indicators/src/lib.rs` | A |
+| Indicadores que sí tiene el motor (sin RSI) | `pub use moving_average::{ema, ema_values, sma, sma_values};` | `engine/crates/indicators/src/lib.rs` | A |
 | VWAP: precio del día ponderado por el volumen | `Precio promedio del día ponderado por el volumen` | `docs/GLOSARIO.md` | A |
 | RSI: fórmula, 14 velas, 70 y 30, Wilder (1978) | — | [TradingView, *Relative Strength Index (RSI)*](https://in.tradingview.com/support/solutions/43000502338-relative-strength-index-rsi/), leída el 26-11-2026 | B |

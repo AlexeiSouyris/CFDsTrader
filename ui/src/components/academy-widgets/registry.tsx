@@ -69,6 +69,11 @@ export const LESSON_WIDGETS: Readonly<Record<string, Widget>> = {
       default: m.LevelFlowExercise,
     })),
   ),
+  '11.8': lazy(() =>
+    import('@/components/academy-widgets/vwap-fade').then((m) => ({
+      default: m.VwapFadeStepper,
+    })),
+  ),
   '13.1': lazy(() =>
     import('@/components/academy-widgets/bruni-walkthrough').then((m) => ({ default: m.Bruni131 })),
   ),

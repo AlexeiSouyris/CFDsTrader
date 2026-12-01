@@ -5,6 +5,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
+import academyCatalog from './fixtures/academy-catalog.json' with { type: 'json' }
 import academyLessonDoc from './fixtures/academy-lesson-doc.json' with { type: 'json' }
 import { MOBILE, openView } from './support'
 
@@ -172,6 +173,52 @@ for (const mobile of [false, true]) {
     const widget = page.locator('[data-widget="funding"]')
     await expect(widget.locator('[data-funding]')).toContainText('3,94 %')
     await checks(page, '[data-widget="funding"]', mobile)
+    expect(errors).toEqual([])
+    expect(unmocked).toEqual([])
+  })
+}
+
+/** El catálogo de prueba con la lección 11.8 (#1089) en el nivel 11, sin tocar el compartido. */
+const CATALOG_11_8 = {
+  ...academyCatalog,
+  levels: academyCatalog.levels.map((l) =>
+    l.level === 11
+      ? {
+          ...l,
+          lessons: [
+            ...l.lessons,
+            {
+              id: '11.8',
+              title: 'Fade de la desviación VWAP',
+              objective:
+                'Ordenar en cuatro pasos la idea de ir en contra de un precio muy alejado del VWAP.',
+              doc: 'docs/academia/nivel-11-8-fade-desviacion-vwap.md',
+              exam: { kind: 'quiz', ready: false, questions: [] },
+              unlocks: [],
+            },
+          ],
+        }
+      : l,
+  ),
+}
+
+for (const mobile of [false, true]) {
+  test(`11.8: paso a paso del fade de la desviación VWAP${mobile ? ' (375 px)' : ''}`, async ({
+    page,
+  }) => {
+    if (mobile) await page.setViewportSize(MOBILE)
+    const { unmocked, errors } = await openView(page, 'academia', 'dark', async (p) => {
+      await p.route('**/api/v1/academy/lessons/*/doc', (r) => r.fulfill({ json: academyLessonDoc }))
+      await p.route('**/api/v1/academy/catalog', (r) => r.fulfill({ json: CATALOG_11_8 }))
+    })
+    const map = page.getByRole('navigation', { name: 'Mapa de niveles' })
+    await map.getByRole('button', { name: /Fade de la desviación VWAP/ }).click()
+    const widget = page.locator('[data-widget="vwap-fade"]')
+    await widget.getByRole('button', { name: /Objetivo/ }).click()
+    await expect(widget).toContainText('Objetivo: el VWAP')
+    await widget.getByRole('button', { name: 'Anterior' }).click()
+    await expect(widget.getByRole('link', { name: /Ir a la lección 11\.4/ })).toBeVisible()
+    await checks(page, '[data-widget="vwap-fade"]', mobile)
     expect(errors).toEqual([])
     expect(unmocked).toEqual([])
   })
