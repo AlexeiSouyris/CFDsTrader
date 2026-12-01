@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/chokepoint_presence_day.v1.schema.json",
+  "title": "Chokepoint presence day v1",
+  "description": "Presencia de buques en una celda de 0,1° durante un día UTC, dentro de la caja de un paso estrecho o de una ruta clave, según el conjunto «AIS vessel presence» de Global Fishing Watch (API 4Wings, report; ADR 0025 §1, #1106). Agregado: una posición por buque por hora, sin posiciones individuales. GFW publica con 72 a 96 horas de atraso. Se guarda en la tabla chokepoint_presence_days, solo agregar: si GFW cambia un día (llegan datos tarde), va una versión nueva de todas las celdas de ese día con su propia available_at y la vieja no se toca. En un backtest un día se usa solo si available_at ≤ cierre de la vela; nunca desde date. Es contexto: no suma al puntaje. Lo escribe Python (cfds_intel.chokepoints gfw). Licencia CC BY-NC 4.0, uso no comercial; atribución obligatoria «Powered by Global Fishing Watch».",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "zone_id",
+    "chokepoint_id",
+    "date",
+    "lat",
+    "lon",
+    "hours",
+    "vessels",
+    "vessel_types",
+    "dataset",
+    "available_at"
+  ],
+  "properties": {
+    "zone_id": {
+      "description": "El paso (chokepointN) o el id de la ruta clave ([[ais.lane]] de config/chokepoints.toml) cuya caja se pidió.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+    },
+    "chokepoint_id": {
+      "description": "Igual a zone_id cuando la zona es un paso; null en una ruta clave.",
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^chokepoint[0-9]{1,3}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "date": {
+      "description": "Día del dato (AAAA-MM-DD, UTC) según GFW. Solo informativo: nunca es hora de disponibilidad.",
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+    },
+    "lat": {
+      "description": "Latitud del centro de la celda (décimas de grado, según GFW).",
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90
+    },
+    "lon": {
+      "description": "Longitud del centro de la celda.",
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180
+    },
+    "hours": {
+      "description": "Horas de presencia de buques en la celda ese día (campo hours de GFW, suma de los tipos pedidos).",
+      "type": "number",
+      "minimum": 0
+    },
+    "vessels": {
+      "description": "Buques distintos en la celda ese día (campo vesselIDs de GFW, suma de los tipos pedidos).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "vessel_types": {
+      "description": "Tipos de buque de GFW incluidos, separados por coma y en orden (config [gfw] vessel_types; GFW no separa buques tanque de carga).",
+      "type": "string",
+      "pattern": "^[a-z_]+(,[a-z_]+)*$",
+      "maxLength": 200
+    },
+    "dataset": {
+      "description": "Conjunto y versión que devolvió GFW, por ejemplo 'public-global-presence:v3.0'.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "available_at": {
+      "description": "Hora UTC en que terminó nuestra descarga (nunca la fecha del dato).",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  }
+}

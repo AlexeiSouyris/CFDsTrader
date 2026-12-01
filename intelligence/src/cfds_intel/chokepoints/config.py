@@ -41,6 +41,40 @@ class ConflictConfig:
     window_days: int
 
 
+GFW_VESSEL_TYPES = (
+    "carrier",
+    "seismic_vessel",
+    "passenger",
+    "other",
+    "support",
+    "bunker",
+    "gear",
+    "cargo",
+    "fishing",
+    "other_non_fishing",
+    "insufficient_data",
+)
+"""Tipos que acepta el filtro de GFW (reference-data, «Vessel types supported», 01-12-2026)."""
+
+
+@dataclass(frozen=True)
+class GfwConfig:
+    """Global Fishing Watch «AIS vessel presence» (ADR 0025 §1)."""
+
+    report_url: str
+    dataset: str
+    vessel_types: tuple[str, ...]
+    spatial_resolution: str
+    days_back: int
+    include_lanes: bool
+    timeout_secs: int
+    min_interval_secs: float
+    user_agent: str
+    citation: str
+    citation_url: str
+    retention_days: int
+
+
 @dataclass(frozen=True)
 class Lane:
     """Ruta clave: una caja [sur, oeste, norte, este] donde también se guardan buques (#1032)."""
@@ -145,6 +179,7 @@ class ChokepointsConfig:
     conflict: ConflictConfig
     chokepoints: tuple[Chokepoint, ...]
     ais: AisConfig
+    gfw: GfwConfig
 
     def by_id(self) -> dict[str, Chokepoint]:
         return {c.id: c for c in self.chokepoints}
@@ -236,7 +271,52 @@ def load_config(text: str) -> ChokepointsConfig:
     if len({c.id for c in out}) != len(out):
         raise ChokepointConfigError("hay un id de paso repetido")
     return ChokepointsConfig(
-        portwatch=portwatch, conflict=conflict, chokepoints=tuple(out), ais=ais
+        portwatch=portwatch,
+        conflict=conflict,
+        chokepoints=tuple(out),
+        ais=ais,
+        gfw=_gfw(raw.get("gfw")),
+    )
+
+
+def _gfw(g: object) -> GfwConfig:
+    if not isinstance(g, dict):
+        raise ChokepointConfigError("falta [gfw]")
+    url = _str(g.get("report_url"), "gfw.report_url")
+    if not url.startswith("https://") or url.endswith("/"):
+        raise ChokepointConfigError("gfw.report_url: https:// y sin / al final")
+    types = g.get("vessel_types")
+    if (
+        not isinstance(types, list)
+        or not types
+        or any(t not in GFW_VESSEL_TYPES for t in types)
+        or len(set(types)) != len(types)
+    ):
+        raise ChokepointConfigError(
+            f"gfw.vessel_types: lista sin repetidos de {', '.join(GFW_VESSEL_TYPES)}"
+        )
+    res = g.get("spatial_resolution")
+    if res not in ("LOW", "HIGH"):
+        raise ChokepointConfigError("gfw.spatial_resolution: LOW o HIGH")
+    lanes = g.get("include_lanes")
+    if not isinstance(lanes, bool):
+        raise ChokepointConfigError("gfw.include_lanes: true o false")
+    cite_url = _str(g.get("citation_url"), "gfw.citation_url")
+    if not cite_url.startswith("https://"):
+        raise ChokepointConfigError("gfw.citation_url: https://")
+    return GfwConfig(
+        report_url=url,
+        dataset=_str(g.get("dataset"), "gfw.dataset"),
+        vessel_types=tuple(sorted(types)),
+        spatial_resolution=res,
+        days_back=_int(g.get("days_back"), "gfw.days_back", 5, 90),
+        include_lanes=lanes,
+        timeout_secs=_int(g.get("timeout_secs"), "gfw.timeout_secs", 1, 600),
+        min_interval_secs=_num(g.get("min_interval_secs"), "gfw.min_interval_secs", 0, 60),
+        user_agent=_str(g.get("user_agent"), "gfw.user_agent"),
+        citation=_str(g.get("citation"), "gfw.citation"),
+        citation_url=cite_url,
+        retention_days=_int(g.get("retention_days"), "gfw.retention_days", 31, 3650),
     )
 
 

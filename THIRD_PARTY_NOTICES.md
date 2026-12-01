@@ -32,6 +32,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Global Fishing Watch (datos)
+
+- Origen: API 4Wings de Global Fishing Watch, conjunto «AIS vessel presence» (`public-global-presence:latest`), https://globalfishingwatch.org/our-apis/ (términos leídos el 01-12-2026).
+- Qué se usa (#1106, ADR 0025): horas de presencia y buques distintos por celda de 0,1° y por día en la caja de cada paso estrecho (`python -m cfds_intel.chokepoints gfw`, tabla `chokepoint_presence_days`). No se copia código.
+- Licencia de los datos: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), **solo uso no comercial**, según los términos de uso de las APIs de GFW (sección 1.C). La clave es personal y no puede ir en una web pública (sección 2.G).
+- Atribución obligatoria (sección 3, A.1): la UI muestra «Powered by Global Fishing Watch.» con enlace a https://globalfishingwatch.org en toda vista que use estos datos.
+
 ## Natural Earth (vía world-atlas)
 
 - Origen: https://www.naturalearthdata.com (tierra 1:10m y 1:50m), empaquetada en TopoJSON por `world-atlas@2.0.2` (https://github.com/topojson/world-atlas), dependencia fija de `ui/`.

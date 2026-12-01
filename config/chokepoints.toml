@@ -22,6 +22,34 @@ backfill_from_year = 2019
 quad_classes = [4]
 window_days = 7
 
+# Global Fishing Watch, «AIS vessel presence» (ADR 0025 §1, #1106). API 4Wings, leída el
+# 01-12-2026 (globalfishingwatch.org/our-apis/documentation/docs/v3/4wings y .../4wings/report):
+# POST <report_url>?spatial-resolution&temporal-resolution=DAILY&group-by=GEARTYPE&datasets[0]&
+# filters[0]&date-range=AAAA-MM-DD,AAAA-MM-DD&format=JSON, cuerpo {"geojson": <polígono>},
+# encabezado Authorization: Bearer <GFW_API_KEY>. Un solo reporte a la vez por clave (si no, 429);
+# 50 000 pedidos por día. Respuesta {"entries": [{"<conjunto:versión>": [{date, lat, lon, hours,
+# vesselIDs, vessel_type}]}]}. Datos desde 2012 hasta hace 96 h. Licencia CC BY-NC 4.0: uso no
+# comercial y atribución «Powered by Global Fishing Watch» con enlace en la UI.
+[gfw]
+report_url = "https://gateway.api.globalfishingwatch.org/v3/4wings/report"
+dataset = "public-global-presence:latest"
+# Tipos de GFW (reference-data, «Vessel types supported»). GFW no separa buques tanque de carga.
+vessel_types = ["cargo"]
+# LOW = celdas de 0,1° (HIGH = 0,01°, demasiadas celdas para el globo).
+spatial_resolution = "LOW"
+# Cada corrida vuelve a pedir estos días hacia atrás: GFW completa los días con atraso.
+days_back = 10
+# También las cajas de [[ais.lane]] (muchas más celdas: el golfo Pérsico tiene miles).
+include_lanes = false
+timeout_secs = 120
+# Espera entre reportes (GFW acepta uno a la vez por clave).
+min_interval_secs = 2.0
+user_agent = "CFDsTrader/1.0 (investigación no comercial)"
+citation = "Powered by Global Fishing Watch"
+citation_url = "https://globalfishingwatch.org"
+# Días de datos que se guardan (mínimo 31); lo más viejo lo borra cada corrida.
+retention_days = 400
+
 # Un bloque por paso. `id` y `portname` son los de PortWatch (PortWatch_chokepoints_database,
 # leído el 30-11-2026). `lon`/`lat` solo sirven para dibujar el globo. `countries` = países
 # ribereños en FIPS 10-4 (el código de GDELT): gdelt_events no tiene coordenadas, así que

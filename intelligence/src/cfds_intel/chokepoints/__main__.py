@@ -4,6 +4,7 @@
 CFDS_DATA_MACHINE=1 DATABASE_URL=... uv run python -m cfds_intel.chokepoints portwatch
 CFDS_DATA_MACHINE=1 DATABASE_URL=... uv run python -m cfds_intel.chokepoints portwatch --backfill
 CFDS_DATA_MACHINE=1 DATABASE_URL=... uv run python -m cfds_intel.chokepoints conflict
+CFDS_DATA_MACHINE=1 GFW_API_KEY=... DATABASE_URL=... uv run python -m cfds_intel.chokepoints gfw
 CFDS_DATA_MACHINE=1 AISSTREAM_API_KEY=... uv run python -m cfds_intel.chokepoints ais [--seconds N]
 CFDS_DATA_MACHINE=1 AISSTREAM_API_KEY=... DATABASE_URL=... uv run python -m cfds_intel.chokepoints \
     ais --serve
@@ -20,6 +21,10 @@ CFDS_DATA_MACHINE=1 AISSTREAM_API_KEY=... DATABASE_URL=... uv run python -m cfds
   Sin `AISSTREAM_API_KEY` no se conecta: dice que está apagado y sale con 0.
 - `ais --serve` (#1016): corre siempre (launchd `com.cfdstrader.ais`), se reconecta solo y guarda
   en `ais_positions` con retención y tope de disco de `config/chokepoints.toml`.
+- `gfw` (ADR 0025 §1, #1106): presencia diaria de buques por celda de Global Fishing Watch en la
+  caja de cada paso, los últimos `[gfw] days_back` días (atraso de 72 a 96 h). Para el cron, una
+  vez por día. Sin `GFW_API_KEY` dice «GFW sin clave: apagado» y sale con 0. Sale con 1 si alguna
+  zona falló (las demás se guardan). «Powered by Global Fishing Watch» (CC BY-NC 4.0).
 - Fuente (ADR 0025, #1105): la de `[ais] source` ("aisstream", "datalastic", "myshiptracking" o
   "none"), o la de `--source` para una doble corrida (guarda sin calcular el estado de los pasos).
   Cada fuente pide su clave (`AISSTREAM_API_KEY`, `DATALASTIC_API_KEY`,
@@ -41,6 +46,7 @@ from pathlib import Path
 
 import psycopg
 
+from cfds_intel.chokepoints import gfw
 from cfds_intel.chokepoints.ais import AisError, Tracker, redact, run
 from cfds_intel.chokepoints.ais import Connect as AisConnect
 from cfds_intel.chokepoints.config import SOURCES, ChokepointsConfig, load_config
@@ -55,7 +61,7 @@ ROOT = Path(__file__).resolve().parents[4]
 CONFIG = ROOT / "config" / "chokepoints.toml"
 USAGE = (
     "uso: python -m cfds_intel.chokepoints "
-    "{portwatch [--backfill] | conflict | ais [--seconds N | --serve] [--source FUENTE]}"
+    "{portwatch [--backfill] | conflict | gfw | ais [--seconds N | --serve] [--source FUENTE]}"
 )
 
 Connect = Callable[[], psycopg.Connection]
@@ -134,7 +140,7 @@ def main(
 ) -> int:
     env = dict(os.environ) if env is None else env
     args = argv[1:]
-    ok = args in (["portwatch"], ["portwatch", "--backfill"], ["conflict"])
+    ok = args in (["portwatch"], ["portwatch", "--backfill"], ["conflict"], ["gfw"])
     if not ok and not (args and args[0] == "ais"):
         print(USAGE, file=sys.stderr)
         return 2
@@ -146,6 +152,8 @@ def main(
         return 2
     if args[0] == "ais":
         return _main_ais(args, env, ws_connect, opener=opener)
+    if args[0] == "gfw":
+        return _main_gfw(env, connect, opener)
     try:
         cfg = load_config(CONFIG.read_text())
         with connect() as conn:
@@ -155,6 +163,28 @@ def main(
     except (PortWatchError, OSError, ValueError, psycopg.Error) as e:
         print(f"⚠️  chokepoints {args[0]}: {e}", file=sys.stderr)
         return 1
+
+
+def _main_gfw(env: dict[str, str], connect: Connect, opener: Opener) -> int:
+    key = env.get("GFW_API_KEY", "").strip() or None
+    if key is None:
+        print("GFW sin clave: apagado (falta GFW_API_KEY en el .env, ADR 0025)")
+        return 0
+    try:
+        cfg = load_config(CONFIG.read_text())
+        with connect() as conn:
+            rep = gfw.run(
+                cfg, key, opener, conn, lambda: datetime.now(UTC), lambda m: print(m, flush=True)
+            )
+    except (gfw.GfwError, OSError, ValueError, psycopg.Error) as e:
+        print(f"⚠️  chokepoints gfw: {str(e).replace(key, '[REDACTED]')}", file=sys.stderr)
+        return 1
+    print(
+        f"gfw: {rep.zones} zonas leídas, {rep.failed} con error; {rep.cells} celdas, "
+        f"{rep.changed_days} días nuevos o cambiados, {rep.same_days} iguales; {rep.saved} filas "
+        f"guardadas, {rep.purged} borradas por retención. {cfg.gfw.citation}"
+    )
+    return 1 if rep.failed else 0
 
 
 KEYS = {
