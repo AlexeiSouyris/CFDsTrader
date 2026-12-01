@@ -47,3 +47,39 @@ export const focusedTimeframe = (): string | null => pendingTimeframe
 export function clearFocusedTimeframe() {
   pendingTimeframe = null
 }
+
+/**
+ * El instrumento que la paleta pide para Gráficos (`US100 GP`, #1075): mismo patrón que el del
+ * Terminal (pendiente al montar o evento si Gráficos ya está abierto).
+ */
+export const CHART_EVENT = 'cfdstrader:focus-chart'
+
+let pendingChart: string | null = null
+
+export function focusChart(id: string) {
+  pendingChart = id
+  window.dispatchEvent(new CustomEvent<string>(CHART_EVENT, { detail: id }))
+}
+
+/** El instrumento pendiente para Gráficos, si hay. */
+export const focusedChart = (): string | null => pendingChart
+
+export function clearFocusedChart() {
+  pendingChart = null
+}
+
+/**
+ * El instrumento que la paleta pide para el contexto de mercado (`COT US100`, #1075). Lo lee la
+ * vista de contexto al montar y lo olvida en un efecto (así el modo estricto no lo pierde).
+ */
+let pendingContext: string | null = null
+
+export function focusContext(id: string | null) {
+  pendingContext = id
+}
+
+export const focusedContext = (): string | null => pendingContext
+
+export function clearFocusedContext() {
+  pendingContext = null
+}

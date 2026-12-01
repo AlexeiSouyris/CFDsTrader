@@ -12,6 +12,7 @@ import {
   Bell,
   ChevronDown,
   Clock3,
+  CornerDownLeft,
   Ellipsis,
   House,
   Keyboard,
@@ -46,7 +47,14 @@ import { TOOLS } from '@/lib/analysis-layers'
 import { useInstruments } from '@/lib/liquidity-api'
 import type { InstrumentInfo } from '@/lib/liquidity-contracts'
 import { useDismiss } from '@/lib/floating'
-import { focusInstrument, focusTimeframe, OPEN_SEARCH_EVENT } from '@/lib/terminal-focus'
+import { FUNCTION_CODES, parseCode, type CodeAction } from '@/lib/function-codes'
+import {
+  focusChart,
+  focusContext,
+  focusInstrument,
+  focusTimeframe,
+  OPEN_SEARCH_EVENT,
+} from '@/lib/terminal-focus'
 import { useChartTools } from '@/lib/use-chart-tools'
 import { useCollapsedGroups } from '@/lib/nav-collapse'
 import { cn } from '@/lib/utils'
@@ -922,9 +930,14 @@ const HOME_PARTS = [
  * 2 s a que la vista esté montada; si no aparece, no hace nada.
  */
 function jumpTo(id: string, tries = 40) {
-  const el = document.getElementById(id)
+  jumpToEl(() => document.getElementById(id), tries)
+}
+
+/** Como `jumpTo`, con cualquier elemento (#1075): el primero que devuelva `find`. */
+function jumpToEl(find: () => HTMLElement | null, tries = 40) {
+  const el = find()
   if (!el) {
-    if (tries > 0) window.setTimeout(() => jumpTo(id, tries - 1), 50)
+    if (tries > 0) window.setTimeout(() => jumpToEl(find, tries - 1), 50)
     return
   }
   if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1')
@@ -932,7 +945,14 @@ function jumpTo(id: string, tries = 40) {
   el.focus({ preventScroll: true })
 }
 
+/** El primer título (`h2`/`h3`) que empieza con `text`. */
+const headingStarting = (text: string) => () =>
+  [...document.querySelectorAll<HTMLElement>('h2, h3')].find((h) =>
+    h.textContent?.trim().startsWith(text),
+  ) ?? null
+
 const GROUPS = [
+  'Códigos',
   'Vistas',
   'Instrumentos',
   'Timeframe',
@@ -953,6 +973,8 @@ type Command = {
   icon: LucideIcon
   /** la tecla de función de la vista, si tiene (#708) */
   hotkey?: string
+  /** la paleta sigue abierta (la ayuda de los códigos, #1075, completa lo escrito) */
+  keepOpen?: boolean
   run: () => void
 }
 
@@ -1063,7 +1085,110 @@ function CommandPalette({
   const other = theme === 'dark' ? 'light' : 'dark'
   // Gráficos y Multigráfico (#581, etapa 5) toman el timeframe sin ir al Terminal
   const inCharts = CHART_VIEWS.includes(view)
+  // Códigos de función (#1075): `US100 GP`, `ECO`, `ORMUZ`, `AYUDA GP`… El registro está en
+  // `lib/function-codes.ts`; acá solo se llevan a cabo. Un código de una vista que no existe no se ofrece.
+  const hasView = (id: string) => views.some((v) => v.id === id)
+  const runCode = (a: CodeAction) => {
+    switch (a.kind) {
+      case 'view':
+        onSelect(a.view)
+        return
+      case 'chart':
+        focusChart(a.instrument)
+        onSelect('graficos')
+        return
+      case 'calendar':
+        onSelect('noticias')
+        window.setTimeout(() => jumpToEl(headingStarting('Calendario')), 50)
+        return
+      case 'sweep':
+        onSelect('backtest')
+        window.setTimeout(() => jumpToEl(headingStarting('Barrido de variantes')), 50)
+        return
+      case 'chokepoint': {
+        onSelect('energia')
+        const re = new RegExp(a.match, 'i')
+        window.setTimeout(
+          () =>
+            jumpToEl(
+              () =>
+                [...document.querySelectorAll<HTMLElement>('[data-chokepoint]')].find((el) =>
+                  re.test(el.dataset.chokepoint ?? ''),
+                ) ?? null,
+            ),
+          50,
+        )
+        return
+      }
+      case 'cot':
+        focusContext(a.instrument)
+        onSelect('panel')
+        return
+      case 'help':
+        setQ(a.code ? `${a.code} ` : 'AYUDA ')
+        setMark(null)
+        return
+    }
+  }
+  const usable = (a: CodeAction) => a.kind !== 'view' || hasView(a.view)
+  const parsed = parseCode(
+    q,
+    instruments.map((i) => i.id),
+  )
+  const helpFor =
+    parsed?.action.kind === 'help'
+      ? FUNCTION_CODES.filter(
+          (c) => c.code !== 'AYUDA' && (!parsed.arg || c.code === parsed.arg),
+        ).filter((c) => usable(c.action(c.arg === 'instrument' ? 'US100' : null)))
+      : null
+  const codeCommands: Command[] = helpFor
+    ? helpFor.map((c) => ({
+        key: `help:${c.code}`,
+        keepOpen: c.arg === 'instrument',
+        group: 'Códigos' as const,
+        label: `${c.usage} · ${c.title}`,
+        detail: c.help,
+        text: q,
+        icon: CornerDownLeft,
+        run: () => {
+          // sin argumento obligatorio, se lleva a cabo; con argumento, queda escrito para completarlo
+          if (c.arg === 'instrument') runCode({ kind: 'help', code: c.code })
+          else runCode(c.action(null))
+        },
+      }))
+    : parsed && usable(parsed.action)
+      ? [
+          {
+            key: `code:${parsed.code.code}`,
+            group: 'Códigos' as const,
+            label: `${parsed.arg && parsed.code.arg === 'instrument' ? `${parsed.arg} ` : ''}${parsed.code.code}${parsed.arg && parsed.code.arg !== 'instrument' ? ` ${parsed.arg}` : ''} · ${parsed.code.title}`,
+            detail: parsed.code.help,
+            text: q,
+            icon: CornerDownLeft,
+            run: () => runCode(parsed.action),
+          },
+        ]
+      : // escribiendo el comienzo de un código (dos letras o más), los que empiezan así
+        FUNCTION_CODES.filter(
+          (c) =>
+            q.trim().length >= 2 &&
+            c.code.startsWith(q.trim().toUpperCase()) &&
+            (c.arg === 'instrument' || usable(c.action(null))),
+        ).map((c) => ({
+          key: `code:${c.code}`,
+          keepOpen: c.arg === 'instrument',
+          group: 'Códigos' as const,
+          label: `${c.usage} · ${c.title}`,
+          detail: c.help,
+          text: q,
+          icon: CornerDownLeft,
+          run: () =>
+            c.arg === 'instrument'
+              ? runCode({ kind: 'help', code: c.code })
+              : runCode(c.action(null)),
+        }))
   const all: Command[] = [
+    ...codeCommands,
     ...views.map((v) => ({
       key: `view:${v.id}`,
       group: 'Vistas' as const,
@@ -1205,7 +1330,7 @@ function CommandPalette({
 
   const choose = (item: Command | undefined) => {
     if (!item || chosen.current) return
-    chosen.current = true
+    if (!item.keepOpen) chosen.current = true
     item.run()
   }
 
