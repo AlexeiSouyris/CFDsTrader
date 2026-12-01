@@ -6,7 +6,7 @@
 <dict>
   <key>Label</key><string>com.cfdstrader.copilot</string>
   <key>ProgramArguments</key>
-  <array><string>uv</string><string>run</string><string>python</string><string>-m</string><string>cfds_intel.copilot</string><string>serve</string></array>
+  <array><string>@UV@</string><string>run</string><string>python</string><string>-m</string><string>cfds_intel.copilot</string><string>serve</string></array>
   <key>WorkingDirectory</key><string>@ROOT@/intelligence</string>
   <key>EnvironmentVariables</key>
   <dict>

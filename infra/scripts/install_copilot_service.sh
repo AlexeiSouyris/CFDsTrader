@@ -19,7 +19,7 @@ fi
 UV_DIR=$(dirname "$(command -v uv)")
 P="$UV_DIR:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 mkdir -p "$AGENTS" "$ROOT/logs"
-sed -e "s#@ROOT@#$ROOT#g" -e "s#@PATH@#$P#g" "$ROOT/infra/launchd/com.cfdstrader.copilot.plist" > "$PLIST"
+sed -e "s#@ROOT@#$ROOT#g" -e "s#@PATH@#$P#g" -e "s#@UV@#$(command -v uv)#g" "$ROOT/infra/launchd/com.cfdstrader.copilot.plist" > "$PLIST"
 plutil -lint "$PLIST" >/dev/null
 launchctl bootstrap "gui/$UID_" "$PLIST"
 echo "✅ copiloto instalado (log en logs/copilot.log)"
