@@ -177,6 +177,29 @@ max_days = 400
 # «Lente Bruni» del gráfico (#968): GET /api/v1/bruni_lens. Educativa, no es una señal de operar:
 # muestra vela a vela las reglas medibles de Bruni que congeló el programa 4 (valores de
 # config/research.toml), que no pasaron (R029, R030, R033). Parámetros de VISTA, no de trading.
+# Línea de tiempo de eventos sobre el gráfico (#1034, épica #1031): GET /api/v1/chart/events.
+# Cada evento va en su hora de publicación o disponibilidad, nunca en la del hecho (CLAUDE.md §5b).
+# Contexto, no señal: nada de esto decide ni envía órdenes.
+[chart_events]
+# Sin ?from, el rango empieza estos días antes de ahora (o de ?to).
+default_days = 14
+# El rango from..to más largo que se acepta, en días (1..=400).
+max_days = 120
+# Tope de eventos por respuesta (1..=5000); si hay más, quedan los más nuevos y `truncated`.
+max_events = 1500
+# Impactos del calendario económico que se marcan (low, medium, high).
+macro_impacts = ["high"]
+# Países del calendario que se marcan (ISO 3166-1 alfa-2; EU = zona euro). Vacío = todos.
+macro_countries = ["US", "EU", "DE", "GB", "JP", "CN"]
+# Feeds de noticias de bancos centrales que se marcan ("fuente:feed" de config/news.toml).
+news_feeds = ["fed:press_monetary", "ecb:press"]
+# Un lote de 15 minutos de GDELT es un pico con al menos estos eventos guardados (>= 1). Un valor
+# para ajustar con el uso: depende de los códigos CAMEO y del mínimo de artículos de
+# config/gdelt.toml.
+gdelt_min_events = 40
+# Velas cerradas después del evento con que se mide el movimiento del precio (1..=500, en orden).
+move_bars = [1, 4]
+
 [bruni_lens]
 # Solo donde se congelaron y probaron las reglas: US100 (con el NQ de Databento o el MNQ de IBKR).
 instruments = ["US100"]

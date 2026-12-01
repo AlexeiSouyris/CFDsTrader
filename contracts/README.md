@@ -77,6 +77,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`fvg_event.v1`](fvg_event.v1.schema.json) | FVG event v1 | Un fair value gap (definición de la spec §5.4) con su creación, toque, mitad, llenado, vencimiento y reacción, evaluado con velas cerradas hasta as_of (spec §5… |
 | [`fx_rate.v1`](fx_rate.v1.schema.json) | FX rate v1 | Un tipo de cambio diario de referencia, tal como lo publicó la fuente (ADR 0013 §4 |
 | [`gateway_calendar.v1`](gateway_calendar.v1.schema.json) | Gateway calendar v1 | Respuesta de GET /api/v1/calendar[?from=<UTC>][&to=<UTC>] del gateway (#600) |
+| [`gateway_chart_events.v1`](gateway_chart_events.v1.schema.json) | Gateway chart events v1 | Respuesta de GET /api/v1/chart/events?instrument=<id>&timeframe=<15m\|1h\|1d>[&source=<ig\|futures\|ibkr>][&from=<UTC>][&to=<UTC>] del gateway (#1034, épica #1031) |
 | [`gateway_chokepoints.v1`](gateway_chokepoints.v1.schema.json) | Gateway chokepoints v1 | Respuesta de GET /api/v1/chokepoints del gateway (ADR 0022, #998) |
 | [`gateway_energy.v1`](gateway_energy.v1.schema.json) | Gateway energy v1 | Respuesta de GET /api/v1/energy del gateway (#882) |
 | [`gateway_ibkr_bars.v1`](gateway_ibkr_bars.v1.schema.json) | Gateway IBKR bars v1 | Respuesta de GET /api/v1/ibkr/bars?instrument=<id>&timeframe=<tf>[&limit=<n>][&before=<UTC>] del gateway (#551) |

@@ -15,8 +15,12 @@
 //! - Estadísticas de liquidez (#231): eventos de FVG, gaps de apertura, desequilibrio y
 //!   agregados por corrida ([`PgStore::insert_fvg_events`] y siguientes), de solo agregar.
 //!
+//! - Línea de tiempo del gráfico (#1034): pronósticos, datos reales, publicaciones de la EIA y
+//!   lotes de GDELT ([`PgStore::calendar_estimates_between`] y siguientes), solo lectura.
+//!
 //! Las migraciones viven en `infra/migrations/` y se aplican con [`PgStore::migrate`].
 
+mod chart_events;
 mod chokepoints;
 mod economic_events;
 mod eia_values;
@@ -42,6 +46,7 @@ pub mod test_db;
 mod tradingview_alerts;
 mod vessels;
 
+pub use chart_events::{EiaReleaseRow, GdeltBatchCount};
 pub use chokepoints::{ConflictCountRow, TransitDayRow};
 pub use eia_values::EiaValueRow;
 pub use futures_candles::{CandleFeed, IbkrFeed};

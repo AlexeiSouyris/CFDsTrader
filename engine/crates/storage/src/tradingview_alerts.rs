@@ -132,4 +132,28 @@ impl PgStore {
         .await?;
         Ok(rows.into_iter().map(from_row).collect())
     }
+
+    /// Las alertas recibidas en `[from, to]` y hasta `received_until`, en orden de llegada
+    /// (#1034, la línea de tiempo del gráfico). Como mucho `limit`, las más viejas primero.
+    pub async fn tradingview_alerts_between(
+        &self,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+        received_until: DateTime<Utc>,
+        limit: u32,
+    ) -> Result<Vec<TradingViewAlert>, StorageError> {
+        let rows: Vec<Row> = sqlx::query_as(
+            "SELECT seq, received_at, ticker, exchange, interval, price, alert_time, message
+             FROM tradingview_alerts
+             WHERE received_at >= $1 AND received_at <= $2 AND received_at <= $3
+             ORDER BY received_at, seq LIMIT $4",
+        )
+        .bind(from)
+        .bind(to)
+        .bind(received_until)
+        .bind(i64::from(limit))
+        .fetch_all(self.pool())
+        .await?;
+        Ok(rows.into_iter().map(from_row).collect())
+    }
 }
