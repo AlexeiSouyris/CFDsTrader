@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/tanker_estimate.v1.schema.json",
+  "title": "Tanker estimate v1",
+  "description": "Una foto de un buque tanque, calculada por Python (cfds_intel.tankers snapshot, config/tankers.toml, #1048) con las tablas AIS del ADR 0022. Tabla tanker_estimates, solo agregar, una fila por buque y cálculo. La carga es una ESTIMACIÓN por el calado que declara la tripulación y las medidas del buque (adaptado de Tanker Tracker, MIT), no una medición. El posible almacenamiento flotante y el cruce con sanciones (ADR 0024) son contexto con incertidumbre, no una señal.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "mmsi": {
+      "type": "string",
+      "pattern": "^[0-9]{9}$"
+    },
+    "computed_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+      "description": "Hora UTC del cálculo; solo usa datos con hora ≤ computed_at."
+    },
+    "imo": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "name": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "tanker_crude",
+        "tanker_product",
+        "tanker"
+      ]
+    },
+    "lat": {
+      "type": "number",
+      "minimum": -90,
+      "maximum": 90
+    },
+    "lon": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180
+    },
+    "zone_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+    },
+    "position_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+      "description": "Hora de la última posición usada (≤ computed_at)."
+    },
+    "draught": {
+      "oneOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "load_state": {
+      "type": "string",
+      "enum": [
+        "laden",
+        "partly_laden",
+        "ballast",
+        "unknown"
+      ]
+    },
+    "reason": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Por qué es unknown (sin medidas, sin calado, amarrado, calado que no encaja)."
+    },
+    "warning": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Aviso, por ejemplo calado sin cambios en stale_draught_days."
+    },
+    "size_class": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "deadweight_t": {
+      "oneOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "load_fraction": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "cargo_t": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "barrels_low": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "barrels_high": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "basis": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "class",
+            "history"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "class = calados típicos de la clase; history = los calados mínimo y máximo propios del buque."
+    },
+    "stationary_since": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Desde cuándo está quieto sin cortes (sog ≤ max_knots, no amarrado, huecos ≤ max_gap_hours)."
+    },
+    "floating_storage": {
+      "type": "boolean",
+      "description": "Posible almacenamiento flotante: cargado y quieto al menos min_days."
+    },
+    "sanction_list_at": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Hora de publicación de la lista con la que coincidió (null si no coincide o la fuente está apagada)."
+    },
+    "sanction_name": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sanction_programs": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "mmsi",
+    "computed_at",
+    "imo",
+    "name",
+    "category",
+    "lat",
+    "lon",
+    "zone_id",
+    "position_at",
+    "draught",
+    "load_state",
+    "reason",
+    "warning",
+    "size_class",
+    "deadweight_t",
+    "load_fraction",
+    "cargo_t",
+    "barrels_low",
+    "barrels_high",
+    "basis",
+    "stationary_since",
+    "floating_storage",
+    "sanction_list_at",
+    "sanction_name",
+    "sanction_programs"
+  ]
+}

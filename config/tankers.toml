@@ -1,0 +1,123 @@
+# Buques tanque: carga estimada, posible almacenamiento flotante y sanciones (#1048).
+#
+# Adaptado de Tanker Tracker (github.com/lmillan1216/tanker-tracker, MIT; ver THIRD_PARTY_NOTICES.md).
+# Usa las tablas AIS del ADR 0022 (`ais_positions`, `ais_vessel_statics`). La lista de sanciones es
+# una fuente nueva: ADR 0024, apagada hasta que el dueño la apruebe.
+#
+# La carga NO es una medición: sale del calado que declara la tripulación y de las medidas del
+# buque. Valores típicos por clase, aproximados a propósito.
+
+[snapshot]
+# Cada cuántos minutos corre `python -m cfds_intel.tankers snapshot` en el cron.
+every_minutes = 60
+# Categorías de `ais_vessel_statics` que se estiman (el gas tiene otro casco: no se estima).
+categories = ["tanker_crude", "tanker_product", "tanker"]
+# Solo buques con posición en las últimas N horas.
+max_report_age_hours = 24
+# Historia de calado y de posiciones que se mira hacia atrás.
+lookback_days = 30
+# Las filas de `tanker_estimates` se borran pasados estos días.
+retention_days = 90
+
+[estimate]
+seawater_density_t_m3 = 1.025
+# Parte del porte bruto que es carga (el resto es combustible, agua y provisiones).
+cargo_share_of_deadweight = 0.95
+# Barriles por tonelada: crudo pesado a liviano. Se muestra como rango.
+barrels_per_tonne_low = 6.9
+barrels_per_tonne_high = 7.6
+# Fracción de carga desde la que se dice «cargado» y «parcialmente cargado».
+laden_from = 0.75
+partly_laden_from = 0.25
+# Se confía en el rango propio del buque cuando osciló entre cargado y vacío durante estos días.
+history_min_days = 14
+# Aviso si el calado no cambió en estos días.
+stale_draught_days = 30
+# AIS nav_status 5 = amarrado: puede estar cargando o descargando, no se estima.
+moored_status = 5
+
+# Clases por eslora y manga mínimas; gana la primera que encaja. laden_draught_m = 0 → escala con
+# la eslora (0,068 × eslora entre perpendiculares, mínimo 3 m).
+[[size_class]]
+name = "VLCC"
+min_length_m = 300
+min_beam_m = 55
+laden_draught_m = 21.0
+block_coefficient = 0.83
+lightship_fraction = 0.13
+
+[[size_class]]
+name = "Suezmax"
+min_length_m = 260
+min_beam_m = 45
+laden_draught_m = 17.0
+block_coefficient = 0.82
+lightship_fraction = 0.13
+
+[[size_class]]
+name = "Aframax / LR2"
+min_length_m = 225
+min_beam_m = 40
+laden_draught_m = 14.8
+block_coefficient = 0.82
+lightship_fraction = 0.13
+
+[[size_class]]
+name = "Panamax / LR1"
+min_length_m = 210
+min_beam_m = 30
+laden_draught_m = 13.8
+block_coefficient = 0.81
+lightship_fraction = 0.16
+
+[[size_class]]
+name = "MR"
+min_length_m = 165
+min_beam_m = 27
+laden_draught_m = 12.8
+block_coefficient = 0.80
+lightship_fraction = 0.18
+
+[[size_class]]
+name = "Handysize"
+min_length_m = 120
+min_beam_m = 0
+laden_draught_m = 0
+block_coefficient = 0.78
+lightship_fraction = 0.22
+
+[[size_class]]
+name = "Buque tanque chico"
+min_length_m = 0
+min_beam_m = 0
+laden_draught_m = 0
+block_coefficient = 0.75
+lightship_fraction = 0.28
+
+# Barcaza tanque fluvial (tipo Rin): manga ≤ max_beam_m y eslora ≥ min_length_to_beam × manga.
+[inland_barge]
+name = "Barcaza tanque fluvial"
+min_length_m = 50
+max_beam_m = 12
+min_length_to_beam = 7
+laden_draught_m = 3.5
+ballast_draught_m = 1.4
+block_coefficient = 0.85
+lightship_fraction = 0.20
+
+# Posible almacenamiento flotante: cargado, quieto (sog ≤ max_knots, sin estar amarrado) durante al
+# menos min_days seguidos, sin huecos de más de max_gap_hours entre posiciones, y visto en las
+# últimas max_report_age_hours de [snapshot]. En la industria se usan cortes de 7 a 20+ días: por
+# eso es «posible». Solo se ve en las zonas que escucha el AIS (pasos y rutas de chokepoints.toml).
+[floating_storage]
+min_days = 7
+max_knots = 0.5
+max_gap_hours = 48
+
+# Lista SDN de OFAC (ADR 0024, propuesta). Apagada: con false no se hace ningún pedido.
+[sanctions]
+enabled = false
+url = "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV"
+user_agent = "cfds-intel/0.1 (automated data reader)"
+timeout_secs = 120
+refresh_hours = 24
