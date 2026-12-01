@@ -18,6 +18,8 @@
     reason = "solo estadísticos y porcentajes para mostrar; el dinero se calcula en Decimal"
 )]
 
+#[path = "common/args.rs"]
+mod args;
 #[path = "common/news_filter.rs"]
 mod news_filter;
 #[path = "common/prepare.rs"]
@@ -30,6 +32,7 @@ mod study;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+use args::take;
 use cfds_backtest::research::{
     Plan, ResearchConfig, buy_and_hold_returns, intraday_momentum_plans, stats, trend_plans,
 };
@@ -53,13 +56,6 @@ const FAMILIES: [&str; 2] = [
     "B (momentum intradía: primera media hora → última media hora)",
 ];
 const SHORT: [&str; 2] = ["A", "B"];
-
-fn take(args: &mut Vec<String>, name: &str) -> Option<String> {
-    let i = args.iter().position(|a| a == name)?;
-    let v = args.get(i + 1).cloned();
-    args.drain(i..(i + 2).min(args.len()));
-    v
-}
 
 fn sharpe(xs: &[f64]) -> f64 {
     match (stats::mean(xs), stats::std_dev(xs)) {

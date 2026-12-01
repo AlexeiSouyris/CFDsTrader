@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 
 use cfds_core::candle::utc_z;
 use cfds_core::{Candle, InstrumentId, decimal_str};
-use cfds_indicators::{Trend, ema, sma, wilder_atr};
+use cfds_indicators::{ema, sma, wilder_atr};
 use cfds_market_data::{
     CandleSources, ExchangeCalendar, Session, TradingWindowConfig, ValidationConfig, check_series,
     decision_flags, trading_window,
@@ -33,6 +33,7 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
 use crate::analysis::option_vec;
+use crate::export::{side_name, trend_name};
 use crate::lab::{Average, EntryCondition, LabSeries, ValidSpec, plans_from_spec, run_setup};
 use crate::research::{StudyExit, StudyTrade, run_plans};
 use crate::{
@@ -339,23 +340,6 @@ mod signed_vec {
     }
 }
 
-fn side_name(s: Side) -> String {
-    match s {
-        Side::Long => "long",
-        Side::Short => "short",
-    }
-    .into()
-}
-
-fn trend_name(t: Trend) -> String {
-    match t {
-        Trend::Up => "up",
-        Trend::Down => "down",
-        Trend::Neutral => "neutral",
-    }
-    .into()
-}
-
 /// Mismos nombres que `outcome.v1` y `chart_export.v1`.
 fn reason_name(r: CloseReason) -> &'static str {
     match r {
@@ -580,7 +564,11 @@ pub fn timeline(i: &ReplayInputs) -> Result<Timeline, ReplayError> {
             let bands = vec![ReplayBand {
                 id: "trend_1h".into(),
                 label: "Tendencia de 1h (última vela cerrada)".into(),
-                values: a.trend_1h().iter().map(|t| t.map(trend_name)).collect(),
+                values: a
+                    .trend_1h()
+                    .iter()
+                    .map(|t| t.map(|t| trend_name(t).to_owned()))
+                    .collect(),
             }];
             (raws, lines, bands, i.setup.clone())
         }
@@ -619,7 +607,7 @@ pub fn timeline(i: &ReplayInputs) -> Result<Timeline, ReplayError> {
     let mut trades = Vec::with_capacity(raws.len());
     let mut events = Vec::new();
     for (id, r) in raws.iter().enumerate() {
-        let side = side_name(r.side);
+        let side = side_name(r.side).to_owned();
         let net_account = setup.to_account(r.net_pnl, r.closed_at)?;
         let close_index = r.exits.last().map_or(r.entry_index, |e| e.0);
         let event = |index: usize, at, kind, price, reason: Option<String>| ReplayEvent {

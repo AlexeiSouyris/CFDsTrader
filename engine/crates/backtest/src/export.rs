@@ -114,21 +114,19 @@ pub struct AtSignal {
     pub trend_1h: Option<String>,
 }
 
-fn trend_name(t: Trend) -> String {
+pub(crate) fn trend_name(t: Trend) -> &'static str {
     match t {
         Trend::Up => "up",
         Trend::Down => "down",
         Trend::Neutral => "neutral",
     }
-    .into()
 }
 
-fn side_name(s: Side) -> String {
+pub(crate) fn side_name(s: Side) -> &'static str {
     match s {
         Side::Long => "long",
         Side::Short => "short",
     }
-    .into()
 }
 
 /// Mismos nombres que `proposal.v1`.
@@ -188,7 +186,7 @@ pub fn chart_export(
             close: c.close,
             sma: a.sma()[t],
             atr: a.atr()[t],
-            trend_1h: a.trend_1h()[t].map(trend_name),
+            trend_1h: a.trend_1h()[t].map(|t| trend_name(t).to_owned()),
             long_score: score_at(t, Side::Long)?,
             short_score: score_at(t, Side::Short)?,
         });
@@ -211,7 +209,7 @@ pub fn chart_export(
         .trades
         .iter()
         .map(|t| ExportTrade {
-            side: side_name(t.side),
+            side: side_name(t.side).to_owned(),
             signal_index: t.signal_index,
             entry_index: t.entry_index,
             entry_price: t.entry_price,
@@ -242,7 +240,7 @@ pub fn chart_export(
                 close: m15[t.signal_index].close,
                 sma: a.sma()[t.signal_index],
                 atr: a.atr()[t.signal_index],
-                trend_1h: a.trend_1h()[t.signal_index].map(trend_name),
+                trend_1h: a.trend_1h()[t.signal_index].map(|t| trend_name(t).to_owned()),
             },
         })
         .collect();

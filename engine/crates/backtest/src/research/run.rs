@@ -18,6 +18,7 @@ use chrono::{DateTime, Datelike, Days, NaiveDate, Utc, Weekday};
 use rust_decimal::Decimal;
 
 use super::Plan;
+use crate::exits::side_sign;
 use crate::{
     Execution, RunError, Setup, basis_carry, commission, fill_price, funding_cutoffs, funding_over,
 };
@@ -152,13 +153,6 @@ pub struct StudyRun {
     pub through_cap: Vec<usize>,
 }
 
-fn sign(side: Side) -> Decimal {
-    match side {
-        Side::Long => Decimal::ONE,
-        Side::Short => Decimal::NEGATIVE_ONE,
-    }
-}
-
 /// Recorre una pata desde la vela de entrada hasta `exit_index`: en cada vela, primero el gap
 /// por la apertura, después el stop, después el objetivo (si hay), después el cierre forzado y
 /// la salida planificada. Si una vela toca el stop y el objetivo, se supone el stop. Devuelve la
@@ -263,7 +257,7 @@ pub fn execute_plan(
         funding -= basis_carry(side, entry_mid, size, &cutoffs, basis, &setup.costs)
             .map_err(RunError::MissingFundingRate)?;
     }
-    let s = sign(side);
+    let s = side_sign(side);
     let mid_pnl = size * (exit_mid - entry_mid) * s;
     let gross_pnl = size * (exit_price - entry_price) * s;
     Ok(StudyTrade {

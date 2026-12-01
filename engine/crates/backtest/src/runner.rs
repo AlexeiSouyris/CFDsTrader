@@ -23,6 +23,7 @@ use chrono::{DateTime, NaiveTime, Utc};
 use chrono_tz::Tz;
 use rust_decimal::Decimal;
 
+use crate::exits::side_sign;
 use crate::{
     AccountFx, BacktestConfig, Execution, ExitReason, FundingRates, FuturesBasis, InstrumentCosts,
     Market, PortfolioError, Trade, basis_carry, commission, fill_price, funding_cutoffs,
@@ -191,13 +192,6 @@ pub enum RunError {
     MissingFxRate(DateTime<Utc>),
 }
 
-fn sign(side: Side) -> Decimal {
-    match side {
-        Side::Long => Decimal::ONE,
-        Side::Short => Decimal::NEGATIVE_ONE,
-    }
-}
-
 /// Elige la señal del cierre de `t`: la candidata de mayor puntaje; con empate, ninguna.
 /// `news` da el ajuste de noticias de cada dirección en esa vela (spec §9, #194).
 pub fn choose(
@@ -287,7 +281,7 @@ pub fn execute(
         )),
     }
 
-    let s = sign(side);
+    let s = side_sign(side);
     let entry_time = entry_candle.start;
     let mut commission_total = commission(&setup.costs, size, entry_price);
     let (mut funding_total, mut mid_pnl, mut gross_pnl) =

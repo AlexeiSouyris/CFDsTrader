@@ -265,7 +265,7 @@ fn a_smaller_body_a_gap_or_an_excluded_day_give_no_signal() {
     missing.remove(18);
     assert!(plans_for(&missing, &BTreeSet::new(), BodyThreshold::Points(dec!(15))).is_empty());
     // Velas del impulso no válidas (mecha más larga que el cuerpo): no hay señal.
-    let mut wick = m15.clone();
+    let mut wick = m15;
     wick[16].high = dec!(1040);
     assert!(plans_for(&wick, &BTreeSet::new(), BodyThreshold::Points(dec!(15))).is_empty());
 }

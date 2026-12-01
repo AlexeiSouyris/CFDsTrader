@@ -512,7 +512,7 @@ fn a_leg_checks_the_gap_then_the_stop_then_the_exits() {
         simulate_leg(Side::Long, 1, dec!(99), None, 4, &m15, &none),
         Some((2, dec!(98.5), StudyExit::StopGap))
     );
-    let mut force = none.clone();
+    let mut force = none;
     force[1] = true;
     assert_eq!(
         simulate_leg(

@@ -27,6 +27,7 @@ use cfds_strategy::{Analysis, Component, Configs, ScoreError, Side, TriggerKind}
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 
+use crate::exits::side_sign;
 use crate::{ExitConfig, ExitReason, Trade, choose, simulate};
 
 /// Todo lo fijo para contar propuestas de un instrumento.
@@ -219,13 +220,6 @@ pub fn proposals(
         });
     }
     Ok(report)
-}
-
-fn side_sign(side: Side) -> Decimal {
-    match side {
-        Side::Long => Decimal::ONE,
-        Side::Short => Decimal::NEGATIVE_ONE,
-    }
 }
 
 /// Conteo de un grupo de propuestas.

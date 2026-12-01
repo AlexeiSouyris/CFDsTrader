@@ -19,6 +19,8 @@
 
 #[path = "common/alpha_verdict.rs"]
 mod alpha_verdict;
+#[path = "common/args.rs"]
+mod args;
 #[path = "common/news_filter.rs"]
 mod news_filter;
 #[path = "common/prepare.rs"]
@@ -32,6 +34,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use alpha_verdict::{Series, verdict};
+use args::take;
 use cfds_backtest::research::{
     CalendarRow, EventWindow, ReleaseStatus, ResearchConfig, Skip, event_schedule, managed_returns,
     pre_fomc_windows, stats,
@@ -47,13 +50,6 @@ macro_rules! cfg {
     ($f:literal) => {
         include_str!(concat!("../../../../config/", $f))
     };
-}
-
-fn take(args: &mut Vec<String>, name: &str) -> Option<String> {
-    let i = args.iter().position(|a| a == name)?;
-    let v = args.get(i + 1).cloned();
-    args.drain(i..(i + 2).min(args.len()));
-    v
 }
 
 fn series_of(by_month: &BTreeMap<(i32, u32), Decimal>, months: &[(i32, u32)]) -> (Vec<f64>, usize) {

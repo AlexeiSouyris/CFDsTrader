@@ -251,7 +251,7 @@ fn gaps_are_skipped_and_never_filled() {
 fn research_never_reaches_the_holdout() {
     let s = split();
     assert!(research_period(s.windows[1].validation, &s).is_ok());
-    let mut bad = s.clone();
+    let mut bad = s;
     bad.windows[1].validation.end = utc("2026-02-12T00:00:00Z");
     let m15 = walk(6000, 11);
     let h1 = h1_of(&m15);

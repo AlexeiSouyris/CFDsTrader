@@ -23,6 +23,7 @@ use std::collections::BTreeSet;
 use cfds_core::{Candle, FuturesBar};
 use cfds_market_data::Session;
 use cfds_strategy::Side;
+
 use chrono::{DateTime, NaiveDate, SecondsFormat, Utc};
 use rust_decimal::Decimal;
 use serde::Serialize;
@@ -34,6 +35,7 @@ use super::program4_c::{
     ChampionshipInputs, LensSide, Profile, ProfileContext, championship_lens, profile_contexts,
 };
 use super::{ChampionshipConfig, Program4Config};
+use crate::export::side_name;
 
 /// Lo que necesita la lente. Las velas incluyen el calentamiento (estructura y ATR); la vista
 /// devuelve desde `show_from`.
@@ -76,13 +78,6 @@ impl Status {
 
     fn opt(x: Option<bool>, none: Self) -> Self {
         x.map_or(none, Self::of)
-    }
-}
-
-fn side_name(s: Side) -> &'static str {
-    match s {
-        Side::Long => "long",
-        Side::Short => "short",
     }
 }
 

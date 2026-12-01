@@ -16,6 +16,8 @@
 //!   ella, con una cuenta nueva por índice.
 //! - La cartera es el promedio de los retornos mensuales de los índices. Con `--descriptivo` se
 //!   informa sin aplicar la regla (US2000 con costos supuestos).
+#[path = "common/args.rs"]
+mod args;
 #[path = "common/news_filter.rs"]
 mod news_filter;
 #[path = "common/prepare.rs"]
@@ -25,6 +27,7 @@ mod research_round;
 #[path = "common/study.rs"]
 mod study;
 
+use args::take;
 use cfds_backtest::research::{Plan, ResearchConfig, orb_plans, turn_of_month_plans};
 use cfds_core::InstrumentId;
 use cfds_indicators::wilder_atr;
@@ -41,13 +44,6 @@ macro_rules! cfg {
 }
 
 const FAMILIES: [&str; 2] = ["C (ruptura del rango de apertura)", "D1 (cambio de mes)"];
-
-fn take(args: &mut Vec<String>, name: &str) -> Option<String> {
-    let i = args.iter().position(|a| a == name)?;
-    let v = args.get(i + 1).cloned();
-    args.drain(i..(i + 2).min(args.len()));
-    v
-}
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {

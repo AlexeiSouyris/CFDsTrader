@@ -26,6 +26,8 @@
     reason = "solo el Monte Carlo y los porcentajes para mostrar; el dinero va en Decimal"
 )]
 
+#[path = "common/args.rs"]
+mod args;
 #[path = "common/news_filter.rs"]
 mod news_filter;
 #[path = "common/prepare.rs"]
@@ -46,6 +48,8 @@ use cfds_risk::{Rejection, RiskConfig};
 use chrono::{DateTime, Datelike, NaiveDate, Utc};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
+
+use args::take;
 
 macro_rules! cfg {
     ($f:literal) => {
@@ -191,13 +195,6 @@ fn summarize(
         risk_pct: mean(risk_pct),
         months,
     })
-}
-
-fn take(args: &mut Vec<String>, name: &str) -> Option<String> {
-    let i = args.iter().position(|a| a == name)?;
-    let v = args.get(i + 1).cloned();
-    args.drain(i..(i + 2).min(args.len()));
-    v
 }
 
 #[tokio::main(flavor = "current_thread")]

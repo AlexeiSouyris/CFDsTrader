@@ -131,17 +131,15 @@ pub fn setup_for(base: &Setup, texts: &ConfigTexts, v: &Variant) -> Result<Setup
     let bad = |f: &str, e: String| EvalError::Config(format!("{}: {f}: {e}", v.name));
     let mut s = base.clone();
     if let Some(t) = strategy {
-        s.strategy.strategy =
-            StrategyConfig::from_toml(&t).map_err(|e| bad("strategy.toml", e.to_string()))?;
+        s.strategy.strategy = StrategyConfig::from_toml(&t).map_err(|e| bad("strategy.toml", e))?;
     }
     if let Some(t) = backtest {
-        let mut b =
-            BacktestConfig::from_toml(&t).map_err(|e| bad("backtest.toml", e.to_string()))?;
+        let mut b = BacktestConfig::from_toml(&t).map_err(|e| bad("backtest.toml", e))?;
         b.kill_switch_reset_days = base.backtest.kill_switch_reset_days;
         s.backtest = b;
     }
     if let Some(t) = risk {
-        s.risk = RiskConfig::from_toml(&t).map_err(|e| bad("risk.toml", e.to_string()))?;
+        s.risk = RiskConfig::from_toml(&t).map_err(|e| bad("risk.toml", e))?;
     }
     Ok(s)
 }

@@ -111,18 +111,17 @@ pub fn setup_with(
     match param.file {
         ParamFile::Strategy => {
             let text = override_toml(texts.strategy, &param.key, value)?;
-            s.strategy.strategy =
-                StrategyConfig::from_toml(&text).map_err(|e| bad(e.to_string()))?;
+            s.strategy.strategy = StrategyConfig::from_toml(&text).map_err(&bad)?;
         }
         ParamFile::Backtest => {
             let text = override_toml(texts.backtest, &param.key, value)?;
-            let mut b = BacktestConfig::from_toml(&text).map_err(|e| bad(e.to_string()))?;
+            let mut b = BacktestConfig::from_toml(&text).map_err(&bad)?;
             b.kill_switch_reset_days = base.backtest.kill_switch_reset_days;
             s.backtest = b;
         }
         ParamFile::Risk => {
             let text = override_toml(texts.risk, &param.key, value)?;
-            s.risk = RiskConfig::from_toml(&text).map_err(|e| bad(e.to_string()))?;
+            s.risk = RiskConfig::from_toml(&text).map_err(bad)?;
         }
     }
     Ok(s)
