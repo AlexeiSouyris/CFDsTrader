@@ -89,6 +89,7 @@ Todos los mensajes entre capas están definidos en `contracts/`.
 | [phase4b](modules/phase4b.md) | `intelligence/cfds_intel/phase4b` | Python | Reporte de aprobación de la fase 4b: cada capa contra no usarla, sin fuga entre períodos. | en curso (#221) |
 | [rates](modules/rates.md) | `intelligence/cfds_intel/rates` | Python | Tipos de referencia diarios de la financiación nocturna (€STR, EFFR, SOFR) y tipo de cambio EUR/USD. | hecho |
 | [sentiment](modules/sentiment.md) | `intelligence/cfds_intel/sentiment` | Python | Fuentes de sentimiento con su hora de publicación real (ADR 0004): COT e índice de sentimiento. | hecho |
+| [tankers](modules/tankers.md) | `intelligence/cfds_intel/tankers` | Python | Buques tanque del AIS: carga estimada por calado, posible almacenamiento flotante y cruce con la lista SDN de OFAC (apagado hasta el ADR 0024). | en curso (#1048) |
 | [treasury](modules/treasury.md) | `intelligence/cfds_intel/treasury` | Python | Curva par diaria del Tesoro de EE. UU. (ADR 0012) con su hora de publicación sin mirar el futuro. | hecho |
 | [universe](modules/universe.md) | `intelligence/cfds_intel/universe.py` | Python | Componentes del NASDAQ 100 en cada fecha, sin sesgo de supervivencia (ADR 0005). | hecho |
 | [vix](modules/vix.md) | `intelligence/cfds_intel/vix` | Python | VIX diario desde el CSV oficial de Cboe (ADR 0012 §2). | hecho |
