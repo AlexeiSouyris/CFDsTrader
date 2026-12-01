@@ -67,11 +67,29 @@ describe('intro de ingreso (#989)', () => {
     expect(overlay()).not.toBeInTheDocument()
     await signIn()
     expect(overlay()).toBeInTheDocument()
-    expect(screen.getByText('Tocá o presioná una tecla para saltar')).toBeInTheDocument()
+    expect(screen.getByText('Tocá o presioná una tecla para saltar (Esc)')).toBeInTheDocument()
     // la app ya está montada debajo: no espera a que termine
     expect(screen.getByRole('navigation', { name: 'Vistas' })).toBeInTheDocument()
     act(() => vi.advanceTimersByTime(LOGIN_INTRO_MS + 600))
     expect(overlay()).not.toBeInTheDocument()
+  })
+
+  it('dura unos 10 s y sigue en pantalla a mitad de camino', () => {
+    expect(LOGIN_INTRO_MS).toBe(10_000)
+    vi.useFakeTimers()
+    const onDone = vi.fn()
+    render(<LoginIntro onDone={onDone} />)
+    act(() => vi.advanceTimersByTime(LOGIN_INTRO_MS * 0.7))
+    expect(onDone).not.toHaveBeenCalled()
+    act(() => vi.advanceTimersByTime(LOGIN_INTRO_MS))
+    expect(onDone).toHaveBeenCalledOnce()
+  })
+
+  it('Esc la saltea', () => {
+    const onDone = vi.fn()
+    render(<LoginIntro onDone={onDone} />)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onDone).toHaveBeenCalledOnce()
   })
 
   it('se saltea con un clic, un toque o cualquier tecla', async () => {

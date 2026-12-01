@@ -50,7 +50,7 @@ function Waiting({ onDone }: { onDone: () => void }) {
       data-theme="dark"
       aria-hidden="true"
       onPointerDown={() => done.current()}
-      className="fixed inset-0 z-[100] bg-background"
+      className="fixed inset-0 z-[100] bg-black"
     />
   )
 }
