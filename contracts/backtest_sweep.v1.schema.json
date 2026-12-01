@@ -1,0 +1,365 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/backtest_sweep.v1.schema.json",
+  "title": "Backtest sweep v1",
+  "description": "Barrido de variantes (#1028): la misma estrategia (la confluencia del motor o una spec del Laboratorio) con pequeños ajustes de sus parámetros (config/backtest_sweep.toml), en varios mercados a la vez, solo en el período de investigación (cada tramo termina donde empieza el fuera de muestra del mercado). Cada variante corre por el backtest de siempre (cfds_backtest::replay::timeline: módulo de riesgo con stop obligatorio, spread, slippage, comisión y financiación). Este documento es UN mensaje del stream SSE de POST /api/v1/backtest/sweep (cada `data:` es uno, con `type`). Orden: start, después por mercado market o market_error, después curve (de a trozos) y variant o variant_skipped por cada corrida, intercalando mercados, y al final done (o error). Exploratorio: no elige ni cambia parámetros, no vota y no gasta el presupuesto global; la mejor curva es la «mejor de N variantes en muestra — sesgo de selección, no es una predicción». Lo calcula el motor; la UI no calcula nada. Simulación: no manda órdenes.",
+  "oneOf": [
+    { "$ref": "#/$defs/event_start" },
+    { "$ref": "#/$defs/event_market" },
+    { "$ref": "#/$defs/event_market_error" },
+    { "$ref": "#/$defs/event_curve" },
+    { "$ref": "#/$defs/event_variant" },
+    { "$ref": "#/$defs/event_variant_skipped" },
+    { "$ref": "#/$defs/event_done" },
+    { "$ref": "#/$defs/event_error" }
+  ],
+  "$defs": {
+    "request": {
+      "description": "Pedido de POST /api/v1/backtest/sweep. Sin `markets`, los de [sweep] default_markets (como mucho max_markets).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "initial_equity"],
+      "properties": {
+        "strategy": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "id"],
+              "properties": { "kind": { "const": "engine" }, "id": { "const": "confluence" } }
+            },
+            {
+              "description": "Una spec del Laboratorio: su mercado y su período los pone cada corrida (cada mercado del barrido, su período de investigación).",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "spec"],
+              "properties": { "kind": { "const": "lab" }, "spec": { "$ref": "strategy_spec.v1.schema.json" } }
+            }
+          ]
+        },
+        "markets": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/instrument_id" } },
+        "initial_equity": { "$ref": "#/$defs/decimal" }
+      }
+    },
+    "detail_request": {
+      "description": "Pedido de POST /api/v1/backtest/sweep/variant: el mismo pedido del barrido más el mercado y la variante. El motor la vuelve a correr (mismo resultado: es determinista).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "initial_equity", "instrument_id", "variant"],
+      "properties": {
+        "strategy": { "$ref": "#/$defs/request/properties/strategy" },
+        "markets": { "$ref": "#/$defs/request/properties/markets" },
+        "initial_equity": { "$ref": "#/$defs/decimal" },
+        "instrument_id": { "$ref": "#/$defs/instrument_id" },
+        "variant": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "options": {
+      "description": "Respuesta de GET /api/v1/backtest/sweep/options.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["period_days", "max_markets", "default_markets", "max_variants", "source_label", "instruments"],
+      "properties": {
+        "period_days": { "type": "integer", "minimum": 1 },
+        "max_markets": { "type": "integer", "minimum": 1 },
+        "default_markets": { "type": "array", "items": { "$ref": "#/$defs/instrument_id" } },
+        "max_variants": { "type": "integer", "minimum": 2 },
+        "source_label": { "type": "string", "minLength": 1 },
+        "instruments": {
+          "description": "Mercados con velas de futuros guardadas y su inicio del fuera de muestra.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["instrument_id", "first_candle", "holdout_start"],
+            "properties": {
+              "instrument_id": { "$ref": "#/$defs/instrument_id" },
+              "first_candle": { "$ref": "#/$defs/utc" },
+              "holdout_start": { "$ref": "#/$defs/utc" }
+            }
+          }
+        }
+      }
+    },
+    "strategy_meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "label"],
+      "properties": {
+        "kind": { "enum": ["engine", "lab"] },
+        "label": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    },
+    "variant_def": {
+      "description": "Una variante: los parámetros barridos con su valor y el de la base. La base (id 0) es la estrategia tal como vino.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "base", "params"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 0 },
+        "label": { "type": "string", "minLength": 1 },
+        "base": { "type": "boolean" },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "base", "value"],
+            "properties": {
+              "key": { "type": "string", "minLength": 1 },
+              "base": { "type": "string" },
+              "value": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "metrics": {
+      "description": "Métricas de una corrida, en muestra. Capital realizado (el inicial más las operaciones cerradas) en la moneda de la cuenta. sharpe_monthly sin anualizar (como el Laboratorio); dsr con N = dsr_trials (el del proyecto más las corridas planeadas del barrido); null si hay menos de 3 meses o no se puede calcular.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trades", "final_equity", "total_return", "max_drawdown", "win_rate", "profit_factor", "months", "sharpe_monthly", "dsr", "rejected"],
+      "properties": {
+        "trades": { "type": "integer", "minimum": 0 },
+        "final_equity": { "$ref": "#/$defs/signed" },
+        "total_return": { "description": "Fracción (0.05 = +5 %).", "$ref": "#/$defs/signed" },
+        "max_drawdown": { "description": "Fracción desde el máximo anterior, ≥ 0.", "$ref": "#/$defs/decimal" },
+        "win_rate": { "$ref": "#/$defs/decimal_or_null" },
+        "profit_factor": { "$ref": "#/$defs/decimal_or_null" },
+        "months": { "type": "integer", "minimum": 0 },
+        "sharpe_monthly": { "type": ["number", "null"] },
+        "dsr": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "rejected": { "description": "Señales que no se operaron (riesgo, kill switch, gap del stop).", "type": "integer", "minimum": 0 }
+      }
+    },
+    "curve_point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "equity"],
+      "properties": {
+        "at": { "description": "Cierre de la última vela del día.", "$ref": "#/$defs/utc" },
+        "equity": { "$ref": "#/$defs/signed" }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n_planned", "n_tried", "dsr_trials", "best", "ranking", "returns", "selection_bias_label", "registry_row"],
+      "properties": {
+        "n_planned": { "type": "integer", "minimum": 0 },
+        "n_tried": { "description": "Corridas terminadas: el N de «mejor de N».", "type": "integer", "minimum": 0 },
+        "dsr_trials": { "type": "integer", "minimum": 2 },
+        "best": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["instrument_id", "variant", "total_return", "dsr", "label"],
+              "properties": {
+                "instrument_id": { "$ref": "#/$defs/instrument_id" },
+                "variant": { "type": "integer", "minimum": 0 },
+                "total_return": { "$ref": "#/$defs/signed" },
+                "dsr": { "type": ["number", "null"] },
+                "label": { "type": "string", "minLength": 1 }
+              }
+            }
+          ]
+        },
+        "ranking": {
+          "description": "Por retorno total, mayor primero (rank 1).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["instrument_id", "variant", "rank"],
+            "properties": {
+              "instrument_id": { "$ref": "#/$defs/instrument_id" },
+              "variant": { "type": "integer", "minimum": 0 },
+              "rank": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        "returns": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["min", "median", "max"],
+              "properties": {
+                "min": { "$ref": "#/$defs/signed" },
+                "median": { "$ref": "#/$defs/signed" },
+                "max": { "$ref": "#/$defs/signed" }
+              }
+            }
+          ]
+        },
+        "selection_bias_label": { "type": "string", "minLength": 1 },
+        "registry_row": { "description": "La fila para docs/analysis/registro-de-resultados.csv (programa «descriptivo (barrido de variantes)»: no vota ni suma al N), con id R??? para completar en el PR que la guarde.", "type": "string", "minLength": 1 }
+      }
+    },
+    "event_start": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "strategy", "account_currency", "initial_equity", "markets", "variants", "n_planned", "dsr_trials", "notes"],
+      "properties": {
+        "type": { "const": "start" },
+        "strategy": { "$ref": "#/$defs/strategy_meta" },
+        "account_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "initial_equity": { "$ref": "#/$defs/decimal" },
+        "markets": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/instrument_id" } },
+        "variants": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/variant_def" } },
+        "n_planned": { "type": "integer", "minimum": 1 },
+        "dsr_trials": { "type": "integer", "minimum": 2 },
+        "notes": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "event_market": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "instrument_id", "from", "to", "holdout_start", "suspicious_candles", "rolls"],
+      "properties": {
+        "type": { "const": "market" },
+        "instrument_id": { "$ref": "#/$defs/instrument_id" },
+        "from": { "$ref": "#/$defs/utc" },
+        "to": { "description": "Fin del tramo (excluido) = inicio del fuera de muestra.", "$ref": "#/$defs/utc" },
+        "holdout_start": { "$ref": "#/$defs/utc" },
+        "suspicious_candles": { "type": "integer", "minimum": 0 },
+        "rolls": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "event_market_error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "instrument_id", "message"],
+      "properties": {
+        "type": { "const": "market_error" },
+        "instrument_id": { "$ref": "#/$defs/instrument_id" },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "event_curve": {
+      "description": "Un trozo de la curva de una corrida, en orden (los trozos se concatenan).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "instrument_id", "variant", "points"],
+      "properties": {
+        "type": { "const": "curve" },
+        "instrument_id": { "$ref": "#/$defs/instrument_id" },
+        "variant": { "type": "integer", "minimum": 0 },
+        "points": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/curve_point" } }
+      }
+    },
+    "event_variant": {
+      "description": "Una corrida terminada (después de todos sus trozos de curva).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "instrument_id", "variant", "metrics"],
+      "properties": {
+        "type": { "const": "variant" },
+        "instrument_id": { "$ref": "#/$defs/instrument_id" },
+        "variant": { "type": "integer", "minimum": 0 },
+        "metrics": { "$ref": "#/$defs/metrics" }
+      }
+    },
+    "event_variant_skipped": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "instrument_id", "variant", "reason"],
+      "properties": {
+        "type": { "const": "variant_skipped" },
+        "instrument_id": { "$ref": "#/$defs/instrument_id" },
+        "variant": { "type": "integer", "minimum": 0 },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "event_done": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "summary"],
+      "properties": {
+        "type": { "const": "done" },
+        "summary": { "$ref": "#/$defs/summary" }
+      }
+    },
+    "event_error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "message"],
+      "properties": {
+        "type": { "const": "error" },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "detail": {
+      "description": "Respuesta de POST /api/v1/backtest/sweep/variant: una corrida en profundidad. Costos de las operaciones en la moneda del instrumento.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["instrument_id", "variant", "from", "to", "holdout_start", "account_currency", "initial_equity", "dsr_trials", "metrics", "equity", "trades", "costs", "rejected", "selection_bias_label", "notes"],
+      "properties": {
+        "instrument_id": { "$ref": "#/$defs/instrument_id" },
+        "variant": { "$ref": "#/$defs/variant_def" },
+        "from": { "$ref": "#/$defs/utc" },
+        "to": { "$ref": "#/$defs/utc" },
+        "holdout_start": { "$ref": "#/$defs/utc" },
+        "account_currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "initial_equity": { "$ref": "#/$defs/decimal" },
+        "dsr_trials": { "type": "integer", "minimum": 2 },
+        "metrics": { "$ref": "#/$defs/metrics" },
+        "equity": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["at", "equity", "drawdown"],
+            "properties": {
+              "at": { "$ref": "#/$defs/utc" },
+              "equity": { "$ref": "#/$defs/signed" },
+              "drawdown": { "$ref": "#/$defs/decimal" }
+            }
+          }
+        },
+        "trades": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "side", "entry_at", "closed_at", "entry_price", "exit_reason", "net_pnl_account", "r_multiple", "costs"],
+            "properties": {
+              "id": { "type": "integer", "minimum": 0 },
+              "side": { "enum": ["long", "short"] },
+              "entry_at": { "$ref": "#/$defs/utc" },
+              "closed_at": { "$ref": "#/$defs/utc" },
+              "entry_price": { "$ref": "#/$defs/decimal" },
+              "exit_reason": { "$ref": "backtest_replay.v1.schema.json#/$defs/exit_reason" },
+              "net_pnl_account": { "$ref": "#/$defs/signed" },
+              "r_multiple": { "oneOf": [{ "$ref": "#/$defs/signed" }, { "type": "null" }] },
+              "costs": { "$ref": "#/$defs/costs" }
+            }
+          }
+        },
+        "costs": { "description": "Suma de las operaciones.", "$ref": "#/$defs/costs" },
+        "rejected": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } },
+        "selection_bias_label": { "type": "string", "minLength": 1 },
+        "notes": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "costs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spread_slippage", "commission", "funding", "total"],
+      "properties": {
+        "spread_slippage": { "$ref": "#/$defs/signed" },
+        "commission": { "$ref": "#/$defs/decimal" },
+        "funding": { "$ref": "#/$defs/signed" },
+        "total": { "$ref": "#/$defs/signed" }
+      }
+    },
+    "instrument_id": { "type": "string", "pattern": "^[A-Z0-9][A-Z0-9._-]{0,31}$" },
+    "decimal": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
+    "signed": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+    "decimal_or_null": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+    "utc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" }
+  }
+}

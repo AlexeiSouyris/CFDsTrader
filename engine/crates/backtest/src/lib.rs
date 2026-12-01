@@ -21,6 +21,7 @@ pub mod runner;
 pub mod scenario;
 pub mod sensitivity;
 pub mod setup;
+pub mod sweep;
 pub mod variants;
 
 pub use analysis::{

@@ -42,6 +42,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`backtest_run.v1`](backtest_run.v1.schema.json) | Backtest run v1 | Una corrida de backtest del diario (spec §15b, #200) |
 | [`backtest_run_curve.v1`](backtest_run_curve.v1.schema.json) | Backtest run curve v1 | La curva de una corrida de backtest (#299) |
 | [`backtest_run_detail.v1`](backtest_run_detail.v1.schema.json) | Backtest run detail v1 | El detalle de una corrida de backtest que devuelve el gateway en GET /api/v1/backtest_runs/{run_id} (#299) |
+| [`backtest_sweep.v1`](backtest_sweep.v1.schema.json) | Backtest sweep v1 | Barrido de variantes (#1028) |
 | [`bruni_lens.v1`](bruni_lens.v1.schema.json) | Bruni lens v1 | La «Lente Bruni» (#968) |
 | [`calendar_estimate.v1`](calendar_estimate.v1.schema.json) | Calendar estimate v1 | Una instantánea del pronóstico ('forecast') y del dato anterior ('previous') de un evento del calendario, tal como se veían en la fuente (ADR 0018 §1) |
 | [`candle.v1`](candle.v1.schema.json) | Candle v1 | Una vela OHLC |

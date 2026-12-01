@@ -24,6 +24,7 @@ Los datos están en [`registro-de-resultados.csv`](registro-de-resultados.csv), 
 4. "Mejor" quiere decir mejor en la métrica de la fila, no que la idea pase. Una idea puede mejorar y seguir sin pasar.
 5. Los chequeos **descriptivos** (que no votan) también van, marcados como "descriptivo" en `programa`.
 6. **Toda hipótesis que vota paga su nivel del presupuesto global** (sección siguiente) en el mismo PR que la congela. No hay "5 % nuevo" por programa.
+7. **Barrido de variantes de la UI (#1028):** mirar un barrido en Backtest no lo guarda (como el backtest visual: mirar no es medir). Si un barrido se **guarda, se cita o se usa** para decidir algo, su fila va acá en el mismo PR: el motor la arma al terminar (botón «Copiar fila para el registro», `summary.registry_row` de `contracts/backtest_sweep.v1`), con `programa` = "descriptivo (barrido de variantes)" (no vota, no gasta presupuesto y no suma al N del CI) y el `id` R??? para completar. El veredicto siempre dice «mejor de N variantes en muestra — sesgo de selección, no es una predicción». Para medir una idea de verdad, el Laboratorio con pre-registro.
 
 ## Presupuesto global
 
