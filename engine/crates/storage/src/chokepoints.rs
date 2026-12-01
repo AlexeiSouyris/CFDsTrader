@@ -5,6 +5,7 @@
 //! `until` sale de acá.
 
 use chrono::{DateTime, NaiveDate, Utc};
+use rust_decimal::Decimal;
 
 use crate::{PgStore, StorageError};
 
@@ -153,6 +154,112 @@ impl PgStore {
             )
             .collect())
     }
+}
+
+/// Un valor con hora de un paso: el último de cada hora (conflicto de GDELT o cociente del AIS).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HourlyValueRow {
+    pub chokepoint_id: String,
+    pub at: DateTime<Utc>,
+    pub value: Decimal,
+}
+
+type HourlyRow = (String, DateTime<Utc>, Decimal);
+
+impl PgStore {
+    /// Todas las versiones de los días de PortWatch de `ids` con fecha ≥ `since` disponibles hasta
+    /// `until` (#1119: el ITC elige a cada hora la versión que se veía entonces). Orden: paso, día y
+    /// `available_at`.
+    pub async fn chokepoint_transit_versions(
+        &self,
+        ids: &[String],
+        since: NaiveDate,
+        until: DateTime<Utc>,
+    ) -> Result<Vec<TransitDayRow>, StorageError> {
+        let rows: Vec<DayRow> = sqlx::query_as(
+            "SELECT chokepoint_id, date, n_tanker, n_total, capacity_tanker, available_at
+             FROM chokepoint_transit_days
+             WHERE chokepoint_id = ANY($1) AND date >= $2 AND available_at <= $3
+             ORDER BY chokepoint_id, date, available_at",
+        )
+        .bind(ids)
+        .bind(since)
+        .bind(until)
+        .fetch_all(self.pool())
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(
+                |(chokepoint_id, date, n_tanker, n_total, capacity_tanker, available_at)| {
+                    TransitDayRow {
+                        chokepoint_id,
+                        date,
+                        n_tanker,
+                        n_total,
+                        capacity_tanker,
+                        available_at,
+                    }
+                },
+            )
+            .collect())
+    }
+
+    /// El último conteo de conflicto de cada hora, con `computed_at` en `(since, until]` (#1119).
+    pub async fn chokepoint_conflict_hourly(
+        &self,
+        ids: &[String],
+        since: DateTime<Utc>,
+        until: DateTime<Utc>,
+    ) -> Result<Vec<HourlyValueRow>, StorageError> {
+        let rows: Vec<HourlyRow> = sqlx::query_as(
+            "SELECT DISTINCT ON (chokepoint_id, date_trunc('hour', computed_at))
+                    chokepoint_id, computed_at, n_events::numeric
+             FROM chokepoint_conflict_counts
+             WHERE chokepoint_id = ANY($1) AND computed_at > $2 AND computed_at <= $3
+             ORDER BY chokepoint_id, date_trunc('hour', computed_at), computed_at DESC,
+                      inserted_at DESC",
+        )
+        .bind(ids)
+        .bind(since)
+        .bind(until)
+        .fetch_all(self.pool())
+        .await?;
+        Ok(hourly(rows))
+    }
+
+    /// El último cociente del AIS con dato (estado distinto de `sin_datos`) de cada hora, con
+    /// `computed_at` en `(since, until]` (#1119).
+    pub async fn chokepoint_ais_ratio_hourly(
+        &self,
+        ids: &[String],
+        since: DateTime<Utc>,
+        until: DateTime<Utc>,
+    ) -> Result<Vec<HourlyValueRow>, StorageError> {
+        let rows: Vec<HourlyRow> = sqlx::query_as(
+            "SELECT DISTINCT ON (chokepoint_id, date_trunc('hour', computed_at))
+                    chokepoint_id, computed_at, ratio::numeric
+             FROM chokepoint_ais_status
+             WHERE chokepoint_id = ANY($1) AND computed_at > $2 AND computed_at <= $3
+               AND ratio IS NOT NULL AND state <> 'sin_datos'
+             ORDER BY chokepoint_id, date_trunc('hour', computed_at), computed_at DESC",
+        )
+        .bind(ids)
+        .bind(since)
+        .bind(until)
+        .fetch_all(self.pool())
+        .await?;
+        Ok(hourly(rows))
+    }
+}
+
+fn hourly(rows: Vec<HourlyRow>) -> Vec<HourlyValueRow> {
+    rows.into_iter()
+        .map(|(chokepoint_id, at, value)| HourlyValueRow {
+            chokepoint_id,
+            at,
+            value,
+        })
+        .collect()
 }
 
 /// Una celda de presencia de Global Fishing Watch (`chokepoint_presence_days`,

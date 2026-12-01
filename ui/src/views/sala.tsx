@@ -1,7 +1,7 @@
 /**
  * Sala de Situación (#1076): una vista de pared con los paneles que ya existen en mosaico. El globo
  * AIS (chico y de solo mirar), los precios de la lista, los relojes, el estado de los pasos
- * estrechos, lo último de noticias y calendario, el VIX y las alertas de TradingView.
+ * estrechos, su índice de tensión (#1119), lo último de noticias y calendario, el VIX y las alertas de TradingView.
  *
  * Un panel tiene el foco (más grande) y el foco rota cada N segundos (se elige y se recuerda en este
  * navegador). Teclado: espacio pausa o sigue, flechas cambian el foco y Esc sale (o deja la
@@ -13,9 +13,11 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 
 import { AisGlobe, type GlobeChokepoint } from '@/components/ui/ais-globe/ais-globe'
 import { STATE_STYLE } from '@/components/ui/ais-globe/styles'
+import { TensionList } from '@/components/ui/chokepoint-tension'
 import { Segmented } from '@/components/ui/segmented'
 import type { GatewayAisTrack } from '@/lib/ais-contracts'
 import { useAisStatus, useAisVessels } from '@/lib/ais-api'
+import { useTension } from '@/lib/chokepoints-api'
 import { VIX_LABEL } from '@/lib/analysis-layers'
 import { useChartCatalog } from '@/lib/chart-slots'
 import { dateTimeUtc, decimal, signed } from '@/lib/format'
@@ -97,6 +99,7 @@ export function SalaView({ onExit }: { onExit?: () => void }) {
     { id: 'precios', title: 'Precios', body: <PricesTile /> },
     { id: 'relojes', title: 'Relojes', body: <ClocksTile /> },
     { id: 'pasos', title: 'Pasos estrechos', body: <ChokepointsTile /> },
+    { id: 'tension', title: 'Índice de tensión', body: <TensionTile /> },
     { id: 'noticias', title: 'Noticias y calendario', body: <NewsTile /> },
     { id: 'riesgo', title: 'VIX y US10Y', body: <RiskTile /> },
     { id: 'alertas', title: 'Alertas de TradingView', body: <AlertsTile /> },
@@ -423,6 +426,20 @@ function ChokepointsTile() {
       </ul>
       <p className="text-[11px] text-muted-foreground">
         Según el AIS ({st.source}) al {dateTimeUtc(st.as_of)}.
+      </p>
+    </div>
+  )
+}
+
+function TensionTile() {
+  const remote = useTension()
+  if (remote.status === 'loading') return quiet('Pidiendo el índice al motor…')
+  if (remote.status === 'error') return quiet('Sin índice: el gateway no respondió.')
+  return (
+    <div className="grid gap-1">
+      <TensionList data={remote.data} compact />
+      <p className="text-[11px] text-muted-foreground">
+        ITC 0–100 al {dateTimeUtc(remote.data.as_of)}: descriptivo, con incertidumbre, no una señal.
       </p>
     </div>
   )

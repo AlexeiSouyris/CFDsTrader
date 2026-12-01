@@ -58,6 +58,10 @@ export type GlobeChokepoint = {
   lat: number
   lon: number
   state: ChokepointState
+  /** Color del rombo en vez del de su estado (opción «color por ITC», #1119). */
+  color?: string
+  /** Texto del cartel en vez de «según AIS: …». */
+  note?: string
 }
 
 type Props = {
@@ -347,7 +351,7 @@ export function AisGlobe({
       // Pasos estrechos: rombo del color de su estado; pulso tenue si no es normal.
       const gateSize = z >= 6 ? 7 : 5.5
       for (const c of d.chokepoints) {
-        const color = STATE_STYLE[c.state].color
+        const color = c.color ?? STATE_STYLE[c.state].color
         const s = projectV(toVec(c.lon, c.lat), g)
         if (s.z <= 0.02) continue
         if (c.state === 'reducido' || c.state === 'casi_cerrado') {
@@ -367,7 +371,7 @@ export function AisGlobe({
           x: s.x,
           y: s.y,
           name: c.name,
-          note: `según AIS: ${STATE_STYLE[c.state].label}`,
+          note: c.note ?? `según AIS: ${STATE_STYLE[c.state].label}`,
         })
         label2(ctx, c.name, s.x + gateSize + 4, s.y - gateSize * 0.6, '#ece8dc')
       }

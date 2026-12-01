@@ -8,10 +8,12 @@
  *   los puertos (`/api/v1/ais/status`); aviso opcional del navegador si un paso cambia de estado;
  * - los tránsitos diarios de IMF PortWatch y el conflicto de GDELT (`/api/v1/chokepoints`);
  * - capa opcional de calor con la presencia diaria de Global Fishing Watch por celda
- *   (`/api/v1/chokepoints/presence`, #1107), con su atraso y su atribución.
+ *   (`/api/v1/chokepoints/presence`, #1107), con su atraso y su atribución;
+ * - el Índice de Tensión de Chokepoints del motor (`/api/v1/chokepoints/tension`, #1119), con la
+ *   opción de colorear los pasos del globo por su banda.
  * La UI no calcula nada de trading. Es contexto con incertidumbre, no una señal.
  */
-import { Bell, BellOff, Flame, Route } from 'lucide-react'
+import { Bell, BellOff, Flame, Gauge, Route } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import {
@@ -20,12 +22,14 @@ import {
   type GlobePresence,
 } from '@/components/ui/ais-globe/ais-globe'
 import { Alerts, Legend, ShipCard } from '@/components/ui/ais-globe/panels'
+import { TensionPanel } from '@/components/ui/chokepoint-tension'
 import { FILTERS, STATE_STYLE, styleOf, type Filter } from '@/components/ui/ais-globe/styles'
 import { fetchAisTrack, useAisStatus, useAisVessels } from '@/lib/ais-api'
 import type { AisVessel, ChokepointState, GatewayAisTrack } from '@/lib/ais-contracts'
-import { useChokepoints, usePresence } from '@/lib/chokepoints-api'
+import { useChokepoints, usePresence, useTension } from '@/lib/chokepoints-api'
 import type { ChokepointData, GatewayChokepoints } from '@/lib/chokepoints-contracts'
 import { dateTimeUtc, dateUtc, decimal } from '@/lib/format'
+import { bandColor, bandLabel } from '@/lib/tension-style'
 import { CHOKEPOINT_EVENT, clearFocusedChokepoint, focusedChokepoint } from '@/lib/terminal-focus'
 import { cn } from '@/lib/utils'
 
@@ -33,6 +37,7 @@ const FILTER_KEY = 'cfds.energy.ais.filters'
 const ALL_KEY = 'cfds.energy.ais.all-routes'
 const NOTIFY_KEY = 'cfds.energy.ais.notify'
 const PRESENCE_KEY = 'cfds.energy.ais.gfw-presence'
+const TENSION_KEY = 'cfds.energy.ais.color-by-tension'
 /** Con "rutas de todos", como mucho tantos trayectos (los primeros de la lista filtrada). */
 const ALL_LIMIT = 40
 
@@ -149,6 +154,9 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
   const [allRoutes, setAllRoutes] = useState(() => load(ALL_KEY, false, isBool))
   const [notify, setNotify] = useState(() => load(NOTIFY_KEY, false, isBool))
   const [heat, setHeat] = useState(() => load(PRESENCE_KEY, false, isBool))
+  const [byTension, setByTension] = useState(() => load(TENSION_KEY, false, isBool))
+  const tensionRemote = useTension()
+  const tension = tensionRemote.status === 'ok' ? tensionRemote.data : null
   const presenceRemote = usePresence(heat)
   const presenceData = heat && presenceRemote.status === 'ok' ? presenceRemote.data : null
   const presenceDay = presenceData?.chokepoints.find((c) => c.date)?.date ?? null
@@ -196,19 +204,28 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
     for (const c of st?.chokepoints ?? []) m.set(c.chokepoint_id, c.status?.state ?? 'sin_datos')
     return m
   }, [st])
-  const gates: GlobeChokepoint[] = useMemo(
-    () =>
-      st
-        ? st.chokepoints.map((c) => ({
-            id: c.chokepoint_id,
-            name: c.name,
-            lat: c.lat,
-            lon: c.lon,
-            state: c.status?.state ?? 'sin_datos',
-          }))
-        : [...FALLBACK],
-    [st],
-  )
+  const gates: GlobeChokepoint[] = useMemo(() => {
+    const base: GlobeChokepoint[] = st
+      ? st.chokepoints.map((c) => ({
+          id: c.chokepoint_id,
+          name: c.name,
+          lat: c.lat,
+          lon: c.lon,
+          state: c.status?.state ?? 'sin_datos',
+        }))
+      : [...FALLBACK]
+    if (!byTension) return base
+    // Color por la banda del ITC que manda el motor; sin índice, gris.
+    return base.map((g) => {
+      const t = tension?.chokepoints.find((c) => c.chokepoint_id === g.id)
+      const band = t?.band ?? 'sin_datos'
+      return {
+        ...g,
+        color: bandColor(tension, band),
+        note: `ITC: ${t?.score == null ? '—' : decimal(String(t.score))} (${bandLabel(band)})`,
+      }
+    })
+  }, [st, byTension, tension])
 
   const toggle = (f: Filter) => {
     const next = new Set(enabled)
@@ -353,6 +370,14 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
           >
             <Flame className="size-3.5" aria-hidden /> Presencia GFW, atraso 3–4 días
           </button>
+          <button
+            type="button"
+            aria-pressed={byTension}
+            className={chip(byTension)}
+            onClick={() => (setByTension(!byTension), save(TENSION_KEY, !byTension))}
+          >
+            <Gauge className="size-3.5" aria-hidden /> Color de pasos por ITC
+          </button>
           {canNotify && (
             <button
               type="button"
@@ -392,7 +417,7 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
             presence={presence}
             motion={motion}
             focus={gateFocus}
-            label="Globo con los buques AIS por categoría, los puertos y los pasos estrechos coloreados por su estado"
+            label={`Globo con los buques AIS por categoría, los puertos y los pasos estrechos coloreados por ${byTension ? 'su índice de tensión' : 'su estado'}`}
             className="max-h-[44rem]"
           />
           <p className="sr-only" aria-live="polite">
@@ -489,6 +514,7 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
           </div>
         </div>
       </div>
+      <TensionPanel />
       <p className="text-[11px] text-muted-foreground">
         La categoría de cada buque es una estimación (tipo AIS, medidas y, para desempatar, el
         nombre), con su confianza. El estado de cada paso compara los buques en movimiento de las

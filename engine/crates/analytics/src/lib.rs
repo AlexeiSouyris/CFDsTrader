@@ -8,6 +8,7 @@
 pub mod correlation;
 pub mod event_study;
 pub mod seasonality;
+pub mod tension;
 
 /// Error de configuración de un estudio.
 #[derive(Debug, Clone, PartialEq, Eq)]
