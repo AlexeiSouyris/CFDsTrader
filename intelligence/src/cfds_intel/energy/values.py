@@ -18,7 +18,8 @@ from decimal import Decimal
 
 from cfds_intel.energy.api import Point
 from cfds_intel.energy.config import Series
-from cfds_intel.energy.schedule import Release, effective, utc_z
+from cfds_intel.energy.schedule import Release, effective
+from cfds_intel.utc import utc_z
 
 
 class LookAheadError(ValueError):

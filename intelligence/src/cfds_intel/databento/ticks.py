@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from cfds_intel.databento.bars import BudgetError, Client, DatabentoError
+from cfds_intel.utc import utc_z
 
 CONFIG = Path(__file__).resolve().parents[4] / "config" / "databento_ticks.toml"
 REPO = CONFIG.parents[1]
@@ -203,7 +204,7 @@ def run(c: Client, cfg: TicksConfig, now: datetime | None = None) -> list[dict[s
             "cost_usd": str(cost),
             "file": dest.name,
             "bytes": dest.stat().st_size,
-            "retrieved_at": (now or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "retrieved_at": utc_z(now or datetime.now(UTC)),
         }
         with ledger.open("a") as f:
             f.write(json.dumps(entry) + "\n")

@@ -39,9 +39,9 @@ from cfds_intel.energy.schedule import (
     parse_wpsr_schedule,
     plan_releases,
     standard_release,
-    utc_z,
 )
 from cfds_intel.energy.values import LookAheadError, build_values
+from cfds_intel.utc import utc_z
 
 ROOT = Path(__file__).resolve().parents[2]
 FIX = Path(__file__).parent / "fixtures"

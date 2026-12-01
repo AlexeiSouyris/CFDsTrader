@@ -51,7 +51,6 @@ from cfds_intel.energy.schedule import (
     parse_wngsr_schedule,
     parse_wpsr_schedule,
     plan_releases,
-    utc_z,
 )
 from cfds_intel.energy.store import (
     insert_releases,
@@ -61,6 +60,7 @@ from cfds_intel.energy.store import (
 )
 from cfds_intel.energy.values import LookAheadError, build_values
 from cfds_intel.net import https_get
+from cfds_intel.utc import utc_z
 
 ROOT = Path(__file__).resolve().parents[4]
 CONFIG = ROOT / "config" / "eia.toml"
