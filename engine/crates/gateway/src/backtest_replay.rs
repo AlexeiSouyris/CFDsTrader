@@ -37,9 +37,9 @@ use chrono::{DateTime, TimeDelta, Utc};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
-use crate::Reply;
-use crate::lab::{PgLabStore, internal, json, text};
+use crate::lab::{PgLabStore, internal, json};
 use crate::paper::{HttpIn, write_guard};
+use crate::{Reply, text};
 
 pub const ROUTE: &str = "/api/v1/backtest/replay";
 pub const OPTIONS: &str = "/api/v1/backtest/replay/options";

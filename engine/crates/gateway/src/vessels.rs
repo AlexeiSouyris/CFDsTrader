@@ -12,10 +12,10 @@
 use std::future::Future;
 
 use cfds_storage::{PgStore, VesselRow};
-use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::Reply;
+use crate::{Reply, json, text, utc_secs as utc};
 
 const VESSELS: &str = "/api/v1/vessels";
 const SOURCE: &str = "AISStream.io";
@@ -96,18 +96,6 @@ struct VesselOut {
     available_at: String,
 }
 
-fn utc(t: DateTime<Utc>) -> String {
-    t.to_rfc3339_opts(SecondsFormat::Secs, true)
-}
-
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
 /// Atiende `/api/v1/vessels`. Solo `GET`, sin parámetros.
 pub async fn respond_vessels<S: VesselsSource>(
     source: &S,
@@ -152,17 +140,7 @@ pub async fn respond_vessels<S: VesselsSource>(
         source: SOURCE,
         vessels,
     };
-    match serde_json::to_string(&body) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: buques: no se pudo serializar: {e}");
-            text(500, "error interno")
-        }
-    }
+    json(&body, "buques: no se pudo serializar")
 }
 
 #[cfg(test)]

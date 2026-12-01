@@ -16,9 +16,9 @@ use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use serde_json::Value;
 
-use crate::Reply;
-use crate::lab::{LabDeps, LabStore, internal, is_sha256, json, json_with, text};
+use crate::lab::{LabDeps, LabStore, internal, is_sha256, json, json_with};
 use crate::paper::{HttpIn, write_guard};
+use crate::{Reply, text};
 
 /// Lo que se lee de la lista de operaciones de un informe guardado (`lab_report.v1#/trade_list`).
 enum Trades {

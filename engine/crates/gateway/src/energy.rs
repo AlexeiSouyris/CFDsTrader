@@ -12,11 +12,11 @@
 use std::future::Future;
 
 use cfds_storage::{EiaValueRow, PgStore};
-use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
-use crate::Reply;
+use crate::{Reply, json, text, utc_secs as utc};
 
 const ENERGY: &str = "/api/v1/energy";
 const SOURCE: &str = "U.S. Energy Information Administration";
@@ -124,10 +124,6 @@ struct PointOut {
     change: Option<String>,
 }
 
-fn utc(t: DateTime<Utc>) -> String {
-    t.to_rfc3339_opts(SecondsFormat::Secs, true)
-}
-
 fn dec(d: Decimal) -> String {
     d.normalize().to_string()
 }
@@ -156,14 +152,6 @@ fn points(rows: &[&EiaValueRow], weeks: usize) -> Vec<PointOut> {
     let extra = out.len().saturating_sub(weeks);
     out.drain(..extra);
     out
-}
-
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
 }
 
 /// Atiende `/api/v1/energy`. Solo `GET`, sin parámetros.
@@ -211,17 +199,7 @@ pub async fn respond_energy<S: EnergySource>(
         source: SOURCE,
         series,
     };
-    match serde_json::to_string(&body) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: energía: no se pudo serializar: {e}");
-            text(500, "error interno")
-        }
-    }
+    json(&body, "energía: no se pudo serializar")
 }
 
 #[cfg(test)]

@@ -17,10 +17,10 @@
 use std::future::Future;
 
 use cfds_storage::{ConflictCountRow, PgStore, PresenceCellRow, TransitDayRow};
-use chrono::{DateTime, SecondsFormat, Utc};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::Reply;
+use crate::{Reply, json, text, utc_secs as utc};
 
 const CHOKEPOINTS: &str = "/api/v1/chokepoints";
 const PRESENCE: &str = "/api/v1/chokepoints/presence";
@@ -234,18 +234,6 @@ struct CellOut {
     vessels: i32,
 }
 
-fn utc(t: DateTime<Utc>) -> String {
-    t.to_rfc3339_opts(SecondsFormat::Secs, true)
-}
-
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
 /// Atiende `/api/v1/chokepoints`. Solo `GET`, sin parámetros.
 pub async fn respond_chokepoints<S: ChokepointsSource>(
     source: &S,
@@ -319,17 +307,7 @@ pub async fn respond_chokepoints<S: ChokepointsSource>(
         },
         chokepoints,
     };
-    match serde_json::to_string(&body) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: pasos estrechos: no se pudo serializar: {e}");
-            text(500, "error interno")
-        }
-    }
+    json(&body, "pasos estrechos: no se pudo serializar")
 }
 
 /// Las celdas del último día de cada paso, sin nada disponible después de `now`.
@@ -394,17 +372,7 @@ async fn presence<S: ChokepointsSource>(
         hours_max,
         chokepoints,
     };
-    match serde_json::to_string(&body) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: presencia GFW: no se pudo serializar: {e}");
-            text(500, "error interno")
-        }
-    }
+    json(&body, "presencia GFW: no se pudo serializar")
 }
 
 #[cfg(test)]
