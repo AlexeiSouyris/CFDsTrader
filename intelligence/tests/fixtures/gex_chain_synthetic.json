@@ -1,0 +1,24 @@
+{
+  "_note": "SINTÉTICO (#1085): inventado para tests; no son datos de Cboe. Nombres de campos de prueba.",
+  "payload": {
+    "underlying_last": 6000,
+    "contracts": [
+      {"osi": "SPXW261204C05800000", "oi": 100, "vol": 22.0, "g": null},
+      {"osi": "SPXW261204P05800000", "oi": 9000, "vol": 24.0, "g": null},
+      {"osi": "SPXW261204C05900000", "oi": 300, "vol": 20.0, "g": null},
+      {"osi": "SPXW261204P05900000", "oi": 7000, "vol": 21.0, "g": null},
+      {"osi": "SPXW261204C06000000", "oi": 4000, "vol": 18.0, "g": null},
+      {"osi": "SPXW261204P06000000", "oi": 300, "vol": 18.5, "g": null},
+      {"osi": "SPXW261204C06100000", "oi": 8000, "vol": 16.0, "g": null},
+      {"osi": "SPXW261204P06100000", "oi": 200, "vol": 17.0, "g": null},
+      {"osi": "SPXW261204C06200000", "oi": 6000, "vol": 15.0, "g": null},
+      {"osi": "SPXW261204P06200000", "oi": 100, "vol": 16.0, "g": null},
+      {"osi": "SPX 261218C06000000", "oi": 2000, "vol": 17.0, "g": 0.0021},
+      {"osi": "SPX 261218P06000000", "oi": 250, "vol": 17.5, "g": 0.0020},
+      {"osi": "SPX 261218C06100000", "oi": 0, "vol": 15.0, "g": 0.0015},
+      {"osi": "SPX 261218P05900000", "oi": 1500, "vol": 0, "g": null},
+      {"osi": "SPXW261130C06000000", "oi": 9999, "vol": 18.0, "g": null},
+      {"osi": "SPXW261204C07500000", "oi": 9999, "vol": 30.0, "g": null}
+    ]
+  }
+}
