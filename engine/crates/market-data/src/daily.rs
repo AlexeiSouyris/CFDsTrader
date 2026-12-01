@@ -100,7 +100,7 @@ pub fn validate_daily(
                 index: i,
                 day: c.day,
                 kind,
-            })
+            });
         };
         if c.instrument_id != first.instrument_id {
             push(DailyIssueKind::MixedInstruments(

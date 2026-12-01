@@ -45,3 +45,12 @@ pub enum Side {
     Long,
     Short,
 }
+
+impl From<Side> for cfds_core::OrderSide {
+    fn from(s: Side) -> Self {
+        match s {
+            Side::Long => Self::Long,
+            Side::Short => Self::Short,
+        }
+    }
+}

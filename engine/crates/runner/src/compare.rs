@@ -25,7 +25,6 @@ use cfds_broker::PaperTrade;
 use cfds_core::candle::utc_z;
 use cfds_core::decimal_str;
 use cfds_core::{Candle, InstrumentId, Order, OrderReport, OrderSide, OrderStatus};
-use cfds_liquidity::Side;
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use serde::Serialize;
@@ -171,13 +170,6 @@ pub struct Comparison {
     pub paper_rejections: BTreeMap<String, usize>,
 }
 
-fn order_side(s: Side) -> OrderSide {
-    match s {
-        Side::Long => OrderSide::Long,
-        Side::Short => OrderSide::Short,
-    }
-}
-
 fn code<T: Serialize>(v: &T) -> String {
     serde_json::to_value(v)
         .ok()
@@ -314,7 +306,7 @@ pub fn compare(i: &Inputs<'_>) -> Comparison {
         }
         let bt = trades
             .get(at)
-            .filter(|t| order_side(t.side) == order.side)
+            .filter(|t| OrderSide::from(t.side) == order.side)
             .copied();
         match (filled, paper, bt) {
             (true, Some(p), Some(t)) => {
@@ -388,7 +380,7 @@ pub fn compare(i: &Inputs<'_>) -> Comparison {
         }
         let paper = match orders.get(at) {
             Some((o, rep))
-                if rep.status == OrderStatus::Rejected && o.side == order_side(t.side) =>
+                if rep.status == OrderStatus::Rejected && o.side == OrderSide::from(t.side) =>
             {
                 let reason = rep.rejection.as_ref().map_or("unknown".into(), code);
                 causes.risk_rejection -= r(t.net_pnl);
@@ -401,7 +393,7 @@ pub fn compare(i: &Inputs<'_>) -> Comparison {
         };
         missing.push(Missing {
             decision_at: *at,
-            side: order_side(t.side),
+            side: OrderSide::from(t.side),
             backtest_net_pnl: r(t.net_pnl),
             paper,
         });

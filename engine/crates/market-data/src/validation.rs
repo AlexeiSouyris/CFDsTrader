@@ -249,7 +249,7 @@ pub fn validate_series(
                 index: i,
                 start: c.start,
                 kind,
-            })
+            });
         };
 
         if c.instrument_id != first.instrument_id || c.timeframe != first.timeframe {

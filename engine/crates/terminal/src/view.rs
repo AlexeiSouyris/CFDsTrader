@@ -365,7 +365,7 @@ fn chart_title(id: &str, c: &ChartView<'_>, width: usize) -> Line {
 }
 
 fn chart_panel(s: &Screen<'_>, width: usize, height: usize) -> Vec<Line> {
-    let id = s.rows.get(s.selected).map(|r| r.id.as_str()).unwrap_or("-");
+    let id = s.rows.get(s.selected).map_or("-", |r| r.id.as_str());
     let mut out = vec![chart_title(id, &s.chart, width)];
     let h = height.saturating_sub(1);
     let body = match (s.chart.bars, s.chart.error) {

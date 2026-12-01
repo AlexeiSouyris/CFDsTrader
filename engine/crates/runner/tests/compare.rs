@@ -169,13 +169,6 @@ fn broker_with(candles: &[Candle], rate: Decimal, risk: RiskConfig) -> PaperBrok
     PaperBroker::new(broker_cfg_with(risk), [(id(), m)].into_iter().collect())
 }
 
-fn side(s: Side) -> OrderSide {
-    match s {
-        Side::Long => OrderSide::Long,
-        Side::Short => OrderSide::Short,
-    }
-}
-
 /// Un registro paper hecho a mano igual al backtest: una orden ejecutada por operación, decidida
 /// en la misma vela, con la misma ejecución. `skip` saca una; `swap` suma financiación a todas.
 fn synthetic(
@@ -194,7 +187,7 @@ fn synthetic(
                 order_id: order_id.clone(),
                 mode: PaperMode::Paper,
                 instrument_id: id(),
-                side: side(t.side),
+                side: OrderSide::from(t.side),
                 stop: t.stop,
                 tp1: None,
                 proposal_id: None,
@@ -214,7 +207,7 @@ fn synthetic(
         paper.push(PaperTrade {
             order_id,
             instrument: id(),
-            side: side(t.side),
+            side: OrderSide::from(t.side),
             opened_at: t.entry_time,
             entry_mid: t.entry_mid,
             entry_fill: t.entry_price,
@@ -405,7 +398,7 @@ fn the_real_paper_broker_against_the_backtest_is_explained() {
             order_id: format!("bt:{k}").parse().unwrap(),
             mode: PaperMode::Paper,
             instrument_id: id(),
-            side: side(t.side),
+            side: OrderSide::from(t.side),
             stop: t.stop,
             tp1: None,
             proposal_id: None,
@@ -611,7 +604,7 @@ fn the_real_paper_broker_closes_on_weekends_like_the_backtest() {
             order_id: format!("bt:{k}").parse().unwrap(),
             mode: PaperMode::Paper,
             instrument_id: id(),
-            side: side(t.side),
+            side: OrderSide::from(t.side),
             stop: t.stop,
             tp1: None,
             proposal_id: None,
@@ -659,7 +652,7 @@ fn the_kill_switch_triggers_on_the_same_candle_in_paper_and_backtest() {
             order_id: format!("bt:{k}").parse().unwrap(),
             mode: PaperMode::Paper,
             instrument_id: id(),
-            side: side(t.side),
+            side: OrderSide::from(t.side),
             stop: t.stop,
             tp1: None,
             proposal_id: None,
@@ -679,7 +672,7 @@ fn the_kill_switch_triggers_on_the_same_candle_in_paper_and_backtest() {
         order_id: "bt:kill".parse().unwrap(),
         mode: PaperMode::Paper,
         instrument_id: id(),
-        side: side(signal.side),
+        side: OrderSide::from(signal.side),
         stop,
         tp1: None,
         proposal_id: None,
