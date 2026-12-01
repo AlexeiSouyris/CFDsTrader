@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/crisis_exam_view.v1.schema.json",
+  "title": "Crisis exam view v1",
+  "description": "Lo que ve el alumno en un examen de crisis (#1040) en el punto de control actual: respuesta de POST /api/v1/academy/crisis (abrir, pedido $defs/open_request) y de POST /api/v1/academy/crisis/{session_id}/forecast (pedido $defs/forecast_request). El cursor vive en el motor: solo velas cerradas hasta el punto de control e información con hora de publicación anterior o igual. Las preguntas no traen el resultado; sale en crisis_exam_result.v1 al terminar.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["session_id", "event_id", "title", "checkpoint_index", "checkpoints", "at", "finished", "series", "info", "questions"],
+  "properties": {
+    "session_id": { "$ref": "#/$defs/session_id" },
+    "event_id": { "$ref": "crisis_exam_catalog.v1.schema.json#/$defs/event_id" },
+    "title": { "type": "string" },
+    "checkpoint_index": { "description": "Punto de control actual (0, 1, ...). Igual a checkpoints con la sesión respondida entera.", "type": "integer", "minimum": 0 },
+    "checkpoints": { "type": "integer", "minimum": 1 },
+    "at": { "description": "Hora del punto de control (UTC); la del último con la sesión respondida.", "type": "string", "format": "date-time" },
+    "finished": { "description": "true: no quedan preguntas; falta pedir la nota (finish).", "type": "boolean" },
+    "series": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["instrument_id", "timeframe", "bars"],
+        "properties": {
+          "instrument_id": { "type": "string" },
+          "timeframe": { "$ref": "crisis_exam_catalog.v1.schema.json#/$defs/timeframe" },
+          "bars": { "type": "array", "items": { "$ref": "#/$defs/bar" } }
+        }
+      }
+    },
+    "info": { "description": "Información publicada hasta el punto de control, de la más vieja a la más nueva.", "type": "array", "items": { "$ref": "#/$defs/info_item" } },
+    "questions": { "description": "Las preguntas del punto de control actual (vacío con la sesión respondida).", "type": "array", "items": { "$ref": "#/$defs/question" } }
+  },
+  "$defs": {
+    "session_id": { "type": "string", "pattern": "^cx-[0-9a-f]{16}$" },
+    "decimal": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" },
+    "bar": {
+      "description": "Una vela cerrada (end <= at).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end", "open", "high", "low", "close"],
+      "properties": {
+        "start": { "type": "string", "format": "date-time" },
+        "end": { "type": "string", "format": "date-time" },
+        "open": { "$ref": "#/$defs/decimal" },
+        "high": { "$ref": "#/$defs/decimal" },
+        "low": { "$ref": "#/$defs/decimal" },
+        "close": { "$ref": "#/$defs/decimal" }
+      }
+    },
+    "info_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "source", "text", "value"],
+      "properties": {
+        "at": { "description": "Hora desde la que el dato era público (UTC). En un resumen (briefing) es una hora conservadora: pudo ser público antes.", "type": "string", "format": "date-time" },
+        "source": { "enum": ["briefing", "calendar", "vix", "ust10y"] },
+        "text": { "type": "string" },
+        "value": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] }
+      }
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "instrument_id", "timeframe", "horizon_bars", "base_close", "buckets"],
+      "properties": {
+        "id": { "description": "<evento>.<punto>.<n>", "type": "string" },
+        "instrument_id": { "type": "string" },
+        "timeframe": { "$ref": "crisis_exam_catalog.v1.schema.json#/$defs/timeframe" },
+        "horizon_bars": { "description": "Se pregunta por el cierre de la vela número horizon_bars entre las que terminan después del punto de control, contra base_close.", "type": "integer", "minimum": 1 },
+        "base_close": { "description": "Cierre de la última vela cerrada en el punto de control.", "$ref": "#/$defs/decimal" },
+        "buckets": { "description": "Tramos del movimiento en %, en orden. lower_pct null: sin piso; upper_pct null: sin techo. Un movimiento r cae en el tramo con lower_pct <= r < upper_pct.", "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/bucket" } }
+      }
+    },
+    "bucket": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lower_pct", "upper_pct"],
+      "properties": {
+        "lower_pct": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+        "upper_pct": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] }
+      }
+    },
+    "open_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event_id"],
+      "properties": { "event_id": { "$ref": "crisis_exam_catalog.v1.schema.json#/$defs/event_id" } }
+    },
+    "forecast_request": {
+      "description": "Una distribución por cada pregunta del punto de control actual: probabilidades en % enteros por tramo, que suman 100.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checkpoint_index", "forecasts"],
+      "properties": {
+        "checkpoint_index": { "type": "integer", "minimum": 0 },
+        "forecasts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["question_id", "probabilities_pct"],
+            "properties": {
+              "question_id": { "type": "string" },
+              "probabilities_pct": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 100 } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,222 @@
+# Exámenes de crisis de la Academia (#1040, épica #1031). Lo lee y lo valida el motor al arrancar
+# (cfds_academy::crisis); la UI lo recibe en crisis_exam_catalog.v1 sin los resultados.
+#
+# El alumno revive un evento real con lo que se sabía en cada momento: velas CERRADAS de las
+# series del evento y la información guardada con hora de publicación anterior al punto de control
+# (resúmenes de abajo, calendario oficial, VIX y 10Y). En cada punto de control reparte 100 % entre
+# los tramos del movimiento siguiente. Se califica la CALIBRACIÓN (Brier y log score contra la
+# distribución uniforme), nunca el P/L. Educativo: nada de esto es consejo de inversión.
+#
+# Reglas (CLAUDE.md §5b):
+# - Solo eventos ANTES del fuera de muestra (config/data_split.toml): el motor lo comprueba con la
+#   misma guardia que la investigación y, si un evento lo toca o falta su historia, lo marca como
+#   no disponible con el motivo. Nunca se inventan datos.
+# - Pregunta: cierre de la vela número `horizon_bars` entre las que terminan después del punto de
+#   control, contra el cierre de la última vela cerrada en ese momento. Tramos con bordes en %:
+#   n bordes, n + 1 tramos; r cae en el tramo con borde_inferior <= r < borde_superior.
+# - Series: "1h" = futures_candles (Databento); "1d" = futures_bars_1d (día UTC, cierra a las 00:00
+#   del día siguiente). CL (crudo) solo tiene diarias.
+# - `briefings`: hechos conocidos con una hora CONSERVADORA (el dato ya era público a esa hora;
+#   pudo serlo antes). Si hay duda sobre la hora, va más tarde, nunca antes.
+# - Fuentes sin historia en estas fechas (noticias, GDELT, pasos estrechos) no se muestran; la EIA
+#   guardada son valores revisados (no la primera lectura) y tampoco se muestra.
+#
+# Cambiar un evento, una pregunta o un tramo cambia el examen: subir `version`.
+
+version = 1
+
+[scoring]
+# Piso de la probabilidad para el log score (0 % daría −infinito). Parámetro educativo.
+log_floor = "0.01"
+
+[pass]
+# PROPUESTA, a confirmar por el dueño (#1040): aprueba con todas las preguntas respondidas y un
+# Brier medio mejor o igual que el de repartir parejo (brier_skill >= 0). Mientras no lo confirme,
+# la UI lo muestra como provisorio.
+min_brier_skill = "0"
+require_all_answered = true
+provisional = true
+
+# ---------------------------------------------------------------------------------------------
+[[events]]
+id = "abqaiq-2019"
+title = "Ataque a Abqaiq y Khurais (Arabia Saudita), septiembre de 2019"
+summary = "Un ataque a dos plantas de Saudi Aramco detuvo cerca de la mitad de la producción saudí durante un fin de semana."
+show_from = "2019-09-03T00:00:00Z"
+series = [
+  { instrument_id = "CL", timeframe = "1d" },
+  { instrument_id = "US500", timeframe = "1h" },
+  { instrument_id = "XAUUSD", timeframe = "1h" },
+]
+
+[[events.briefings]]
+at = "2019-09-14T21:00:00Z"
+text = "Madrugada del sábado 14-09: drones y misiles atacaron las plantas de Abqaiq y Khurais de Saudi Aramco. Arabia Saudita informó que se detuvo una producción de unos 5,7 millones de barriles diarios."
+
+[[events.briefings]]
+at = "2019-09-17T21:00:00Z"
+text = "17-09: el ministro de Energía saudí dijo que la producción volvería a su nivel previo hacia fin de mes."
+
+[[events.checkpoints]]
+at = "2019-09-15T21:30:00Z"
+questions = [
+  { instrument_id = "CL", timeframe = "1d", horizon_bars = 2, edges = ["-2", "2", "5", "10"] },
+  { instrument_id = "US500", timeframe = "1h", horizon_bars = 24, edges = ["-1.5", "-0.5", "0.5", "1.5"] },
+]
+
+[[events.checkpoints]]
+at = "2019-09-18T00:00:00Z"
+questions = [
+  { instrument_id = "CL", timeframe = "1d", horizon_bars = 1, edges = ["-5", "-2", "2", "5"] },
+  { instrument_id = "XAUUSD", timeframe = "1h", horizon_bars = 24, edges = ["-1.5", "-0.5", "0.5", "1.5"] },
+]
+
+# ---------------------------------------------------------------------------------------------
+[[events]]
+id = "covid-2020"
+title = "Caída por el COVID-19, marzo de 2020"
+summary = "La pandemia, la ruptura de la OPEP+ y las medidas de emergencia de la Fed en tres semanas de marzo."
+show_from = "2020-02-18T00:00:00Z"
+series = [
+  { instrument_id = "US500", timeframe = "1h" },
+  { instrument_id = "XAUUSD", timeframe = "1h" },
+  { instrument_id = "CL", timeframe = "1d" },
+]
+
+[[events.briefings]]
+at = "2020-03-07T00:00:00Z"
+text = "06-03: la reunión de la OPEP+ terminó sin acuerdo; Rusia rechazó el recorte de producción propuesto."
+
+[[events.briefings]]
+at = "2020-03-08T12:00:00Z"
+text = "07-03: Arabia Saudita anunció rebajas fuertes de sus precios oficiales de venta del crudo para abril."
+
+[[events.briefings]]
+at = "2020-03-12T03:00:00Z"
+text = "11-03: la OMS calificó al COVID-19 de pandemia. Esa noche, el presidente de EE. UU. anunció la suspensión por 30 días de los viajes desde gran parte de Europa."
+
+[[events.briefings]]
+at = "2020-03-15T21:30:00Z"
+text = "Domingo 15-03: la Fed bajó de emergencia su tasa al rango 0–0,25 % y anunció compras de bonos por al menos USD 700.000 M."
+
+[[events.checkpoints]]
+at = "2020-03-08T21:30:00Z"
+questions = [
+  { instrument_id = "CL", timeframe = "1d", horizon_bars = 2, edges = ["-20", "-10", "-3", "3"] },
+  { instrument_id = "US500", timeframe = "1h", horizon_bars = 24, edges = ["-5", "-2", "0", "2"] },
+]
+
+[[events.checkpoints]]
+at = "2020-03-12T04:00:00Z"
+questions = [
+  { instrument_id = "US500", timeframe = "1h", horizon_bars = 24, edges = ["-5", "-2", "0", "2"] },
+  { instrument_id = "XAUUSD", timeframe = "1h", horizon_bars = 24, edges = ["-2", "-0.5", "0.5", "2"] },
+]
+
+[[events.checkpoints]]
+at = "2020-03-15T22:00:00Z"
+questions = [
+  { instrument_id = "US500", timeframe = "1h", horizon_bars = 24, edges = ["-5", "-2", "0", "2"] },
+  { instrument_id = "XAUUSD", timeframe = "1h", horizon_bars = 24, edges = ["-2", "-0.5", "0.5", "2"] },
+]
+
+# ---------------------------------------------------------------------------------------------
+[[events]]
+id = "suez-2021"
+title = "Ever Given bloquea el Canal de Suez, marzo de 2021"
+summary = "Un portacontenedores varado cortó durante seis días uno de los pasos estrechos del comercio mundial."
+show_from = "2021-03-15T00:00:00Z"
+series = [
+  { instrument_id = "CL", timeframe = "1d" },
+  { instrument_id = "US500", timeframe = "1h" },
+]
+
+[[events.briefings]]
+at = "2021-03-24T09:00:00Z"
+text = "23-03: el portacontenedores Ever Given quedó varado en el Canal de Suez y bloquea el paso en los dos sentidos."
+
+[[events.briefings]]
+at = "2021-03-29T16:00:00Z"
+text = "29-03: el Ever Given fue reflotado y el canal empieza a reabrir; quedan cientos de barcos esperando."
+
+[[events.checkpoints]]
+at = "2021-03-25T00:00:00Z"
+questions = [
+  { instrument_id = "CL", timeframe = "1d", horizon_bars = 1, edges = ["-5", "-2", "2", "5"] },
+]
+
+[[events.checkpoints]]
+at = "2021-03-30T00:00:00Z"
+questions = [
+  { instrument_id = "CL", timeframe = "1d", horizon_bars = 1, edges = ["-5", "-2", "2", "5"] },
+]
+
+# ---------------------------------------------------------------------------------------------
+[[events]]
+id = "ukraine-2022"
+title = "Invasión rusa de Ucrania, febrero de 2022"
+summary = "De la escalada de tensión a la invasión a gran escala del 24-02."
+show_from = "2022-02-07T00:00:00Z"
+series = [
+  { instrument_id = "US100", timeframe = "1h" },
+  { instrument_id = "XAUUSD", timeframe = "1h" },
+  { instrument_id = "CL", timeframe = "1d" },
+]
+
+[[events.briefings]]
+at = "2022-02-21T22:00:00Z"
+text = "21-02: Rusia reconoció la independencia de las regiones separatistas de Donetsk y Lugansk y ordenó enviar tropas."
+
+[[events.briefings]]
+at = "2022-02-24T04:00:00Z"
+text = "24-02, madrugada (hora de Europa): Rusia anunció una «operación militar» y empezó una invasión a gran escala de Ucrania, con ataques en varias ciudades."
+
+[[events.checkpoints]]
+at = "2022-02-22T00:00:00Z"
+questions = [
+  { instrument_id = "US100", timeframe = "1h", horizon_bars = 24, edges = ["-2", "-0.5", "0.5", "2"] },
+  { instrument_id = "CL", timeframe = "1d", horizon_bars = 1, edges = ["-5", "-2", "2", "5"] },
+]
+
+[[events.checkpoints]]
+at = "2022-02-24T05:00:00Z"
+questions = [
+  { instrument_id = "US100", timeframe = "1h", horizon_bars = 24, edges = ["-3", "-1", "1", "3"] },
+  { instrument_id = "XAUUSD", timeframe = "1h", horizon_bars = 24, edges = ["-1.5", "-0.5", "0.5", "1.5"] },
+]
+
+# ---------------------------------------------------------------------------------------------
+[[events]]
+id = "svb-2023"
+title = "Caída de Silicon Valley Bank, marzo de 2023"
+summary = "Una corrida bancaria en dos días y el rescate de los depositantes un domingo a la noche."
+show_from = "2023-02-27T00:00:00Z"
+series = [
+  { instrument_id = "US100", timeframe = "1h" },
+  { instrument_id = "XAUUSD", timeframe = "1h" },
+]
+
+[[events.briefings]]
+at = "2023-03-09T00:00:00Z"
+text = "08-03, después del cierre: SVB Financial anunció que vendió unos USD 21.000 M de títulos con una pérdida de cerca de USD 1.800 M y que buscará ampliar su capital."
+
+[[events.briefings]]
+at = "2023-03-10T18:00:00Z"
+text = "10-03: los reguladores de California cerraron Silicon Valley Bank y la FDIC quedó como síndico."
+
+[[events.briefings]]
+at = "2023-03-12T22:30:00Z"
+text = "Domingo 12-03: Tesoro, Fed y FDIC anunciaron que los depositantes de SVB y de Signature Bank tendrán acceso a todo su dinero, y la Fed creó un programa de financiamiento para los bancos."
+
+[[events.checkpoints]]
+at = "2023-03-09T01:00:00Z"
+questions = [
+  { instrument_id = "US100", timeframe = "1h", horizon_bars = 24, edges = ["-2", "-0.5", "0.5", "2"] },
+]
+
+[[events.checkpoints]]
+at = "2023-03-12T23:00:00Z"
+questions = [
+  { instrument_id = "US100", timeframe = "1h", horizon_bars = 24, edges = ["-2", "-0.5", "0.5", "2"] },
+  { instrument_id = "XAUUSD", timeframe = "1h", horizon_bars = 24, edges = ["-1.5", "-0.5", "0.5", "1.5"] },
+]

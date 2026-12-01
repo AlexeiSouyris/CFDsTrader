@@ -17,9 +17,12 @@
 //! - [`bruni`]: la práctica de las reglas de Bruni en el replay (#968): juicios del alumno contra
 //!   la «Lente Bruni» del motor.
 //! - [`widgets`]: los cálculos de ejemplo de los interactivos de las lecciones (#925).
+//! - [`crisis`]: los exámenes de crisis (#1040): eventos reales antes del fuera de muestra,
+//!   calificados por calibración (Brier y log score), nunca por P/L.
 
 pub mod bruni;
 pub mod catalog;
+pub mod crisis;
 pub mod flow_exam;
 pub mod grade;
 pub mod lesson_doc;
