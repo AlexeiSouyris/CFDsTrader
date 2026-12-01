@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/copilot_event.v1.schema.json",
+  "title": "Copilot event v1",
+  "description": "Un evento de la respuesta del copiloto local (#1124, #1125): una línea de application/x-ndjson, en orden, a medida que sale. Lo escribe el servicio Python y el gateway lo pasa igual a la UI. text = una oración con las fuentes que cita (nombre de una herramienta usada o pantalla); cited = false si no cita ninguna válida o si tiene un número que no está en lo que se leyó (la UI la marca «sin verificar»). tool = una ruta GET del gateway que leyó el modelo. refused = la pregunta pedía una orden o un consejo personal (no se llamó al modelo). blocked = la respuesta tenía una frase prohibida por §5 y se cortó. error = el modelo o el servicio no respondió. done = fin, con las fuentes usadas.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text", "sources", "cited"],
+      "properties": {
+        "type": { "const": "text" },
+        "text": { "type": "string", "minLength": 1 },
+        "sources": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" } },
+        "cited": { "type": "boolean" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "name", "path", "ok"],
+      "properties": {
+        "type": { "const": "tool" },
+        "name": { "type": "string", "maxLength": 32 },
+        "path": { "type": ["string", "null"] },
+        "ok": { "type": "boolean" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text"],
+      "properties": {
+        "type": { "enum": ["refused", "blocked"] },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "message"],
+      "properties": {
+        "type": { "const": "error" },
+        "message": { "type": "string" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "sources"],
+      "properties": {
+        "type": { "const": "done" },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "path"],
+            "properties": {
+              "name": { "type": "string" },
+              "path": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

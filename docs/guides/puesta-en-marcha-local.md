@@ -157,6 +157,8 @@ PYTHONPATH=RUTA/intelligence/src
 
 Antes, `mkdir -p "RUTA/logs"`. La carpeta `logs/` no se commitea.
 
+**Copiloto local (#1124).** No va en `cron`: corre siempre como LaunchAgent, sin el `.env`, en `127.0.0.1:8791`. Necesita Ollama con el modelo de `config/llm.toml`. Instalar (o reinstalar) con `infra/scripts/install_copilot_service.sh`; sacar con `--remove`. Log en `logs/copilot.log`.
+
 **Servicio de buques tanque (AISStream, ADR 0022 fase 2, #1016).** No va en `cron`: corre siempre como LaunchAgent y se reconecta solo. Con `AISSTREAM_API_KEY` en el `.env`:
 
 ```bash

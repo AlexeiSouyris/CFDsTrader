@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Plantilla (#1124): install_copilot_service.sh reemplaza @ROOT@ y @PATH@ y la copia a ~/Library/LaunchAgents.
+     Sin el .env: el copiloto no usa ninguna credencial (lee con la sesión que reenvía el gateway). -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.cfdstrader.copilot</string>
+  <key>ProgramArguments</key>
+  <array><string>uv</string><string>run</string><string>python</string><string>-m</string><string>cfds_intel.copilot</string><string>serve</string></array>
+  <key>WorkingDirectory</key><string>@ROOT@/intelligence</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key><string>@PATH@</string>
+    <key>PYTHONPATH</key><string>@ROOT@/intelligence/src</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>30</integer>
+  <key>StandardOutPath</key><string>@ROOT@/logs/copilot.log</string>
+  <key>StandardErrorPath</key><string>@ROOT@/logs/copilot.log</string>
+</dict>
+</plist>

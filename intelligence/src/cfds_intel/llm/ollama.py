@@ -64,6 +64,25 @@ def strip_think(text: str) -> str:
     return _THINK.sub("", text).strip()
 
 
+def _drop_think(piece: str, in_think: bool) -> tuple[str, bool]:
+    """Quita de un pedazo de streaming lo que está dentro de `<think>…</think>`."""
+    out: list[str] = []
+    while piece:
+        if in_think:
+            if "</think>" not in piece:
+                return "".join(out), True
+            piece = piece.split("</think>", 1)[1]
+            in_think = False
+        elif "<think>" in piece:
+            before, piece = piece.split("<think>", 1)
+            out.append(before)
+            in_think = True
+        else:
+            out.append(piece)
+            piece = ""
+    return "".join(out).replace("</think>", ""), in_think
+
+
 class Ollama:
     def __init__(self, cfg: LlmConfig, transport: Transport | None = None) -> None:
         self.cfg = cfg
@@ -125,25 +144,30 @@ class Ollama:
 
     def chat_stream(self, messages: Sequence[dict[str, Any]]) -> Iterator[str]:
         """Los pedazos de texto de la respuesta a medida que llegan."""
+        for kind, value in self.stream(messages):
+            if kind == "text":
+                yield value
+
+    def stream(
+        self,
+        messages: Sequence[dict[str, Any]],
+        tools: Sequence[dict[str, Any]] | None = None,
+    ) -> Iterator[tuple[str, Any]]:
+        """Streaming con herramientas: `("text", pedazo)` y `("tool_calls", [...])`."""
         in_think = False
         try:
             for chunk in self.transport.post_lines(
                 f"{self.cfg.url}/api/chat",
-                self._body(messages, stream=True),
+                self._body(messages, stream=True, tools=tools),
                 self.cfg.timeout_secs,
             ):
-                piece = (chunk.get("message") or {}).get("content") or ""
-                if "<think>" in piece:
-                    in_think = True
-                if in_think:
-                    if "</think>" in piece:
-                        in_think = False
-                        piece = piece.split("</think>", 1)[1]
-                    else:
-                        continue
-                piece = piece.replace("</think>", "")
+                msg = chunk.get("message") or {}
+                calls = msg.get("tool_calls")
+                if isinstance(calls, list) and calls:
+                    yield "tool_calls", calls
+                piece, in_think = _drop_think(msg.get("content") or "", in_think)
                 if piece:
-                    yield piece
+                    yield "text", piece
                 if chunk.get("done"):
                     return
         except (OSError, ValueError) as e:
