@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/option_chain_quote.v1.schema.json",
+  "title": "Option chain quote v1",
+  "description": "Un contrato de la cadena de opciones diferida del SPX tal como se leyó (ADR 0026, propuesta; #1085). Tabla option_chain_quotes, solo agregar, una fila por contrato y foto. La escribe Python (cfds_intel.gex); vale solo desde retrieved_at (CLAUDE.md §5b). Vencimiento, tipo y strike salen del símbolo OSI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source", "underlying", "retrieved_at", "spot", "symbol", "root", "expiry", "option_type", "strike", "open_interest", "iv", "gamma"],
+  "properties": {
+    "source": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" },
+    "underlying": { "type": "string", "pattern": "^[A-Z0-9]{1,10}$" },
+    "retrieved_at": {
+      "description": "Hora UTC en que el sistema leyó la cadena.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "spot": { "$ref": "#/$defs/positive" },
+    "symbol": { "description": "Símbolo OSI sin espacios.", "type": "string", "pattern": "^[A-Z]{1,6}[0-9]{6}[CP][0-9]{8}$" },
+    "root": { "type": "string", "pattern": "^[A-Z]{1,6}$" },
+    "expiry": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "option_type": { "type": "string", "enum": ["C", "P"] },
+    "strike": { "$ref": "#/$defs/positive" },
+    "open_interest": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
+    "iv": {
+      "description": "Volatilidad implícita en fracción (0.15), o null si la fuente no la trae.",
+      "oneOf": [{ "$ref": "#/$defs/positive" }, { "type": "null" }]
+    },
+    "gamma": {
+      "description": "Gamma de la fuente por 1 punto del subyacente, o null.",
+      "oneOf": [{ "type": "string", "pattern": "^\\d+(\\.\\d+)?(E-?\\d+)?$" }, { "type": "null" }]
+    }
+  },
+  "$defs": {
+    "positive": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" }
+  }
+}
