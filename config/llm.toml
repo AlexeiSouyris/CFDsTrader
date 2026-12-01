@@ -96,3 +96,70 @@ conflict = "energia"
 eia = "energia"
 vix = "panel"
 treasury = "panel"
+
+[copilot]
+# Servicio local del copiloto (#1124): lo llama solo el gateway (#1125). Nunca fuera de localhost.
+bind = "127.0.0.1:8791"
+# El gateway local: las herramientas son solo rutas GET de la lista de abajo, con la sesión de la
+# persona que pregunta (la reenvía el gateway). El servicio no tiene credenciales propias.
+gateway_url = "http://127.0.0.1:8787"
+tool_timeout_secs = 15
+# Tope de lo que se le pasa al modelo de cada respuesta del gateway (caracteres).
+tool_max_chars = 6000
+max_tool_rounds = 3
+max_question_chars = 1000
+max_history = 6
+max_body_bytes = 16384
+# Preguntas que no se contestan (§5): órdenes y asesoramiento personalizado. Expresiones regulares
+# de Python, sin distinguir mayúsculas.
+refuse_orders = [
+  '\b(compr[aá]|vend[eé]|cerr[aá]|abr[ií])(me|lo|la|los|las)?\b',
+  '\b(pon[eé]|mand[aá]|envi[aá]|ejecut[aá])(me)? (una |la )?(orden|operaci[oó]n)',
+  '\b(abrir|cerrar|ejecutar|enviar|poner) (una |la |mi )?(orden|posici[oó]n|operaci[oó]n)',
+  '\b(comprar|vender) (por mí|ahora|ya)\b',
+]
+refuse_advice = [
+  '\b(deber[ií]a|conviene|me conviene|vale la pena) (comprar|vender|entrar|salir|invertir|operar)',
+  '\b(qu[eé]|cu[aá]nto) (hago|invierto|compro|vendo|pongo|arriesgo)\b',
+  '\bmi (dinero|plata|cartera|portafolio|jubilaci[oó]n|ahorro)',
+  '\b(recomend[aá]|aconsej[aá])(me|s)?\b',
+  '\bqu[eé] me (recomend[aá]s|aconsej[aá]s|conviene)',
+]
+refusal = "No doy recomendaciones personales ni envío órdenes: el copiloto solo explica lo que muestran los paneles, con su fuente. Para operar, usá el ticket de la terminal (simulación)."
+
+# Herramientas: rutas GET del gateway, de solo lectura. `params`: nombre → expresión regular que
+# tiene que cumplir el valor entero. Ninguna otra ruta se puede pedir.
+[[copilot.tool]]
+name = "brief"
+path = "/api/v1/brief"
+description = "El brief diario de hoy: resumen y hechos numerados con su fuente."
+
+[[copilot.tool]]
+name = "noticias"
+path = "/api/v1/news"
+description = "Últimas noticias de la Fed y el BCE, con su interpretación si existe."
+
+[[copilot.tool]]
+name = "calendario"
+path = "/api/v1/calendar"
+description = "Calendario económico desde ayer hasta dentro de dos semanas, con previsiones."
+
+[[copilot.tool]]
+name = "pasos"
+path = "/api/v1/ais/status"
+description = "Estado AIS de los pasos estrechos (Ormuz, Suez, Malaca…)."
+
+[[copilot.tool]]
+name = "energia"
+path = "/api/v1/energy"
+description = "Series semanales de la EIA (inventarios de crudo, gas almacenado)."
+
+[[copilot.tool]]
+name = "gex"
+path = "/api/v1/gex"
+description = "Exposición gamma (GEX) del SPX: régimen, zero-gamma, call wall y put wall."
+
+[[copilot.tool]]
+name = "instrumentos"
+path = "/api/v1/instruments"
+description = "Catálogo de instrumentos y timeframes."
