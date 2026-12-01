@@ -9,6 +9,7 @@
  * `localStorage` (si el navegador no deja, se usa la de siempre: solo la EMA prendida).
  */
 import type { ChartAnalysis, SrLevel, VixRegime } from '@/lib/analysis-contracts'
+import type { SessionVwap } from '@/lib/liquidity-contracts'
 import { decimal } from '@/lib/format'
 import type { ChartBar } from '@/lib/liquidity-bars'
 
@@ -25,6 +26,7 @@ export type AnalysisTool =
   | 'levels'
   | 'doubles'
   | 'structure'
+  | 'vwap'
 
 /**
  * Las herramientas en el orden del menú; `term` es el id de su definición en `docs/GLOSARIO.md` y
@@ -75,6 +77,8 @@ export const TOOLS: { id: AnalysisTool; label: string; term: string; lock: strin
     term: 'sweep',
     lock: 'tool.sweep_structure',
   },
+  // VWAP de sesión (#1087): la abre la lección del fade de la desviación VWAP
+  { id: 'vwap', label: 'VWAP de sesión y bandas', term: 'vwap', lock: 'tool.vwap' },
 ]
 
 export type ToolState = Record<AnalysisTool, boolean>
@@ -93,6 +97,7 @@ export const DEFAULT_TOOLS: ToolState = {
   levels: false,
   doubles: false,
   structure: false,
+  vwap: false,
 }
 
 export const TOOLS_KEY = 'cfdstrader.chart.tools'
@@ -411,6 +416,57 @@ export function analysisLayers(analysis: ChartAnalysis, bars: ChartBar[]): Analy
     doubles,
     sweeps,
     breaks,
+  }
+}
+
+/**
+ * VWAP de sesión del motor (#1087) pasado a tramos por cierre de vela: `vwap` y una lista de
+ * tramos por banda (`upper[k]` y `lower[k]` para `bands[k]`). Sin volumen, `status` lo dice y no
+ * hay tramos. No calcula nada: solo cambia cada índice por el cierre de su vela.
+ */
+export type VwapLayer = {
+  status: SessionVwap['status']
+  bands: string[]
+  vwap: AtPrice[][]
+  upper: AtPrice[][][]
+  lower: AtPrice[][][]
+}
+
+export function vwapLayer(v: SessionVwap, bars: ChartBar[]): VwapLayer {
+  const at = (i: number) => bars[i]?.end
+  const pts = v.status === 'ok' ? v.points : []
+  return {
+    status: v.status,
+    bands: v.bands,
+    vwap: runs(
+      pts.map((p) => p?.vwap ?? null),
+      at,
+    ),
+    upper: v.bands.map((_, k) =>
+      runs(
+        pts.map((p) => p?.upper[k] ?? null),
+        at,
+      ),
+    ),
+    lower: v.bands.map((_, k) =>
+      runs(
+        pts.map((p) => p?.lower[k] ?? null),
+        at,
+      ),
+    ),
+  }
+}
+
+/** Junta el VWAP de velas más viejas con el de las nuevas, que empiezan en el cierre `from`. */
+export function mergeVwap(older: VwapLayer, newer: VwapLayer, from: string): VwapLayer {
+  const merge = (o: AtPrice[][][], n: AtPrice[][][]) =>
+    n.map((runsK, k) => mergeRuns(o[k] ?? [], runsK, from))
+  return {
+    status: newer.status === 'ok' || older.status === 'ok' ? 'ok' : newer.status,
+    bands: newer.bands,
+    vwap: mergeRuns(older.vwap, newer.vwap, from),
+    upper: merge(older.upper, newer.upper),
+    lower: merge(older.lower, newer.lower),
   }
 }
 

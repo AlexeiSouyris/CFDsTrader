@@ -143,7 +143,9 @@ describe('capas del menú Herramientas (#836)', () => {
           name: new RegExp(`^${label}: se desbloquea en la lección ${lesson}`),
         }),
       ).toBeInTheDocument()
-    expect(within(m).queryAllByRole('checkbox')).toHaveLength(0)
+    // solo queda el VWAP de sesión (#1088): su candado no es de los niveles 6–7
+    expect(within(m).queryAllByRole('checkbox')).toHaveLength(1)
+    expect(within(m).getByRole('checkbox', { name: 'VWAP de sesión y bandas' })).toBeInTheDocument()
     // el gráfico de precio sigue; sus capas, no
     expect(screen.getByRole('img', { name: /US100/ })).toBeVisible()
     expect(container.querySelector('[data-fib-leg]')).toBeNull()
@@ -196,7 +198,7 @@ describe('capas del menú Herramientas (#836)', () => {
     const { container } = draw()
     await vi.waitFor(() => expect(academyCalls()).toBe(2))
     await new Promise((r) => setTimeout(r, 0))
-    expect(within(menu()).getAllByRole('checkbox')).toHaveLength(12)
+    expect(within(menu()).getAllByRole('checkbox')).toHaveLength(13)
     expect(container.querySelector('[data-fib-leg]')).not.toBeNull()
   })
 })

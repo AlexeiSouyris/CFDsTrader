@@ -66,7 +66,10 @@ import {
   activeAt,
   analysisLayers,
   mergeLayers,
+  mergeVwap,
   type AnalysisLayers,
+  type VwapLayer,
+  vwapLayer,
   MARKER_GLYPH,
   MARKER_NAME,
   MARKER_TOOL,
@@ -98,7 +101,13 @@ import {
 import { cn } from '@/lib/utils'
 import { mergeBars, type ChartBar, type ChartTimeframe } from '@/lib/liquidity-bars'
 import type { OlderPage } from '@/lib/liquidity-api'
-import type { FvgEvent, Imbalance, LevelState, LiquidityLevel } from '@/lib/liquidity-contracts'
+import type {
+  FvgEvent,
+  Imbalance,
+  LevelState,
+  LiquidityLevel,
+  SessionVwap,
+} from '@/lib/liquidity-contracts'
 
 type Range = { label: string; bars: number }
 /** Rangos de cada timeframe (en velas); el segundo es el que se abre. */
@@ -277,6 +286,7 @@ export function LiquidityChart({
   signalsLabel = 'señal del motor',
   absorptions = [],
   analysis,
+  vwap,
   loadOlder,
   height = 440,
   ruler: rulerProp,
@@ -331,6 +341,11 @@ export function LiquidityChart({
    * avisa que no hay.
    */
   analysis?: ChartAnalysis
+  /**
+   * VWAP de sesión del motor (#1087, `session_vwap.v1`), un punto por vela de `bars`. Sin
+   * volumen, la capa dice que no está disponible; nunca se calcula acá.
+   */
+  vwap?: SessionVwap
   /**
    * Velas cerradas antes de `before` (#401): se piden al gateway al desplazarse hasta el borde
    * izquierdo, con su bloque `analysis` si lo hay (#511). Sin esto, el gráfico muestra solo las
@@ -424,11 +439,22 @@ export function LiquidityChart({
         : (current ?? olderLayers),
     [current, olderLayers, bars],
   )
-  const live = useRef({ all, history, layers, busy: false, alive: true })
+  // VWAP de sesión (#1087): igual, por cierre de vela; las páginas más viejas se suman antes.
+  const [olderVwap, setOlderVwap] = useState<VwapLayer | null>(null)
+  const currentVwap = useMemo(() => (vwap ? vwapLayer(vwap, bars) : null), [vwap, bars])
+  const vwapL = useMemo(
+    () =>
+      currentVwap && olderVwap && bars.length
+        ? mergeVwap(olderVwap, currentVwap, bars[0].end)
+        : (currentVwap ?? olderVwap),
+    [currentVwap, olderVwap, bars],
+  )
+  const live = useRef({ all, history, layers, vwapL, busy: false, alive: true })
   useLayoutEffect(() => {
     live.current.all = all
     live.current.history = history
     live.current.layers = layers
+    live.current.vwapL = vwapL
   })
   useEffect(() => {
     const l = live.current
@@ -445,6 +471,7 @@ export function LiquidityChart({
     setHistory('loading')
     const seen = l.all
     const seenLayers = l.layers
+    const seenVwap = l.vwapL
     loadOlder(seen[0].start).then(
       (got) => {
         l.busy = false
@@ -460,6 +487,12 @@ export function LiquidityChart({
           pageLayers && seenLayers
             ? mergeLayers(pageLayers, seenLayers, seen[0].end)
             : (seenLayers ?? pageLayers),
+        )
+        const pageVwap = page.vwap ? vwapLayer(page.vwap, page.bars) : null
+        setOlderVwap(
+          pageVwap && seenVwap
+            ? mergeVwap(pageVwap, seenVwap, seen[0].end)
+            : (seenVwap ?? pageVwap),
         )
         setHistory('idle')
       },
@@ -740,7 +773,7 @@ export function LiquidityChart({
       <ChartToolsMenu
         tools={tools}
         onToggle={toggleTool}
-        available={layers !== null}
+        available={layers !== null || vwapL !== null}
         locks={toolLocks}
       />
       {events && (
@@ -1119,6 +1152,38 @@ export function LiquidityChart({
                     fill="none"
                     stroke="var(--chart-ema)"
                     strokeWidth={1.4}
+                    vectorEffect={THIN}
+                  />
+                ))}
+
+              {/* VWAP de sesión (#1087): la línea y sus bandas ±k σ, más tenues cuanto más lejos */}
+              {tools.vwap &&
+                vwapL?.status === 'ok' &&
+                vwapL.bands.flatMap((k, i) =>
+                  [...vwapL.upper[i], ...vwapL.lower[i]].map((run) => (
+                    <polyline
+                      key={`vwap-${k}-${run[0].at}-${run[0].price}`}
+                      data-vwap-band={k}
+                      points={run.map((p) => `${cx(p.at)},${yP(Number(p.price))}`).join(' ')}
+                      fill="none"
+                      stroke="var(--chart-vwap)"
+                      strokeOpacity={Math.max(0.3, 0.8 - 0.2 * i)}
+                      strokeWidth={1}
+                      strokeDasharray="4 3"
+                      vectorEffect={THIN}
+                    />
+                  )),
+                )}
+              {tools.vwap &&
+                vwapL?.status === 'ok' &&
+                vwapL.vwap.map((run) => (
+                  <polyline
+                    key={`vwap-${run[0].at}`}
+                    data-vwap
+                    points={run.map((p) => `${cx(p.at)},${yP(Number(p.price))}`).join(' ')}
+                    fill="none"
+                    stroke="var(--chart-vwap)"
+                    strokeWidth={1.6}
                     vectorEffect={THIN}
                   />
                 ))}
@@ -1631,6 +1696,21 @@ export function LiquidityChart({
                 <line x1={0} x2={22} y1={3} y2={3} stroke="var(--chart-ema)" strokeWidth={1.6} />
               </svg>
               EMA {layers.emaPeriod} diaria
+            </li>
+          )}
+          {tools.vwap && vwapL?.status === 'ok' && vwapL.vwap.length > 0 && (
+            <li className="flex items-center gap-1.5">
+              <svg width={22} height={6} aria-hidden>
+                <line x1={0} x2={22} y1={3} y2={3} stroke="var(--chart-vwap)" strokeWidth={1.6} />
+              </svg>
+              VWAP de sesión · bandas ±{vwapL.bands.join(' / ')} σ (punteadas)
+            </li>
+          )}
+          {tools.vwap && vwapL && vwapL.status !== 'ok' && (
+            <li data-vwap-note>
+              {vwapL.status === 'no_volume'
+                ? 'sin volumen: VWAP no disponible'
+                : 'sin sesión configurada: VWAP no disponible'}
             </li>
           )}
           {layers && tools.fibonacci && layers.fibonacci.length > 0 && (
