@@ -6,8 +6,8 @@
 # hipótesis y no gasta el presupuesto global. Cada variante corre por el backtest de siempre (el
 # módulo de riesgo, el stop obligatorio y todos los costos).
 #
-# PENDIENTE del dueño: todos los valores de este archivo son valores por defecto EXPLORATORIOS,
-# "a confirmar por el dueño". Cambiarlos no toca la estrategia en uso.
+# max_variants lo fijó el dueño (01-12-2026). El resto son valores por defecto EXPLORATORIOS.
+# Cambiarlos no toca la estrategia en uso.
 
 [sweep]
 # Largo del tramo en días corridos: termina donde empieza el fuera de muestra de cada mercado.
@@ -16,7 +16,7 @@ period_days = 730
 warmup_days = 30
 # Variantes por mercado como mucho (la base incluida). Si la grilla tiene más, se toman a
 # intervalos parejos, siempre con la base.
-max_variants = 24
+max_variants = 48  # dueño, 01-12-2026: «Más variantes (48)»
 # Mercados por barrido como mucho.
 max_markets = 4
 # Mercados que se barren si el pedido no dice cuáles (los que no tengan velas se saltan).

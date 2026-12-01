@@ -114,9 +114,9 @@ min_days = 7
 max_knots = 0.5
 max_gap_hours = 48
 
-# Lista SDN de OFAC (ADR 0024, propuesta). Apagada: con false no se hace ningún pedido.
+# Lista SDN de OFAC (ADR 0024, aprobado por el dueño el 01-12-2026). Con false no se hace ningún pedido.
 [sanctions]
-enabled = false
+enabled = true
 url = "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV"
 user_agent = "cfds-intel/0.1 (automated data reader)"
 timeout_secs = 120
