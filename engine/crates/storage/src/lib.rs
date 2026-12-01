@@ -22,6 +22,7 @@
 
 mod chart_events;
 mod chokepoints;
+mod crisis_inputs;
 mod economic_events;
 mod eia_values;
 mod emotional_states;
@@ -48,6 +49,7 @@ mod vessels;
 
 pub use chart_events::{EiaReleaseRow, GdeltBatchCount};
 pub use chokepoints::{ConflictCountRow, TransitDayRow};
+pub use crisis_inputs::{DailyBarRow, PublishedSource, PublishedValue};
 pub use eia_values::EiaValueRow;
 pub use futures_candles::{CandleFeed, IbkrFeed};
 pub use ibkr_bars::{IbkrBarCorrection, IbkrBarRow, IbkrSeries, IbkrSeriesKey};

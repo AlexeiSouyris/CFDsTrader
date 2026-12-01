@@ -41,6 +41,7 @@ pub mod bruni_lens;
 pub mod chart_events;
 pub mod chokepoints;
 pub mod context;
+pub mod crisis_exam;
 pub mod emotions;
 pub mod energy;
 pub mod fund;
