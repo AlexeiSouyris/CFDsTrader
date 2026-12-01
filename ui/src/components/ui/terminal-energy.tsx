@@ -6,6 +6,7 @@
  * señal. Sin gateway no hay ejemplo: se dice.
  */
 import { EnergyRoutes } from '@/components/ui/energy-routes'
+import { TankersPanel } from '@/components/ui/tankers-panel'
 import type { EnergyPoint, EnergyUnit } from '@/lib/energy-contracts'
 import { useEnergy } from '@/lib/energy-api'
 import { dateTimeUtc, dateUtc, decimal, signed } from '@/lib/format'
@@ -139,12 +140,13 @@ function EiaWeekly() {
   )
 }
 
-/** La vista Energía (#992, antes pestaña de la Terminal): los datos semanales de la EIA y, abajo, el globo de rutas de buques (#903). */
+/** La vista Energía (#992, antes pestaña de la Terminal): los datos semanales de la EIA, el globo de rutas de buques (#903) y los buques tanque con carga estimada (#1049). */
 export function TerminalEnergy() {
   return (
     <div className="grid gap-6">
       <EiaWeekly />
       <EnergyRoutes />
+      <TankersPanel />
     </div>
   )
 }

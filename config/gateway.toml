@@ -298,6 +298,11 @@ origin_max_sog = 1.0
 # Horas al ritmo actual solo si el buque va a esta velocidad o más (nudos).
 min_sog_for_hours = 3.0
 
+# Buques tanque con carga estimada (#1049): /api/v1/tankers sirve la foto más nueva de
+# tanker_estimates de los últimos N minutos (Python la escribe cada hora, #1048).
+[tankers]
+max_age_minutes = 180
+
 # Contexto de mercado del Panel (#294): /api/v1/sentiment y /api/v1/analogs, solo lectura.
 [context]
 # Valores del índice de sentimiento que devuelve la historia de un instrumento (los últimos).

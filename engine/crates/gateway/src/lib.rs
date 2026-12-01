@@ -63,6 +63,7 @@ pub mod paper_runner;
 pub mod pine;
 pub mod series_cache;
 pub mod status;
+pub mod tankers;
 pub mod tradingview;
 pub mod ui;
 pub mod vessels;
@@ -219,6 +220,9 @@ struct RawConfig {
     /// `[ais]`: lo lee [`ais::AisConfig`] (#1033).
     #[allow(dead_code)]
     ais: toml::Table,
+    /// `[tankers]`: lo lee [`tankers::TankersConfig`] (#1049).
+    #[allow(dead_code)]
+    tankers: toml::Table,
     /// `[ops]`: lo lee [`status::StatusConfig`] (#314).
     #[allow(dead_code)]
     ops: toml::Table,

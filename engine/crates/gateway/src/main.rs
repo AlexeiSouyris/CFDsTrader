@@ -89,6 +89,7 @@ use cfds_gateway::paper_runner::RunnerDeps;
 use cfds_gateway::status::{
     Feed, FeedWriter, StatusConfig, StatusDeps, is_status_route, respond_status,
 };
+use cfds_gateway::tankers::{TankersConfig, is_tankers_route, respond_tankers};
 use cfds_gateway::tradingview::{
     RateLimiter, Secret, TradingViewConfig, TvIn, is_tradingview_route, respond_tradingview,
 };
@@ -188,6 +189,7 @@ struct State {
     /// Buques AIS del globo (#1033): config, puertos y carriles.
     ais_cfg: AisConfig,
     ais_geo: Geo,
+    tankers_cfg: TankersConfig,
     /// Noticias y calendario de la vista Noticias (#600), solo lectura.
     news_cfg: NewsConfig,
     /// Línea de tiempo de eventos del gráfico (#1034), solo lectura.
@@ -983,6 +985,15 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             chrono::Utc::now(),
         )
         .await
+    } else if is_tankers_route(req.uri().path()) {
+        respond_tankers(
+            &state.source.store,
+            &state.tankers_cfg,
+            req.method().as_str(),
+            req.uri().path(),
+            chrono::Utc::now(),
+        )
+        .await
     } else if is_vessels_route(req.uri().path()) {
         respond_vessels(
             &state.source.store,
@@ -1413,6 +1424,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         vessels_cfg: VesselsConfig::from_toml(GATEWAY)?,
         ais_cfg: AisConfig::from_toml(GATEWAY)?,
         ais_geo: Geo::from_toml(PORTS, SEA_LANES)?,
+        tankers_cfg: TankersConfig::from_toml(GATEWAY)?,
         news_cfg: NewsConfig::from_toml(GATEWAY)?,
         chart_events_cfg: ChartEventsConfig::from_toml(GATEWAY, CALENDAR_SURPRISE)?,
         ibkr_cfg,
