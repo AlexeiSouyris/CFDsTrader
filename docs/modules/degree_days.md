@@ -18,4 +18,4 @@ resumen: Grados-día diarios de calefacción y refrigeración de EE. UU., ponder
 
 ## Estado
 
-- Ingesta, contrato y migración (#1128). Ruta del gateway (#1130) y panel de Energía (#1131) aparte.
+- Ingesta, contrato y migración (#1128). Ruta `GET /api/v1/degree-days` (`gateway_degree_days.v1`, sumas semanales sábado-viernes contra la normal, en Rust) (#1130). Panel de Energía (#1131) aparte.
