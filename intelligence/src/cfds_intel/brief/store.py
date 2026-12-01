@@ -1,4 +1,4 @@
-"""`daily_briefs` (migración 0070, #1122): solo agregar; vale la última versión del día."""
+"""`daily_briefs` (migración 0072, #1122): solo agregar; vale la última versión del día."""
 
 import json
 from datetime import date

@@ -1,4 +1,4 @@
-"""`daily_briefs` (migración 0070) y las consultas de hechos contra PostgreSQL real (#1122).
+"""`daily_briefs` (migración 0072) y las consultas de hechos contra PostgreSQL real (#1122).
 
 Necesitan `DATABASE_URL` con las migraciones aplicadas. La tabla es de solo agregar y no se puede
 limpiar: cada test usa un día propio de un rango reservado (antes de 1900).
