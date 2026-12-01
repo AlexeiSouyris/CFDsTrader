@@ -44,7 +44,7 @@
   --chart-grid: rgb(214 220 228 / 9%);
   /* herramientas de análisis (#501): colores propios, que no se confundan con la dirección */
   --chart-ema: #c49bff;
-  --chart-vwap: #4fd1a5;
+  --chart-vwap: #4db3ff;
   --chart-fib: #d9a441;
   --chart-pivot: #8fa3b8;
   --chart-mark: #6fd0e4;
@@ -77,7 +77,7 @@
   --chart-signal: #7a5000;
   --chart-grid: rgb(20 22 26 / 9%);
   --chart-ema: #7238bd;
-  --chart-vwap: #0a7552;
+  --chart-vwap: #0f5fa8;
   --chart-fib: #8a5a00;
   --chart-pivot: #50637a;
   --chart-mark: #0b7189;
@@ -329,6 +329,21 @@ td.text-right {
     outline: 2px solid var(--ring);
     outline-offset: 3px;
   }
+}
+
+/* lección 11.8 (#1089): la barra del paso en curso se llena mientras dura */
+@keyframes vwap-step-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.vwap-step-fill {
+  animation-name: vwap-step-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
 }
 
 @keyframes view-in-next {
