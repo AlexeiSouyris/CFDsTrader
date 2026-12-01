@@ -27,6 +27,7 @@ from pathlib import Path
 import psycopg
 
 from cfds_intel.rates.ecb import RatesError, SeriesConfig, fetch_csv, load_config, parse_csv
+from cfds_intel.utc import utc_z
 
 CONFIG = Path(__file__).resolve().parents[4] / "config" / "fx_rates.toml"
 
@@ -44,7 +45,7 @@ class FxRate:
         return {
             "pair": self.pair,
             "ref_date": self.ref_date.isoformat(),
-            "published_at": self.published_at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "published_at": utc_z(self.published_at),
             "rate": str(self.rate),
         }
 

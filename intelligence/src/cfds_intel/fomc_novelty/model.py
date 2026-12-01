@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
-from cfds_intel.calendar.official.model import utc_z
+from cfds_intel.utc import utc_z
 
 METHODS = ("word_diff", "embedding_cosine")
 STATUSES = ("scheduled", "unscheduled")

@@ -26,6 +26,7 @@ from typing import Protocol
 from zoneinfo import ZoneInfo
 
 from cfds_intel.net import https_get
+from cfds_intel.utc import utc_z
 
 _SERIES = re.compile(r"^[A-Z][A-Z0-9_]{0,31}$")
 _FLOW = re.compile(r"^[A-Z0-9_]{1,16}$")
@@ -111,7 +112,7 @@ class Rate:
         return {
             "series": self.series,
             "ref_date": self.ref_date.isoformat(),
-            "published_at": self.published_at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "published_at": utc_z(self.published_at),
             "rate_pct": str(self.rate_pct),
         }
 

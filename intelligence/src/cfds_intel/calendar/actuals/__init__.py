@@ -27,6 +27,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from cfds_intel.net import https_get
+from cfds_intel.utc import utc_z
 
 SOURCE = "bls"
 ET = ZoneInfo("America/New_York")
@@ -236,10 +237,6 @@ def parse_response(body: bytes) -> dict[tuple[str, str], Decimal]:
     return out
 
 
-def _utc_z(t: datetime) -> str:
-    return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
 @dataclass(frozen=True)
 class ReleaseActual:
     """Una fila de `contracts/release_actual.v1`."""
@@ -262,8 +259,8 @@ class ReleaseActual:
             "value": str(self.value),
             "unit": self.unit,
             "vintage": self.vintage,
-            "released_at": _utc_z(self.released_at),
-            "retrieved_at": _utc_z(self.retrieved_at),
+            "released_at": utc_z(self.released_at),
+            "retrieved_at": utc_z(self.retrieved_at),
             "source_url": self.source_url,
         }
 

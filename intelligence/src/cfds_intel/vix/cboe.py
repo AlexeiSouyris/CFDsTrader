@@ -17,12 +17,13 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time
+from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
 from cfds_intel.daily_publication import PublicationError, published_times
 from cfds_intel.net import https_get
+from cfds_intel.utc import utc_z
 
 HEADER = ["DATE", "OPEN", "HIGH", "LOW", "CLOSE"]
 #: Cierre del VIX: antes de esta hora (ET) el valor del día no existe.
@@ -80,7 +81,7 @@ class VixDay:
     def to_contract(self) -> dict[str, str]:
         return {
             "ref_date": self.ref_date.isoformat(),
-            "published_at": self.published_at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "published_at": utc_z(self.published_at),
             "open": str(self.open),
             "high": str(self.high),
             "low": str(self.low),

@@ -19,6 +19,7 @@ from typing import Protocol
 from defusedxml import DefusedXmlException, ElementTree
 
 from cfds_intel.net import https_get
+from cfds_intel.utc import utc_z
 
 _LABEL = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 _MAX_TEXT = 500
@@ -70,10 +71,6 @@ def load_config(text: str) -> NewsConfig:
     return NewsConfig(user_agent, timeout, tuple(feeds))
 
 
-def _utc_z(t: datetime) -> str:
-    return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
 @dataclass(frozen=True)
 class NewsItem:
     source: str
@@ -92,8 +89,8 @@ class NewsItem:
             "item_id": self.item_id,
             "title": self.title,
             "url": self.url,
-            "published_at": _utc_z(self.published_at),
-            "retrieved_at": _utc_z(self.retrieved_at),
+            "published_at": utc_z(self.published_at),
+            "retrieved_at": utc_z(self.retrieved_at),
         }
 
 

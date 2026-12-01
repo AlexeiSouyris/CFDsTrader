@@ -19,13 +19,14 @@ import tomllib
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time
+from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
 from itertools import pairwise
 from zoneinfo import ZoneInfo
 
 from cfds_intel.daily_publication import PublicationError, published_times
 from cfds_intel.net import https_get
+from cfds_intel.utc import utc_z
 
 #: Columna del CSV del Tesoro → plazo de `treasury_yield.v1`. Una columna nueva rechaza todo:
 #: se agrega acá (y al contrato) a propósito, nunca en silencio.
@@ -104,7 +105,7 @@ class TreasuryYield:
         return {
             "tenor": self.tenor,
             "ref_date": self.ref_date.isoformat(),
-            "published_at": self.published_at.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "published_at": utc_z(self.published_at),
             "yield_pct": str(self.yield_pct),
         }
 

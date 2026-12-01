@@ -41,7 +41,7 @@ from cfds_intel.calendar.official.model import (
     OfficialCalendarError,
     OfficialRelease,
 )
-from cfds_intel.calendar.official.pages import MONTH_NAMES, MONTHS, normalize
+from cfds_intel.calendar.official.pages import MONTHS, normalize
 
 SERIES = {"Consumer Price Index": "cpi", "Employment Situation": "employment_situation"}
 RELEASES_PER_YEAR = 12
@@ -476,8 +476,3 @@ def read_bls_dir(raw_dir: Path, cfg: BlsConfig) -> tuple[list[str], list[str]]:
 def load_bls(cfg: BlsConfig, raw_dir: Path, now: datetime) -> BlsResult:
     years, notices = read_bls_dir(raw_dir, cfg)
     return build_bls(cfg, years, notices, now)
-
-
-def month_name(ref: str) -> str:
-    """`2013-09` → `September 2013` (para mensajes y fixtures)."""
-    return f"{MONTH_NAMES[int(ref[5:])]} {ref[:4]}"

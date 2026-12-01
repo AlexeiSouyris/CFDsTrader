@@ -8,9 +8,11 @@ pedir la base.
 import re
 import tomllib
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time
+from datetime import date, datetime, time
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from cfds_intel.utc import utc_z
 
 SOURCES = {"fed_fomc": {"fomc_statement"}, "bls": {"cpi", "employment_situation"}}
 STATUSES = {"scheduled", "rescheduled", "cancelled", "unscheduled"}
@@ -23,10 +25,6 @@ _HHMM = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 
 class OfficialCalendarError(ValueError):
     """La fuente, la configuración o una fila no cumplen las reglas: no se guarda nada."""
-
-
-def utc_z(t: datetime) -> str:
-    return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 @dataclass(frozen=True)
