@@ -68,6 +68,7 @@ pub mod ops_store;
 pub mod paper;
 pub mod paper_runner;
 pub mod pine;
+pub mod prediction_markets;
 pub mod sea_route;
 pub mod series_cache;
 pub mod status;
@@ -239,6 +240,9 @@ struct RawConfig {
     /// `[degree_days]`: lo lee [`degree_days::DegreeDaysConfig`] (#1130).
     #[allow(dead_code)]
     degree_days: toml::Table,
+    /// `[prediction_markets]`: lo lee [`prediction_markets::PredictionMarketsConfig`] (#1130).
+    #[allow(dead_code)]
+    prediction_markets: toml::Table,
     /// `[ops]`: lo lee [`status::StatusConfig`] (#314).
     #[allow(dead_code)]
     ops: toml::Table,

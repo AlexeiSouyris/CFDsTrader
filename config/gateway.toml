@@ -343,6 +343,30 @@ region = "CONUS"
 weeks = 12
 days = 28
 
+# Mercados de predicción (#1130, ADR 0028 en propuesta): /api/v1/prediction-markets, solo lectura e
+# informativo. Las plataformas y etiquetas salen de config/prediction_markets.toml.
+[prediction_markets]
+# Foto más vieja que se muestra (Python lee cada hora).
+max_age_hours = 6
+# Diferencial máximo entre compra y venta del Sí para usar el punto medio; si es mayor, el último
+# precio.
+max_spread = "0.10"
+# Serie de Kalshi «Above X%» sobre el límite superior de la tasa de la Fed.
+fed_venue = "kalshi"
+fed_tag = "KXFED"
+# Plazos de nuestra curva del Tesoro (treasury_yields) que se muestran al lado.
+treasury_tenors = ["1M", "3M", "6M", "1Y", "2Y"]
+# Eventos que se muestran como máximo (por volumen).
+max_events = 15
+
+[[prediction_markets.events]]
+venue = "polymarket"
+tag = "fed-rates"
+
+[[prediction_markets.events]]
+venue = "polymarket"
+tag = "geopolitics"
+
 # Contexto de mercado del Panel (#294): /api/v1/sentiment y /api/v1/analogs, solo lectura.
 [context]
 # Valores del índice de sentimiento que devuelve la historia de un instrumento (los últimos).

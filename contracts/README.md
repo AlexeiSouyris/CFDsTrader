@@ -103,6 +103,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`gateway_journal.v1`](gateway_journal.v1.schema.json) | Gateway journal v1 | El diario de paper que devuelve el gateway en GET /api/v1/journal (#615) para la vista Diario de la UI |
 | [`gateway_journal_notes.v1`](gateway_journal_notes.v1.schema.json) | Gateway journal notes v1 | Respuesta de GET /api/v1/journal/notes[?limit=<n>] del gateway (#923) |
 | [`gateway_news.v1`](gateway_news.v1.schema.json) | Gateway news v1 | Respuesta de GET /api/v1/news[?limit=<n>][&before=<UTC>][&feed=<feed>] del gateway (#600) |
+| [`gateway_prediction_markets.v1`](gateway_prediction_markets.v1.schema.json) | Gateway prediction markets v1 | Respuesta de GET /api/v1/prediction-markets del gateway (ADR 0028, #1130) |
 | [`gateway_seasonality.v1`](gateway_seasonality.v1.schema.json) | Gateway seasonality v1 | Respuesta de GET /api/v1/analytics/seasonality del gateway (#1037, épica #1031) |
 | [`gateway_tankers.v1`](gateway_tankers.v1.schema.json) | Gateway tankers v1 | Respuesta de GET /api/v1/tankers (#1049) |
 | [`gateway_vessels.v1`](gateway_vessels.v1.schema.json) | Gateway vessels v1 | Respuesta de GET /api/v1/vessels del gateway (ADR 0022 fase 2, #1016) |
@@ -454,6 +455,7 @@ Entre el gateway (`cfds_gateway::auth`, con la lógica en `cfds-auth`) y la UI. 
 | `gateway_tankers.v1` | `GET /api/v1/tankers` | La foto más nueva de buques tanque con carga estimada, posible almacenamiento flotante y coincidencias con OFAC SDN (#1049). |
 | `gateway_gex.v1` | `GET /api/v1/gex` | La foto de GEX del SPX más nueva (ADR 0026, propuesta) y sus niveles llevados a US500/ES con la base estimada; solo desde `retrieved_at` (#1086). |
 | `gateway_degree_days.v1` | `GET /api/v1/degree-days` | Grados-día de NOAA CPC de `[degree_days] region` por semana de sábado a viernes y por día, contra la normal; solo valores con `available_at ≤ as_of` (ADR 0027 en propuesta, #1130). |
+| `gateway_prediction_markets.v1` | `GET /api/v1/prediction-markets` | Probabilidades implícitas (punto medio o último precio) de la foto más nueva de Kalshi y Polymarket, la próxima reunión de la Fed con rangos si es monótona, y la curva del Tesoro publicada hasta `as_of`. Informativo, no asesoramiento (ADR 0028 en propuesta, #1130). |
 
 - Los escribe Python (`cfds_intel.chokepoints`); el gateway solo lee. La UI no calcula nada.
 - **Anti look-ahead:** un día de PortWatch vale desde `available_at`, nunca desde `date` (se publica los martes con atraso). Una revisión es una fila nueva; la vieja no se toca.

@@ -17,4 +17,4 @@ resumen: Fotos horarias de mercados binarios públicos de Kalshi (serie KXFED) y
 
 ## Estado
 
-- Ingesta, contrato y migración (#1129). Ruta del gateway (#1130) y panel de Estudios (#1131) aparte.
+- Ingesta, contrato y migración (#1129). Ruta `GET /api/v1/prediction-markets` (`gateway_prediction_markets.v1`, probabilidad implícita y rangos de la Fed en Rust, con la curva del Tesoro al lado) (#1130). Panel de Estudios (#1131) aparte.
