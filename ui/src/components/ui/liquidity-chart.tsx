@@ -285,6 +285,7 @@ export function LiquidityChart({
   signals = [],
   signalsLabel = 'señal del motor',
   absorptions = [],
+  refLines = [],
   analysis,
   vwap,
   loadOlder,
@@ -335,6 +336,11 @@ export function LiquidityChart({
    * vela, lado y el extremo de la vela (mínimo en soporte, máximo en resistencia).
    */
   absorptions?: { at: string; side: 'support' | 'resistance'; price: string; label: string }[]
+  /**
+   * Líneas de referencia de solo mostrar (#1086, niveles GEX ya llevados a este gráfico por el
+   * motor): desde `from` (la hora en que el dato estuvo disponible) hasta el borde derecho.
+   */
+  refLines?: { price: string; label: string; kind: string; from: string }[]
   /**
    * Bloque `analysis` del motor (#501), con índices de `bars` (las velas que llegan, sin las más
    * viejas que se suman al desplazarse, que traen el suyo). Sin esto, el menú de herramientas
@@ -1381,6 +1387,52 @@ export function LiquidityChart({
                 )
               })}
 
+              {/* niveles GEX (#1086): solo desde que se leyó la cadena, nunca antes */}
+              {refLines.map((rl) => {
+                const x1 = xAt(rl.from)
+                const x2 = xAt(null)
+                if (x2 <= x1) return null
+                const y = yP(Number(rl.price))
+                const put = rl.kind === 'put_wall'
+                const color =
+                  rl.kind === 'call_wall'
+                    ? 'var(--chart-up)'
+                    : put
+                      ? 'var(--chart-down)'
+                      : 'var(--chart-signal)'
+                return (
+                  <g key={`ref-${rl.kind}-${rl.price}`} data-ref-line={rl.kind}>
+                    <line
+                      x1={x1}
+                      x2={x2}
+                      y1={y}
+                      y2={y}
+                      stroke={color}
+                      strokeOpacity={rl.kind === 'level' ? 0.45 : 0.85}
+                      strokeDasharray={rl.kind === 'zero_gamma' ? '6 3' : '2 3'}
+                      vectorEffect={THIN}
+                    >
+                      <title>{`${rl.label}: ${price(rl.price, digits)} (estimación)`}</title>
+                    </line>
+                    {rl.kind !== 'level' && (
+                      <text
+                        x={x2 - 4}
+                        y={y - 3}
+                        textAnchor="end"
+                        fontSize={8.5}
+                        fontWeight={700}
+                        fill={color}
+                        stroke="var(--background)"
+                        strokeWidth={3}
+                        paintOrder="stroke"
+                      >
+                        {rl.label}
+                      </text>
+                    )}
+                  </g>
+                )
+              })}
+
               {/* spring, upthrust, fondo y cruces (#501): en la vela de la señal */}
               {markers.map((mk) => {
                 const y = yP(Number(mk.anchor))
@@ -1787,6 +1839,9 @@ export function LiquidityChart({
           )}
           {absorptions.length > 0 && (
             <li>◇ absorción aproximada (educativa y provisoria, no es señal)</li>
+          )}
+          {refLines.length > 0 && (
+            <li>┄ niveles GEX del SPX llevados con la base (estimación, no es señal)</li>
           )}
           {signals.length > 0 && (
             <li className="flex items-center gap-1.5">

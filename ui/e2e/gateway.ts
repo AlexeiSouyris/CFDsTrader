@@ -505,6 +505,18 @@ export const ROUTES: MockRoute[] = [
       ],
     }),
   },
+  // GEX del SPX (#1086): sin foto, como mientras el ADR 0026 no esté aprobado.
+  {
+    path: '/api/v1/gex',
+    schema: 'gateway_gex.v1.schema.json',
+    body: () => ({
+      as_of: '2026-11-30T20:00:00Z',
+      max_age_hours: 96,
+      assumption: 'Estimación. Supone que los dealers están comprados en calls y vendidos en puts.',
+      snapshot: null,
+      mapped: [],
+    }),
+  },
   // Buques tanque con carga estimada (#1049): cifras inventadas con la forma del contrato.
   {
     path: '/api/v1/tankers',

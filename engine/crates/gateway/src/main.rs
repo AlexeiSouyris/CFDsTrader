@@ -66,6 +66,7 @@ use cfds_gateway::crisis_exam::{
 use cfds_gateway::emotions::{is_emotions_route, respond_emotions};
 use cfds_gateway::energy::{EnergyConfig, is_energy_route, respond_energy};
 use cfds_gateway::fund::{is_fund_route, respond_fund};
+use cfds_gateway::gex::{GexConfig, is_gex_route, respond_gex};
 use cfds_gateway::ibkr::{IbkrViewConfig, is_ibkr_route, respond_ibkr};
 use cfds_gateway::ibkr_live::{
     HubEvent, LiveHub, LiveReply, is_ibkr_live_route, respond_ibkr_live,
@@ -192,6 +193,8 @@ struct State {
     ais_cfg: AisConfig,
     ais_geo: Geo,
     tankers_cfg: TankersConfig,
+    /// Niveles de GEX del SPX (#1086), solo lectura.
+    gex_cfg: GexConfig,
     /// Noticias y calendario de la vista Noticias (#600), solo lectura.
     news_cfg: NewsConfig,
     /// Línea de tiempo de eventos del gráfico (#1034), solo lectura.
@@ -1014,6 +1017,15 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             chrono::Utc::now(),
         )
         .await
+    } else if is_gex_route(req.uri().path()) {
+        respond_gex(
+            &state.source.store,
+            &state.gex_cfg,
+            req.method().as_str(),
+            req.uri().path(),
+            chrono::Utc::now(),
+        )
+        .await
     } else if is_tankers_route(req.uri().path()) {
         respond_tankers(
             &state.source.store,
@@ -1455,6 +1467,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         ais_cfg: AisConfig::from_toml(GATEWAY)?,
         ais_geo: Geo::from_toml(PORTS, SEA_LANES)?,
         tankers_cfg: TankersConfig::from_toml(GATEWAY)?,
+        gex_cfg: GexConfig::from_toml(GATEWAY)?,
         news_cfg: NewsConfig::from_toml(GATEWAY)?,
         chart_events_cfg: ChartEventsConfig::from_toml(GATEWAY, CALENDAR_SURPRISE)?,
         ibkr_cfg,

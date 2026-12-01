@@ -18,4 +18,4 @@ resumen: Exposición gamma (GEX) del SPX desde la cadena de opciones diferida de
 
 ## Estado
 
-- Ingesta y cálculo (#1085). Sigue: endpoint del gateway y panel (#1086).
+- Ingesta y cálculo (#1085). Ruta `GET /api/v1/gex` (`gateway_gex.v1`, el gateway suma la base a cada nivel) y panel «GEX del SPX» en la vista Liquidez, con líneas opcionales sobre US500 (CFD) y ES (futuros), desde la hora de lectura (#1086). Enlazado desde la lección 11.3.

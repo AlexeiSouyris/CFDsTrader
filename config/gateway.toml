@@ -303,6 +303,25 @@ min_sog_for_hours = 3.0
 [tankers]
 max_age_minutes = 180
 
+# Niveles de GEX del SPX (#1086, ADR 0026 en propuesta): /api/v1/gex sirve la foto más nueva de
+# gex_snapshots leída en las últimas N horas (Python la toma antes de la apertura; 96 h cubren un
+# fin de semana largo).
+[gex]
+underlying = "SPX"
+max_age_hours = 96
+
+# Cada base de la foto (config/gex.toml [[basis.targets]]) en qué gráfico se dibuja: instrumento y
+# fuente de velas ("ig" = CFD, "futures" = futuro; config/candle_sources.toml).
+[[gex.targets]]
+label = "US500"
+instrument_id = "US500"
+source = "ig"
+
+[[gex.targets]]
+label = "ES"
+instrument_id = "US500"
+source = "futures"
+
 # Contexto de mercado del Panel (#294): /api/v1/sentiment y /api/v1/analogs, solo lectura.
 [context]
 # Valores del índice de sentimiento que devuelve la historia de un instrumento (los últimos).

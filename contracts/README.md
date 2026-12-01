@@ -85,6 +85,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`gateway_correlation.v1`](gateway_correlation.v1.schema.json) | Gateway correlation v1 | Respuesta de GET /api/v1/analytics/correlation del gateway (#1039, épica #1031) |
 | [`gateway_energy.v1`](gateway_energy.v1.schema.json) | Gateway energy v1 | Respuesta de GET /api/v1/energy del gateway (#882) |
 | [`gateway_event_study.v1`](gateway_event_study.v1.schema.json) | Gateway event study v1 | Respuesta de GET /api/v1/analytics/event-study del gateway (#1038, épica #1031) |
+| [`gateway_gex.v1`](gateway_gex.v1.schema.json) | Gateway GEX v1 | Respuesta de GET /api/v1/gex (#1086) |
 | [`gateway_ibkr_bars.v1`](gateway_ibkr_bars.v1.schema.json) | Gateway IBKR bars v1 | Respuesta de GET /api/v1/ibkr/bars?instrument=<id>&timeframe=<tf>[&limit=<n>][&before=<UTC>] del gateway (#551) |
 | [`gateway_ibkr_watchlist.v1`](gateway_ibkr_watchlist.v1.schema.json) | Gateway IBKR watchlist v1 | Respuesta de GET /api/v1/ibkr/watchlist del gateway (#551) |
 | [`gateway_instruments.v1`](gateway_instruments.v1.schema.json) | Gateway instruments v1 | Respuesta de GET /api/v1/instruments del gateway (#231) |
@@ -418,6 +419,7 @@ Entre el gateway (`cfds_gateway::auth`, con la lógica en `cfds-auth`) y la UI. 
 | `gateway_ais_status.v1` | `GET /api/v1/ais/status` | Estado de cada paso según el AIS, frescura de la fuente y puertos de `config/ports.toml` con su fuente (#1033). |
 | `gateway_vessels.v1` | `GET /api/v1/vessels` | La última posición de cada buque tanque en los últimos minutos, para el globo. |
 | `gateway_tankers.v1` | `GET /api/v1/tankers` | La foto más nueva de buques tanque con carga estimada, posible almacenamiento flotante y coincidencias con OFAC SDN (#1049). |
+| `gateway_gex.v1` | `GET /api/v1/gex` | La foto de GEX del SPX más nueva (ADR 0026, propuesta) y sus niveles llevados a US500/ES con la base estimada; solo desde `retrieved_at` (#1086). |
 
 - Los escribe Python (`cfds_intel.chokepoints`); el gateway solo lee. La UI no calcula nada.
 - **Anti look-ahead:** un día de PortWatch vale desde `available_at`, nunca desde `date` (se publica los martes con atraso). Una revisión es una fila nueva; la vieja no se toca.
