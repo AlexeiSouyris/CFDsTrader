@@ -21,6 +21,9 @@ import academyProgress from './fixtures/academy-progress.json' with { type: 'jso
 import analogs from './fixtures/analogs.json' with { type: 'json' }
 import analyticsCorrelation from './fixtures/analytics-correlation.json' with { type: 'json' }
 import analyticsEventStudy from './fixtures/analytics-event-study.json' with { type: 'json' }
+import aisStatus from './fixtures/ais-status.json' with { type: 'json' }
+import aisTrack from './fixtures/ais-track.json' with { type: 'json' }
+import aisVessels from './fixtures/ais-vessels.json' with { type: 'json' }
 import analyticsSeasonality from './fixtures/analytics-seasonality.json' with { type: 'json' }
 import backtestRuns from './fixtures/backtest-runs.json' with { type: 'json' }
 import calendar from './fixtures/calendar.json' with { type: 'json' }
@@ -424,6 +427,23 @@ export const ROUTES: MockRoute[] = [
     path: '/api/v1/analytics/correlation',
     schema: 'gateway_correlation.v1.schema.json',
     body: () => analyticsCorrelation,
+  },
+  // Globo AIS (#1035): buques, estado de los pasos y un trayecto inventados con la forma de los
+  // contratos (no son datos reales).
+  {
+    path: '/api/v1/ais/vessels',
+    schema: 'gateway_ais_vessels.v1.schema.json',
+    body: () => aisVessels,
+  },
+  {
+    path: '/api/v1/ais/status',
+    schema: 'gateway_ais_status.v1.schema.json',
+    body: () => aisStatus,
+  },
+  {
+    path: '/api/v1/ais/track',
+    schema: 'gateway_ais_track.v1.schema.json',
+    body: () => aisTrack,
   },
   // Buques tanque (ADR 0022 fase 2, #1016): posiciones inventadas con la forma del contrato.
   {

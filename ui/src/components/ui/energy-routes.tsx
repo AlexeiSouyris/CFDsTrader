@@ -1,134 +1,107 @@
 /**
- * Buques de energía y pasos estrechos en el globo (#903, #999).
- * - Los pasos estrechos muestran datos reales del motor (`GET /api/v1/chokepoints`,
- *   `gateway_chokepoints.v1`, ADR 0022): buques tanque por día de IMF PortWatch y eventos de
- *   conflicto de GDELT en los países ribereños. Sin datos, la tabla dice "sin datos".
- * - Los puntos verdes son buques tanque reales cerca de los pasos (`GET /api/v1/vessels`,
- *   `gateway_vessels.v1`, AISStream, #1016): la última posición de cada uno en la última hora.
- * - Las rutas siguen siendo de EJEMPLO, marcadas como tales: no son viajes reales.
- * La UI no calcula nada: muestra el último día que manda el motor, tal cual.
+ * Buques de energía y pasos estrechos en el globo (#903, #999, #1016, #1035). Todo es dato del
+ * motor, tal cual:
+ * - buques AIS de todas las categorías con su categoría estimada (`/api/v1/ais/vessels`), su
+ *   trayecto guardado, su puerto de origen inferido y la ruta estimada al destino declarado
+ *   (`/api/v1/ais/track`), marcados como tales;
+ * - el estado de cada paso según el AIS frente a su propia línea base, la frescura de la fuente y
+ *   los puertos (`/api/v1/ais/status`); aviso opcional del navegador si un paso cambia de estado;
+ * - los tránsitos diarios de IMF PortWatch y el conflicto de GDELT (`/api/v1/chokepoints`).
+ * La UI no calcula nada de trading. Es contexto con incertidumbre, no una señal.
  */
-import { useState } from 'react'
+import { Bell, BellOff, Route } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { ExampleNotice } from '@/components/ui/data-honesty'
-import { RouteGlobe, type Place } from '@/components/ui/route-globe'
-import { useChokepoints, useVessels } from '@/lib/chokepoints-api'
-import type { ChokepointData, GatewayChokepoints, VesselData } from '@/lib/chokepoints-contracts'
+import { AisGlobe, type GlobeChokepoint } from '@/components/ui/ais-globe/ais-globe'
+import { Alerts, Legend, ShipCard } from '@/components/ui/ais-globe/panels'
+import { FILTERS, STATE_STYLE, styleOf, type Filter } from '@/components/ui/ais-globe/models'
+import { fetchAisTrack, useAisStatus, useAisVessels } from '@/lib/ais-api'
+import type { AisVessel, ChokepointState, GatewayAisTrack } from '@/lib/ais-contracts'
+import { useChokepoints } from '@/lib/chokepoints-api'
+import type { ChokepointData, GatewayChokepoints } from '@/lib/chokepoints-contracts'
 import { dateTimeUtc, dateUtc, decimal } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-type Hub = { id: string; label: string; cargo: string; hub: Place; places: readonly Place[] }
-
-const EXAMPLE = 'ruta de ejemplo, no es un viaje real'
-
-/** Rutas ilustrativas, inventadas para mostrar el diseño (no son datos del motor). */
-const HUBS: readonly Hub[] = [
-  {
-    id: 'ras-tanura',
-    label: 'Ras Tanura',
-    cargo: 'crudo',
-    hub: { name: 'Ras Tanura (Arabia Saudita)', lon: 50.16, lat: 26.64 },
-    places: [
-      { name: 'Ningbo (China)', lon: 121.85, lat: 29.93, note: EXAMPLE },
-      { name: 'Ulsan (Corea del Sur)', lon: 129.38, lat: 35.5, note: EXAMPLE },
-      { name: 'Chiba (Japón)', lon: 140.1, lat: 35.6, note: EXAMPLE },
-      { name: 'Jamnagar (India)', lon: 69.86, lat: 22.47, note: EXAMPLE },
-      { name: 'Róterdam (Países Bajos)', lon: 4.05, lat: 51.95, note: EXAMPLE },
-    ],
-  },
-  {
-    id: 'sabine-pass',
-    label: 'Sabine Pass',
-    cargo: 'GNL',
-    hub: { name: 'Sabine Pass (EE. UU.)', lon: -93.87, lat: 29.73 },
-    places: [
-      { name: 'Róterdam (Países Bajos)', lon: 4.05, lat: 51.95, note: EXAMPLE },
-      { name: 'Dunkerque (Francia)', lon: 2.2, lat: 51.05, note: EXAMPLE },
-      { name: 'Isle of Grain (Reino Unido)', lon: 0.7, lat: 51.45, note: EXAMPLE },
-      { name: 'Tokio (Japón)', lon: 139.8, lat: 35.5, note: EXAMPLE },
-      { name: 'Incheon (Corea del Sur)', lon: 126.6, lat: 37.45, note: EXAMPLE },
-    ],
-  },
-]
-
-const NO_DATA = 'paso estrecho de energía, sin datos todavía'
-
-/** Dónde están los pasos (geografía, no datos), para el globo cuando el gateway no responde. */
-const FALLBACK: readonly Place[] = [
-  { name: 'Estrecho de Ormuz', lon: 56.4, lat: 26.6, note: NO_DATA },
-  { name: 'Bab el-Mandeb', lon: 43.4, lat: 12.6, note: NO_DATA },
-  { name: 'Canal de Suez', lon: 32.4, lat: 30.4, note: NO_DATA },
-  { name: 'Estrecho de Malaca', lon: 101.4, lat: 2.6, note: NO_DATA },
-  { name: 'Canal de Panamá', lon: -79.7, lat: 9.1, note: NO_DATA },
-  { name: 'Bósforo', lon: 29.05, lat: 41.1, note: NO_DATA },
-  { name: 'Cabo de Buena Esperanza', lon: 18.5, lat: -34.4, note: NO_DATA },
-  { name: 'Estrecho de Dover', lon: 1.45, lat: 51.0, note: NO_DATA },
-]
+const FILTER_KEY = 'cfds.energy.ais.filters'
+const ALL_KEY = 'cfds.energy.ais.all-routes'
+const NOTIFY_KEY = 'cfds.energy.ais.notify'
+/** Con "rutas de todos", como mucho tantos trayectos (los primeros de la lista filtrada). */
+const ALL_LIMIT = 40
 
 const int = (n: number) => decimal(String(n))
 const day = (d: string) => dateUtc(`${d}T00:00:00Z`)
-
-/** El último día que mandó el motor (vienen del más viejo al más nuevo). */
 const lastDay = (c: ChokepointData) => (c.days.length > 0 ? c.days[c.days.length - 1] : null)
 
-function hotspot(c: ChokepointData): Place {
-  const d = lastDay(c)
-  return {
-    name: c.name,
-    lon: c.lon,
-    lat: c.lat,
-    note: d ? `${int(d.n_tanker)} buques tanque el ${day(d.date)} (IMF PortWatch)` : NO_DATA,
+/** Dónde están los pasos (geografía, no datos), para cuando el gateway no responde. */
+const FALLBACK: readonly GlobeChokepoint[] = [
+  { id: 'chokepoint6', name: 'Estrecho de Ormuz', lon: 56.4, lat: 26.6, state: 'sin_datos' },
+  { id: 'chokepoint4', name: 'Bab el-Mandeb', lon: 43.4, lat: 12.6, state: 'sin_datos' },
+  { id: 'chokepoint1', name: 'Canal de Suez', lon: 32.4, lat: 30.4, state: 'sin_datos' },
+  { id: 'chokepoint5', name: 'Estrecho de Malaca', lon: 101.4, lat: 2.6, state: 'sin_datos' },
+  { id: 'chokepoint2', name: 'Canal de Panamá', lon: -79.7, lat: 9.1, state: 'sin_datos' },
+  { id: 'chokepoint3', name: 'Bósforo', lon: 29.05, lat: 41.1, state: 'sin_datos' },
+  { id: 'chokepoint7', name: 'Cabo de Buena Esperanza', lon: 18.5, lat: -34.4, state: 'sin_datos' },
+  { id: 'chokepoint9', name: 'Estrecho de Dover', lon: 1.45, lat: 51.0, state: 'sin_datos' },
+]
+
+function load<T>(key: string, fallback: T, ok: (v: unknown) => v is T): T {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) ?? 'null') as unknown
+    return ok(raw) ? raw : fallback
+  } catch {
+    return fallback
   }
 }
-
-function vesselPlace(v: VesselData): Place {
-  const speed = v.sog === null ? null : `${decimal(String(v.sog))} nudos`
-  const dest = v.destination ? `destino declarado ${v.destination}` : null
-  return {
-    name: v.name ?? `MMSI ${v.mmsi}`,
-    lon: v.lon,
-    lat: v.lat,
-    note: [`buque tanque · ${dateTimeUtc(v.available_at)}`, speed, dest]
-      .filter(Boolean)
-      .join(' · '),
+function save(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // Sin almacenamiento (modo privado): se pierde al recargar, nada más.
   }
 }
+const isFilterList = (v: unknown): v is Filter[] =>
+  Array.isArray(v) && v.every((x) => (FILTERS as readonly unknown[]).includes(x))
+const isBool = (v: unknown): v is boolean => typeof v === 'boolean'
 
-function Status({ remote }: { remote: ReturnType<typeof useChokepoints> }) {
-  const text =
-    remote.status === 'loading'
-      ? 'Pidiendo los pasos estrechos al gateway…'
-      : remote.status !== 'ok'
-        ? 'Sin conexión con el gateway: los pasos estrechos están en su lugar, sin cifras.'
-        : remote.data.chokepoints.some((c) => c.days.length > 0 || c.conflict)
-          ? null
-          : 'El gateway todavía no tiene datos de los pasos estrechos guardados.'
-  return text ? (
-    <p role="status" className="text-[12.5px] text-muted-foreground">
-      {text}
-    </p>
-  ) : null
+const filterOf = (v: AisVessel): Filter => v.category ?? 'unclassified'
+
+function useNow(every = 30_000): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), every)
+    return () => clearInterval(t)
+  }, [every])
+  return now
 }
 
-function Rows({ data }: { data: GatewayChokepoints | null }) {
-  if (data === null) {
-    return FALLBACK.map((c) => (
-      <tr key={c.name} data-chokepoint={c.name}>
-        <th scope="row" className="py-1.5 pr-2 text-left font-semibold">
-          {c.name}
-        </th>
-        <td className="py-1.5 pr-2 text-right text-muted-foreground">sin datos</td>
-        <td className="py-1.5 text-right text-muted-foreground">sin datos</td>
-      </tr>
-    ))
-  }
-  return data.chokepoints.map((c) => {
-    const d = lastDay(c)
+function Rows({
+  data,
+  states,
+}: {
+  data: GatewayChokepoints | null
+  states: Map<string, ChokepointState>
+}) {
+  const list = data
+    ? data.chokepoints.map((c) => ({ id: c.chokepoint_id, name: c.name, c }))
+    : FALLBACK.map((c) => ({ id: c.id, name: c.name, c: null }))
+  return list.map(({ id, name, c }) => {
+    const d = c ? lastDay(c) : null
+    const st = states.get(id) ?? 'sin_datos'
     return (
-      <tr key={c.chokepoint_id} data-chokepoint={c.name}>
+      <tr key={id} data-chokepoint={name}>
         <th scope="row" className="py-1.5 pr-2 text-left font-semibold">
-          {c.name}
+          {name}
         </th>
+        <td className="py-1.5 pr-2 text-right">
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className="size-2 rounded-full"
+              style={{ background: STATE_STYLE[st].color }}
+            />
+            {STATE_STYLE[st].label}
+          </span>
+        </td>
         {d ? (
           <td className="py-1.5 pr-2 text-right" data-has-data>
             {int(d.n_tanker)}
@@ -139,7 +112,7 @@ function Rows({ data }: { data: GatewayChokepoints | null }) {
         ) : (
           <td className="py-1.5 pr-2 text-right text-muted-foreground">sin datos</td>
         )}
-        {c.conflict ? (
+        {c?.conflict ? (
           <td className="py-1.5 text-right" data-has-data>
             {int(c.conflict.n_events)}
             <span className="block text-[11px] text-muted-foreground">
@@ -155,13 +128,167 @@ function Rows({ data }: { data: GatewayChokepoints | null }) {
 }
 
 export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
-  const [id, setId] = useState(HUBS[0].id)
-  const hub = HUBS.find((h) => h.id === id) ?? HUBS[0]
+  const now = useNow()
   const remote = useChokepoints()
   const data = remote.status === 'ok' ? remote.data : null
-  const hotspots = data ? data.chokepoints.map(hotspot) : FALLBACK
-  const ships = useVessels()
-  const vessels = ships.status === 'ok' ? ships.data.vessels.map(vesselPlace) : []
+  const ships = useAisVessels()
+  const status = useAisStatus()
+  const st = status.status === 'ok' ? status.data : null
+
+  const [enabled, setEnabled] = useState<Set<Filter>>(
+    () => new Set(load(FILTER_KEY, [...FILTERS], isFilterList)),
+  )
+  const [allRoutes, setAllRoutes] = useState(() => load(ALL_KEY, false, isBool))
+  const [notify, setNotify] = useState(() => load(NOTIFY_KEY, false, isBool))
+  const [selected, setSelected] = useState<string | null>(null)
+  const [tracks, setTracks] = useState<Map<string, GatewayAisTrack>>(() => new Map())
+  const [trackErrors, setTrackErrors] = useState<ReadonlySet<string>>(() => new Set())
+
+  const all = useMemo(() => (ships.status === 'ok' ? ships.data.vessels : []), [ships])
+  const vessels = useMemo(() => all.filter((v) => enabled.has(filterOf(v))), [all, enabled])
+  const counts = useMemo(() => {
+    const c = Object.fromEntries(FILTERS.map((f) => [f, 0])) as Record<Filter, number>
+    for (const v of all) c[filterOf(v)] += 1
+    return c
+  }, [all])
+  const chosen = all.find((v) => v.mmsi === selected) ?? null
+
+  const states = useMemo(() => {
+    const m = new Map<string, ChokepointState>()
+    for (const c of st?.chokepoints ?? []) m.set(c.chokepoint_id, c.status?.state ?? 'sin_datos')
+    return m
+  }, [st])
+  const gates: GlobeChokepoint[] = useMemo(
+    () =>
+      st
+        ? st.chokepoints.map((c) => ({
+            id: c.chokepoint_id,
+            name: c.name,
+            lat: c.lat,
+            lon: c.lon,
+            state: c.status?.state ?? 'sin_datos',
+          }))
+        : [...FALLBACK],
+    [st],
+  )
+
+  const toggle = (f: Filter) => {
+    const next = new Set(enabled)
+    if (next.has(f)) next.delete(f)
+    else next.add(f)
+    setEnabled(next)
+    save(FILTER_KEY, [...next])
+  }
+  const setAll = (on: boolean) => {
+    const next = new Set<Filter>(on ? FILTERS : [])
+    setEnabled(next)
+    save(FILTER_KEY, [...next])
+  }
+
+  // Trayecto del buque elegido.
+  useEffect(() => {
+    if (!selected) return
+    const ctl = new AbortController()
+    fetchAisTrack(selected, ctl.signal)
+      .then((t) => {
+        setTracks((m) => new Map(m).set(selected, t))
+        setTrackErrors((e) => new Set([...e].filter((x) => x !== selected)))
+      })
+      .catch(() => {
+        if (!ctl.signal.aborted) setTrackErrors((e) => new Set(e).add(selected))
+      })
+    return () => ctl.abort()
+  }, [selected])
+
+  // Rutas de todos (los primeros ALL_LIMIT filtrados), de a cuatro pedidos.
+  const fetched = useRef(new Map<string, number>())
+  useEffect(() => {
+    if (!allRoutes) return
+    const ctl = new AbortController()
+    const todo = vessels
+      .slice(0, ALL_LIMIT)
+      .map((v) => v.mmsi)
+      .filter((m) => Date.now() - (fetched.current.get(m) ?? 0) > 5 * 60_000)
+    const run = async () => {
+      while (todo.length && !ctl.signal.aborted) {
+        const batch = todo.splice(0, 4)
+        const got = await Promise.allSettled(batch.map((m) => fetchAisTrack(m, ctl.signal)))
+        if (ctl.signal.aborted) return
+        setTracks((prev) => {
+          const next = new Map(prev)
+          got.forEach((g, i) => {
+            if (g.status === 'fulfilled') {
+              next.set(batch[i], g.value)
+              fetched.current.set(batch[i], Date.now())
+            }
+          })
+          return next
+        })
+      }
+    }
+    void run()
+    return () => ctl.abort()
+  }, [allRoutes, vessels])
+
+  const shown = useMemo(() => {
+    const m = new Map<string, GatewayAisTrack>()
+    const visible = new Set(vessels.map((v) => v.mmsi))
+    for (const [k, t] of tracks) if ((allRoutes && visible.has(k)) || k === selected) m.set(k, t)
+    return m
+  }, [tracks, allRoutes, vessels, selected])
+
+  // Aviso del navegador cuando un paso cambia de estado (solo si se pidió).
+  const prevStates = useRef<Map<string, ChokepointState> | null>(null)
+  useEffect(() => {
+    if (!st) return
+    const prev = prevStates.current
+    prevStates.current = states
+    if (
+      !prev ||
+      !notify ||
+      typeof Notification === 'undefined' ||
+      Notification.permission !== 'granted'
+    )
+      return
+    for (const c of st.chokepoints) {
+      const before = prev.get(c.chokepoint_id)
+      const after = c.status?.state
+      if (!before || !after || before === after || after === 'sin_datos' || before === 'sin_datos')
+        continue
+      try {
+        new Notification(`${c.name}: ${STATE_STYLE[after].label} según AIS`, {
+          body: `Antes: ${STATE_STYLE[before].label}. ${c.status?.n_recent ?? 0} buques en ${c.status?.window_hours ?? 0} h. Estimación con incertidumbre, no una confirmación.`,
+          tag: `cfds-ais-${c.chokepoint_id}`,
+        })
+      } catch {
+        // Navegadores que no dejan crear avisos desde la página: se ve en el aviso de arriba.
+      }
+    }
+  }, [st, states, notify])
+
+  const askNotify = async () => {
+    if (notify) {
+      setNotify(false)
+      save(NOTIFY_KEY, false)
+      return
+    }
+    if (typeof Notification === 'undefined') return
+    const p =
+      Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission()
+    const on = p === 'granted'
+    setNotify(on)
+    save(NOTIFY_KEY, on)
+  }
+  const canNotify = typeof Notification !== 'undefined'
+
+  const chip = (on: boolean) =>
+    cn(
+      'inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11.5px] font-semibold transition-colors',
+      on
+        ? 'border-primary text-foreground'
+        : 'border-border text-muted-foreground hover:text-foreground',
+    )
+
   return (
     <section aria-labelledby="energy-routes-title" className="grid gap-3" data-energy-routes>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -171,107 +298,137 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
         >
           Buques de energía y pasos estrechos
         </h3>
-        <div
-          role="group"
-          aria-label="Puerto de carga de las rutas de ejemplo"
-          className="flex gap-1"
-        >
-          {HUBS.map((h) => (
+        <div className="flex flex-wrap gap-1">
+          <button
+            type="button"
+            aria-pressed={allRoutes}
+            className={chip(allRoutes)}
+            onClick={() => (setAllRoutes(!allRoutes), save(ALL_KEY, !allRoutes))}
+          >
+            <Route className="size-3.5" aria-hidden /> Rutas de todos
+          </button>
+          {canNotify && (
             <button
-              key={h.id}
               type="button"
-              aria-pressed={h.id === id}
-              onClick={() => setId(h.id)}
-              className={cn(
-                'rounded-md border px-2 py-1 text-[11.5px] font-semibold transition-colors',
-                h.id === id
-                  ? 'border-primary text-foreground'
-                  : 'border-border text-muted-foreground hover:text-foreground',
-              )}
+              aria-pressed={notify}
+              className={chip(notify)}
+              onClick={() => void askNotify()}
             >
-              {h.label} <span className="font-normal text-muted-foreground">· {h.cargo}</span>
+              {notify ? (
+                <Bell className="size-3.5" aria-hidden />
+              ) : (
+                <BellOff className="size-3.5" aria-hidden />
+              )}
+              Avisarme si cambia un paso
             </button>
-          ))}
+          )}
         </div>
       </div>
-      <ExampleNotice>
-        Las rutas son de ejemplo, inventadas para mostrar el globo: no son viajes reales. Los puntos
-        verdes (buques tanque por AIS) y las cifras de los pasos estrechos, en cambio, son datos
-        reales del motor.
-      </ExampleNotice>
-      <Status remote={remote} />
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-        <div className="mx-auto w-full max-w-[26rem]">
-          <RouteGlobe
-            hub={hub.hub}
-            places={hub.places}
-            hotspots={hotspots}
+      {st ? (
+        <Alerts status={st} now={now} />
+      ) : (
+        <p role="status" className="text-[12.5px] text-muted-foreground">
+          {status.status === 'loading'
+            ? 'Pidiendo el estado del AIS al gateway…'
+            : 'Sin conexión con el gateway: el estado de los pasos y los puertos no están.'}
+        </p>
+      )}
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid gap-2">
+          <AisGlobe
             vessels={vessels}
+            ports={st?.ports ?? []}
+            chokepoints={gates}
+            tracks={shown}
+            selected={selected}
+            onSelect={setSelected}
+            now={now}
             motion={motion}
-            label={`Globo con rutas de ejemplo desde ${hub.hub.name}, que no son viajes reales, y los pasos estrechos de energía`}
+            label="Globo con los buques AIS por categoría, los puertos y los pasos estrechos coloreados por su estado"
+            className="max-h-[44rem]"
           />
-          <p className="mt-1 flex flex-wrap justify-center gap-x-3 text-[11px] text-muted-foreground">
-            <span>
-              <span aria-hidden className="text-[var(--primary)]">
-                ●
-              </span>{' '}
-              puerto de carga
-            </span>
-            <span>
-              <span aria-hidden className="text-[var(--info)]">
-                —
-              </span>{' '}
-              ruta de ejemplo
-            </span>
-            <span>
-              <span aria-hidden className="text-[var(--chart-down)]">
-                ◇
-              </span>{' '}
-              paso estrecho
-            </span>
-            <span>
-              <span aria-hidden className="text-[var(--chart-up)]">
-                •
-              </span>{' '}
-              buque tanque (AIS)
-            </span>
+          <p className="sr-only" aria-live="polite">
+            {ships.status === 'ok'
+              ? `${vessels.length} buques marcados en el globo de ${all.length} recibidos.`
+              : 'Sin buques: no hay conexión con el gateway.'}
           </p>
+          <Legend counts={counts} enabled={enabled} onToggle={toggle} onAll={setAll} />
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[30rem] text-[12.5px] tabular-nums">
-            <caption className="sr-only">Pasos estrechos de energía y sus datos</caption>
-            <thead>
-              <tr className="text-left text-[11px] text-muted-foreground">
-                <th scope="col" className="py-1 pr-2 font-semibold">
-                  Paso estrecho
-                </th>
-                <th scope="col" className="py-1 pr-2 text-right font-semibold">
-                  Buques tanque por día
-                  <span className="block font-normal">IMF PortWatch, semanal</span>
-                </th>
-                <th scope="col" className="py-1 text-right font-semibold">
-                  Eventos de conflicto en países ribereños
-                  <span className="block font-normal">GDELT</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              <Rows data={data} />
-            </tbody>
-          </table>
+        <div className="grid gap-3">
+          <label className="grid gap-1 text-[11.5px] text-muted-foreground">
+            Elegir buque
+            <select
+              className="rounded-md border border-border bg-card px-2 py-1.5 text-[12.5px] text-foreground"
+              value={selected ?? ''}
+              onChange={(e) => setSelected(e.target.value || null)}
+            >
+              <option value="">— ninguno —</option>
+              {[...vessels]
+                .sort((a, b) => (a.name ?? a.mmsi).localeCompare(b.name ?? b.mmsi))
+                .map((v) => (
+                  <option key={v.mmsi} value={v.mmsi}>
+                    {v.name ?? `MMSI ${v.mmsi}`} · {styleOf(filterOf(v)).short}
+                  </option>
+                ))}
+            </select>
+          </label>
+          {chosen ? (
+            <ShipCard
+              v={chosen}
+              track={tracks.get(chosen.mmsi) ?? null}
+              trackState={
+                trackErrors.has(chosen.mmsi) ? 'error' : tracks.has(chosen.mmsi) ? 'ok' : 'loading'
+              }
+              now={now}
+              onClose={() => setSelected(null)}
+            />
+          ) : (
+            <p className="rounded-lg border border-dashed border-border p-3 text-[12px] text-muted-foreground">
+              Tocá un buque en el globo (o elegilo arriba) para ver de dónde viene, a dónde dice que
+              va, su ruta y sus datos.
+            </p>
+          )}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[22rem] text-[12px] tabular-nums">
+              <caption className="sr-only">Pasos estrechos de energía y sus datos</caption>
+              <thead>
+                <tr className="text-left text-[11px] text-muted-foreground">
+                  <th scope="col" className="py-1 pr-2 font-semibold">
+                    Paso
+                  </th>
+                  <th scope="col" className="py-1 pr-2 text-right font-semibold">
+                    Estado AIS
+                    <span className="block font-normal">vs. su línea base</span>
+                  </th>
+                  <th scope="col" className="py-1 pr-2 text-right font-semibold">
+                    Tanques/día
+                    <span className="block font-normal">PortWatch</span>
+                  </th>
+                  <th scope="col" className="py-1 text-right font-semibold">
+                    Conflicto
+                    <span className="block font-normal">GDELT</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                <Rows data={data} states={states} />
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
       <p className="text-[11px] text-muted-foreground">
-        PortWatch se publica los martes con una semana de atraso y se revisa; cuenta buques tanque
-        sin distinguir crudo, GNL ni GLP. GDELT no guarda coordenadas: un evento cuenta si pasó en
-        un país ribereño del paso, aunque sea lejos del agua. Son contexto con incertidumbre, no una
-        señal de compra o venta.
+        La categoría de cada buque es una estimación (tipo AIS, medidas y, para desempatar, el
+        nombre), con su confianza. El estado de cada paso compara los buques en movimiento de las
+        últimas horas con los mismos horarios de días anteriores: el AIS tiene huecos y no ve buques
+        con el equipo apagado, así que es contexto con incertidumbre, no una señal de compra o
+        venta. PortWatch se publica los martes con atraso; GDELT cuenta por país ribereño.
         {ships.status === 'ok'
-          ? ` Buques: ${ships.data.vessels.length} buques tanque vistos en los últimos ${ships.data.window_minutes} minutos cerca de los pasos (la última posición de cada uno, al ${dateTimeUtc(ships.data.as_of)}). El AIS tiene huecos y no ve buques con el equipo apagado.`
+          ? ` Buques: ${all.length} vistos en los últimos ${ships.data.window_minutes} minutos (al ${dateTimeUtc(ships.data.as_of, now)}).`
           : ' Buques: sin conexión con el gateway.'}
         {data
-          ? ` Fuentes: ${data.sources.transits}; ${data.sources.conflict}${ships.status === 'ok' ? `; ${ships.data.source}` : ''}.`
-          : null}
+          ? ` Fuentes: ${data.sources.transits}; ${data.sources.conflict}; AISStream.io.`
+          : ' Fuente de buques: AISStream.io.'}
       </p>
     </section>
   )
