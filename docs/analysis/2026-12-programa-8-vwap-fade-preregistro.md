@@ -1,10 +1,12 @@
 # Programa 8: pre-registro (borrador). Fade de la desviación del VWAP con gamma positiva y absorción (ES 1m)
 
-> **BORRADOR — no congelado, no vota, no gasta presupuesto hasta aprobación del dueño.** (Issue #1083)
+> **Estado: CERRADO sin congelar (01-12-2026).** Decisión del dueño del 01-12-2026 (tarjeta): «Correr solo el filtro (Recommended)». H8.1 y H8.2 **descartadas por el filtro de borde bruto** (§7.8: σ_h = 10,578 puntos; `E_bruto ÷ C` = 0,48, pide 2). No se congela nada, no se paga presupuesto (`W` sigue en 4,7500 %) y no se corre el conteo (punto 13). Issue #1108.
+>
+> Antes: **BORRADOR — no congelado, no vota, no gasta presupuesto hasta aprobación del dueño.** (Issue #1083)
 >
 > Escrito por un agente de IA (Claude Code) el 01-12-2026. Pedido del dueño del 01-12-2026: probar la estrategia «VWAP deviation fade» de un reel de Flowread. **No es una aprobación de congelar.** Cada hipótesis se congela por separado, con la aprobación explícita del dueño citada con sus palabras y la fecha (modo de un solo constructor, `CLAUDE.md`).
 >
-> **Mientras sea borrador no se corre nada:** ni backtests, ni P/L, ni conteos, ni descargas. No hay `.sha256`, no hay fila en el libro del presupuesto global, no hay fila en `registro-de-resultados.csv` (no se corrió nada) y no hay secciones nuevas en `config/`. Todos los valores de este archivo son **propuestos**. Los que tiene que decidir el dueño están en §12.
+> **Mientras sea borrador no se corre nada** (salvo el filtro de borde bruto, autorizado el 01-12-2026 y anotado en §7.8): ni backtests, ni P/L, ni conteos, ni descargas. No hay `.sha256`, no hay fila en el libro del presupuesto global, no hay fila en `registro-de-resultados.csv` (no se corrió nada) y no hay secciones nuevas en `config/`. Todos los valores de este archivo son **propuestos**. Los que tiene que decidir el dueño están en §12.
 >
 > Para escribirlo **no se consultó la base de datos.** Las cifras de σ y de muestra son estimaciones gruesas a partir de números ya publicados en el repo (programa 7, filtro y conteo), no mediciones.
 
@@ -179,6 +181,23 @@ Regla del presupuesto global §3: `E_bruto ≥ k × C`, con `k = 2` (`edge_cost_
 5. **Qué esperar (aviso, no es el filtro):** el programa 7 midió σ = 14,8 puntos en 2 horas para el ES (2013-02 → 2025-10). Escalado con √tiempo, eso da **~10,5 puntos en 1 hora**: σ_h ÷ umbral ≈ **0,24**, y `E_bruto ÷ C ≈ 0,05 × 10,5 ÷ 1,10 ≈` **0,48**, cuando la regla pide 2. Además, los días de gamma positiva suelen ser **menos** volátiles, así que el σ de esos días sería aún más bajo. **Lo esperable es que H8.1 y H8.2 queden descartadas por el filtro**, sin congelar ni pagar.
 6. **Con costos de futuros** (descriptivo, no vota) tampoco alcanzaría: el costo baja a menos de 1 punto, pero el umbral sigue en decenas de puntos.
 7. **No vale:** alargar el horizonte, cambiar el instrumento, condicionar σ_h a un subconjunto o cambiar los costos **después** de ver σ_h para que pase. Cambiar el vehículo del CFD a futuros es una decisión de spec aparte, no un ajuste de este programa.
+8. **Resultado (01-12-2026, 16:42 UTC, #1108).** Corrido por un agente de IA (Claude Code) con la autorización del dueño del mismo día (tarjeta): «Correr solo el filtro (Recommended)». Solo el punto 12: **el conteo (punto 13) no se corrió**, no se miró ninguna señal (ni VWAP, ni bandas, ni niveles, ni régimen), no hay P/L y no se congeló nada.
+   - **Datos:** `futures_bars_1m` (`source = 'databento'`, `GLBX.MDP3` `ES.c.0`, con `contract_id`), 4.413.419 velas de 1 m desde el 01-02-2013 hasta antes del 01-11-2025 (el fuera de muestra no se carga; el programa se frena si llega una vela posterior). Conexión con `default_transaction_read_only=on`. Sesión de contado XNYS 09:30–16:00 ET de `config/holidays/XNYS.toml` (con feriados y cierres tempranos): 3.153 sesiones.
+   - **Código y comando:** el ejemplo `engine/crates/backtest/examples/programa_8_filtro.rs` (mismo enfoque que el σ_h del programa 7: ventanas superpuestas, una por vela, de 60 velas guardadas consecutivas de la sesión, con la inicial y la final del mismo contrato; `research::stats::std_dev`).
+
+     ```text
+     DATABASE_URL=...?options=-c%20default_transaction_read_only%3Don \
+     cargo run --release -p cfds-backtest --example programa_8_filtro -- US500
+     ```
+
+   | | n | σ_h (puntos) | Umbral 40 × C | σ_h ÷ umbral | E_bruto = 0,05 × σ_h | E_bruto ÷ C (pide ≥ 2) | Con C × 1,5 = 1,65 |
+   |---|---|---|---|---|---|---|---|
+   | ES, 2013-02 → 2025-10 | 1.034.902 | **10,578** | 44,0 | 0,240 | 0,529 | **0,48** | **0,32** |
+   | 2013-02 → 2020 (solo informa) | 641.992 | 7,058 | | | | 0,32 | |
+   | 2021 → 2025-10 (solo informa) | 392.910 | 14,605 | | | | 0,66 | |
+
+   - **No pasa.** El borde bruto esperado es **0,48 veces el costo** del CFD (0,32 con el estrés × 1,5), lejos de las 2 veces que pide la regla. Ni la mitad más volátil (2021–2025, 0,66) llega; elegir una mitad está prohibido igual (punto 7). Coincide con el aviso del punto 5 (~10,5 puntos y 0,48).
+   - **Qué queda:** según §11.1, **H8.1 y H8.2 quedan «descartadas por el filtro»** y el programa se cierra sin congelar ni pagar (`W = 4,7500 %`, sin fila en el libro). No se compra nada (OPRA, `tbbo`) ni se arma la recolección de GEX. Una fila descriptiva en `registro-de-resultados.csv` (R042, «programa 8 (descriptivo)»: no vota ni suma al N del Sharpe deflactado).
 
 ## 8. Datos que hacen falta, bloqueos y tamaño de muestra
 
@@ -281,8 +300,8 @@ Cuenta como una prueba nueva, con su costo en el presupuesto: cambiar k, la tole
 | 9 | Definición de la absorción | `[absorption]` con volumen agresivo + `opposite_ratio` 0,5 (§3.4), **o** la de la lección 11.4 | Reusar lo aprobado; un solo parámetro nuevo | PENDIENTE |
 | 10 | Reglas de operación | §3.5: entrada `t + 1`, stop extremo + 2 ticks, objetivo el VWAP fijo, 60 velas, 0,5 a 3 ATR, una por lado y sesión, 10:00 a 15:00 ET | Pocas decisiones; horizonte corto como el reel | PENDIENTE |
 | 11 | Costos | **CFD de IG vota** (C = 1,10), × 1,5 vota; futuros descriptivo | El vehículo del proyecto es el CFD | PENDIENTE |
-| 12 | Filtro de borde bruto | **Autorizar** el cálculo de σ_h de 60 velas de 1 m (§7), con IC = 0,05 | Gratis, sin señal, y casi seguro decide el programa | **PENDIENTE (recomendado como primer paso)** |
-| 13 | Conteo previo | **Autorizar** contar los cierres en la banda de 2σ en la historia (§8.3), sin P/L | Sin esto, la muestra es una adivinanza | PENDIENTE |
+| 12 | Filtro de borde bruto | **Autorizar** el cálculo de σ_h de 60 velas de 1 m (§7), con IC = 0,05 | Gratis, sin señal, y casi seguro decide el programa | **Autorizado el 01-12-2026** («Correr solo el filtro (Recommended)»). **No pasa** (0,48 × C), §7.8 |
+| 13 | Conteo previo | **Autorizar** contar los cierres en la banda de 2σ en la historia (§8.3), sin P/L | Sin esto, la muestra es una adivinanza | **No se corre** (el dueño autorizó solo el filtro; el programa se cerró) |
 | 14 | Punto de análisis | 100 operaciones o 36 meses (§11.3) | Una sola mirada, sin inflar el error | PENDIENTE |
 | 15 | Generador y semilla | SplitMix64, semilla 20261125 | La de los programas 4, 5 y 7 | PENDIENTE |
 
