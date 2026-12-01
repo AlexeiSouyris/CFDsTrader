@@ -2,7 +2,8 @@
 
 import json
 import math
-from datetime import UTC, date, datetime
+import os
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from jsonschema import Draft202012Validator
 
 from cfds_intel.gex import __main__ as cli
 from cfds_intel.gex.basis import compute_basis, spot_at
-from cfds_intel.gex.chain import Quote, parse_chain, parse_osi
+from cfds_intel.gex.chain import Quote, field_inventory, parse_chain, parse_osi
 from cfds_intel.gex.config import GexConfig, GexError, load_config
 from cfds_intel.gex.levels import bs_gamma, compute, select
 from cfds_intel.gex.store import snapshot_doc
@@ -38,18 +39,23 @@ def schema(name: str) -> Draft202012Validator:
     )
 
 
-def cfg_with_fields(enabled: bool = False) -> GexConfig:
+def text_with_fields() -> str:
     head, _, rest = CONFIG_TEXT.partition("[source.fields]")
     _, _, tail = rest.partition("[schedule]")
-    text = head + TEST_FIELDS + "\n[schedule]" + tail
-    if enabled:
-        text = text.replace("\nenabled = false", "\nenabled = true", 1)
-    return load_config(text)
+    return head + TEST_FIELDS + "\n[schedule]" + tail
 
 
-def test_real_config_is_off_and_fields_unverified() -> None:
+def cfg_with_fields() -> GexConfig:
+    return load_config(text_with_fields())
+
+
+def test_real_config_is_file_mode_and_fields_unverified() -> None:
     cfg = load_config(CONFIG_TEXT)
-    assert cfg.source.enabled is False
+    # ADR 0026 aprobado el 01-12-2026, opción B: solo archivos, nunca pedidos a Cboe
+    assert cfg.source.enabled is True
+    assert cfg.source.mode == "file"
+    assert cfg.source.inbox_dir.is_absolute()
+    assert not cfg.source.inbox_dir.is_relative_to(ROOT)
     assert cfg.source.fields.missing()  # vacíos hasta ver una respuesta real
     with pytest.raises(GexError, match="sin verificar"):
         parse_chain(FIXTURE, cfg.source.fields)
@@ -60,7 +66,11 @@ def test_real_config_is_off_and_fields_unverified() -> None:
     ("old", "new"),
     [
         ('url = "https://cdn.cboe.com/', 'url = "http://cdn.cboe.com/'),
-        ("\nenabled = false", '\nenabled = "no"'),
+        ("\nenabled = true", '\nenabled = "no"'),
+        ('mode = "file"', 'mode = "scrape"'),
+        ('done_dir = "~/cfds-data/cboe/done"', 'done_dir = "~/cfds-data/cboe/inbox"'),
+        ('inbox_dir = "~/cfds-data/cboe/inbox"', 'inbox_dir = "relativa/inbox"'),
+        ("max_file_age_minutes = 360", "max_file_age_minutes = 0"),
         ('risk_free_rate = "0.04"', "risk_free_rate = 0.04"),
         ("top_n = 8", "top_n = 0"),
         ('table = "candles"', 'table = "otra"'),
@@ -209,7 +219,9 @@ def test_cli_off_makes_no_request(capsys: pytest.CaptureFixture[str]) -> None:
     def no_db() -> object:
         raise AssertionError("apagado no se conecta")
 
-    code = cli.main(["snapshot"], {"CFDS_DATA_MACHINE": "1"}, no_db, NOW, boom)  # type: ignore[arg-type]
+    off = CONFIG_TEXT.replace("\nenabled = true", "\nenabled = false", 1)
+    env = {"CFDS_DATA_MACHINE": "1"}
+    code = cli.main(["snapshot"], env, no_db, NOW, boom, off)  # type: ignore[arg-type]
     assert code == 0
     assert "apagado" in capsys.readouterr().out
     assert cli.main(["x"], {"CFDS_DATA_MACHINE": "1"}) == 2
@@ -222,3 +234,122 @@ def test_schedule_window_and_too_late() -> None:
     assert not cli.due(datetime(2026, 12, 1, 12, 30, tzinfo=UTC), sch)
     assert not cli.too_late(NOW, sch)
     assert cli.too_late(datetime(2026, 12, 1, 15, 0, tzinfo=UTC), sch)
+
+
+def test_field_inventory_has_keys_and_types_never_values() -> None:
+    lines = field_inventory(FIXTURE)
+    assert "payload.underlying_last: number" in lines
+    assert "payload.contracts: list (largo 16)" in lines
+    assert "payload.contracts[].osi: string" in lines
+    assert "payload.contracts[].g: null|number" in lines
+    joined = "\n".join(lines)
+    assert "SPXW" not in joined and "6000" not in joined  # sin valores
+    with pytest.raises(GexError, match="HTML"):
+        field_inventory("<!DOCTYPE html><title>Attention Required!</title>")
+
+
+def _file_mode(tmp_path: Path, fields: bool) -> str:
+    text = text_with_fields() if fields else CONFIG_TEXT
+    for d in ("inbox", "done", "rejected"):
+        text = text.replace(f'"~/cfds-data/cboe/{d}"', f'"{tmp_path / d}"', 1)
+    return text
+
+
+def _save(tmp_path: Path, name: str, at: datetime) -> Path:
+    inbox = tmp_path / "inbox"
+    inbox.mkdir(exist_ok=True)
+    p = inbox / name
+    p.write_text(FIXTURE)
+    os.utime(p, (at.timestamp(), at.timestamp()))
+    return p
+
+
+ENV = {"CFDS_DATA_MACHINE": "1"}
+
+
+def _no_fetch(_: GexConfig) -> str:
+    raise AssertionError("modo archivo nunca pide nada a Cboe")
+
+
+def _no_db() -> object:
+    raise AssertionError("no tendría que conectarse")
+
+
+def test_file_mode_empty_inbox_does_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cfg = _file_mode(tmp_path, fields=True)
+    assert cli.main(["snapshot"], ENV, _no_db, NOW, _no_fetch, cfg) == 0  # type: ignore[arg-type]
+    assert "no hay *.json" in capsys.readouterr().out
+
+
+def test_file_mode_without_fields_prints_inventory_and_keeps_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    p = _save(tmp_path, "spx.json", NOW)
+    cfg = _file_mode(tmp_path, fields=False)
+    assert cli.main(["snapshot"], ENV, _no_db, NOW, _no_fetch, cfg) == 0  # type: ignore[arg-type]
+    out = capsys.readouterr().out
+    assert "payload.contracts[].oi: number" in out and "SPXW" not in out
+    assert p.exists()  # queda para cuando se llenen los campos
+
+
+def test_file_mode_takes_newest_and_moves_it_to_done(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old = _save(tmp_path, "a.json", NOW - timedelta(minutes=50))
+    new = _save(tmp_path, "b.json", NOW - timedelta(minutes=10))
+    seen: list[tuple[datetime, datetime | None]] = []
+
+    def fake_run(
+        cfg: GexConfig, text: str, conn: object, now: datetime, captured: datetime | None = None
+    ) -> str:
+        seen.append((now, captured))
+        return "ok"
+
+    class Conn:
+        def __enter__(self) -> "Conn":
+            return self
+
+        def __exit__(self, *a: object) -> None:
+            return None
+
+    monkeypatch.setattr(cli, "run", fake_run)
+    cfg = _file_mode(tmp_path, fields=True)
+    assert cli.main(["snapshot"], ENV, Conn, NOW, _no_fetch, cfg) == 0  # type: ignore[arg-type]
+    # §5b: vale desde la ingesta (más tarde que el archivo); el dato es de la hora del archivo
+    assert seen == [(NOW, NOW - timedelta(minutes=10))]
+    assert not new.exists() and (tmp_path / "done" / "b.json").exists()
+    assert old.exists()
+
+
+@pytest.mark.parametrize(
+    ("saved", "why"),
+    [
+        (datetime(2026, 12, 1, 14, 35, tzinfo=UTC), "latest_local"),  # 09:35 ET, ya abrió
+        (NOW - timedelta(hours=7), "minutos"),  # foto de otro día
+    ],
+)
+def test_file_mode_rejects_late_or_stale(
+    tmp_path: Path, saved: datetime, why: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    p = _save(tmp_path, "spx.json", saved)
+    now = max(saved, NOW)
+    cfg = _file_mode(tmp_path, fields=True)
+    assert cli.main(["snapshot"], ENV, _no_db, now, _no_fetch, cfg) == 1  # type: ignore[arg-type]
+    assert why in capsys.readouterr().err
+    assert not p.exists() and (tmp_path / "rejected" / "spx.json").exists()
+
+
+def test_file_mode_refuses_folders_inside_repo(capsys: pytest.CaptureFixture[str]) -> None:
+    cfg = CONFIG_TEXT.replace('"~/cfds-data/cboe/inbox"', f'"{ROOT / "tmp-inbox"}"', 1)
+    assert cli.main(["snapshot"], ENV, _no_db, NOW, _no_fetch, cfg) == 1  # type: ignore[arg-type]
+    assert "dentro del repo" in capsys.readouterr().err
+
+
+def test_inventory_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    p = tmp_path / "x.json"
+    p.write_text(FIXTURE)
+    assert cli.main(["inventory", "--file", str(p)], {}) == 0
+    assert "payload.contracts[].vol: number" in capsys.readouterr().out
+    assert cli.main(["inventory"], {}) == 2

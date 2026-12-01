@@ -173,3 +173,52 @@ def fetch_chain(cfg: SourceConfig, opener: Opener = https_get) -> str:
         return opener(req, cfg.timeout_secs).decode("utf-8")
     except urllib.error.HTTPError as e:
         raise GexError(f"Cboe respondió {e.code}: se frena sin reintentar (ADR 0026)") from e
+
+
+def _kind(v: object) -> str:
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "bool"
+    if isinstance(v, (int, float)):
+        return "number"
+    if isinstance(v, str):
+        return "string"
+    if isinstance(v, list):
+        return "list"
+    return "object"
+
+
+def field_inventory(text: str, max_depth: int = 6, sample: int = 50) -> list[str]:
+    """Claves y tipos del JSON, **sin valores**, para llenar `[source.fields]` (ADR 0026, opción B).
+
+    Una línea por ruta con puntos (las de `options_path` y `spot_path`). En una lista se juntan las
+    claves de sus primeros `sample` elementos bajo `ruta[]` (las de `symbol`, `open_interest`…).
+    """
+    if text.lstrip().startswith("<"):
+        raise GexError("el archivo es HTML (¿página de desafío anti-bots?), no el JSON")
+    try:
+        doc = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise GexError(f"el archivo no es JSON: {e}") from e
+    found: dict[str, set[str]] = {}
+    sizes: dict[str, int] = {}
+
+    def walk(v: object, path: str, depth: int) -> None:
+        key = path or "(raíz)"
+        found.setdefault(key, set()).add(_kind(v))
+        if depth >= max_depth:
+            return
+        if isinstance(v, dict):
+            for k, child in v.items():
+                walk(child, f"{path}.{k}" if path else str(k), depth + 1)
+        elif isinstance(v, list):
+            sizes[key] = max(sizes.get(key, 0), len(v))
+            for child in v[:sample]:
+                walk(child, f"{path}[]", depth + 1)
+
+    walk(doc, "", 0)
+    return [
+        f"{p}: {'|'.join(sorted(found[p]))}" + (f" (largo {sizes[p]})" if p in sizes else "")
+        for p in sorted(found)
+    ]

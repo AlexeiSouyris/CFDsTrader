@@ -15,6 +15,7 @@ import psycopg
 import pytest
 from test_gex import FIXTURE, NOW, cfg_with_fields
 
+from cfds_intel.gex import __main__ as cli
 from cfds_intel.gex.basis import compute_basis, spot_at
 from cfds_intel.gex.chain import parse_chain
 from cfds_intel.gex.config import BasisTarget, GexConfig
@@ -77,6 +78,19 @@ def test_candle_close_for_basis(conn: psycopg.Connection) -> None:
     b = compute_basis("ES", Decimal(6000), got)
     assert b is not None and b.basis == Decimal("31.25")
     assert candle_close(conn, t, end - timedelta(hours=2), 30) is None
+
+
+def test_file_mode_run_valid_from_ingest_time(conn: psycopg.Connection) -> None:
+    """Opción B: el archivo es de antes; vale desde la ingesta, el spot es de antes (§5b)."""
+    cfg = own_cfg()
+    captured = NOW - timedelta(minutes=20)
+    assert "contratos guardados" in cli.run(cfg, FIXTURE, conn, NOW, captured)
+    row = conn.execute(
+        "SELECT retrieved_at, spot_at FROM gex_snapshots WHERE source = %s", (cfg.source.name,)
+    ).fetchone()
+    assert row is not None
+    assert row[0] == NOW
+    assert row[1] == spot_at(captured, cfg.basis, cfg.schedule) and row[1] < captured
 
 
 def test_fixture_is_marked_synthetic() -> None:

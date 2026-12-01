@@ -5,7 +5,7 @@
 //! | `GET /api/v1/gex` | `gateway_gex.v1` |
 //!
 //! Lee la foto más nueva de `gex_snapshots` (la escribe Python, `cfds_intel.gex snapshot`, #1085,
-//! ADR 0026 en propuesta) con `retrieved_at` en los últimas `[gex] max_age_hours`, hasta la hora
+//! ADR 0026, opción B: archivo manual) con `retrieved_at` en los últimas `[gex] max_age_hours`, hasta la hora
 //! del pedido: un nivel vale solo desde que se leyó la cadena (§5b). Suma la base estimada a cada
 //! nivel (la UI no calcula nada). Es una estimación, no una señal.
 

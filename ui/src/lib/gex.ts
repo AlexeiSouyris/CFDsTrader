@@ -1,5 +1,5 @@
 /**
- * Niveles de GEX del SPX desde el gateway (#1086, ADR 0026 en propuesta), solo `GET`:
+ * Niveles de GEX del SPX desde el gateway (#1086, ADR 0026, opción B: archivo manual), solo `GET`:
  *
  * | Ruta | Contrato |
  * |---|---|
