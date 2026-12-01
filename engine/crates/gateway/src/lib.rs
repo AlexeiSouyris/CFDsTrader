@@ -67,6 +67,7 @@ pub mod tankers;
 pub mod tradingview;
 pub mod ui;
 pub mod vessels;
+pub mod vwap;
 pub mod walk_forward;
 pub mod whatif;
 
@@ -415,6 +416,10 @@ pub struct LiquidityView {
     /// en 15m con las velas de IG ([`has_analysis`]); ausente en los demás casos.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub analysis: Option<ExportAnalysis>,
+    /// VWAP de sesión con bandas (#1087), un valor por vela de `candles`. Solo en 15m y 1h, de
+    /// cualquier fuente (sin volumen, con `status = no_volume`); ausente en 1d o sin velas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vwap: Option<vwap::SessionVwapView>,
 }
 
 /// Si la vista lleva `analysis` (#501): solo en 15m (el timeframe para el que están
@@ -547,6 +552,7 @@ impl LiquidityView {
             imbalance: Vec::new(),
             stats: Vec::new(),
             analysis: None,
+            vwap: None,
         }
     }
 }
@@ -586,9 +592,47 @@ pub struct PgSource {
     pub analysis: Option<ViewAnalysis>,
     /// Diarias y VIX ya leídos para `analysis` (#511).
     pub cache: series_cache::SeriesCache,
+    /// VWAP de sesión (#1087); `None` = la vista no lo trae.
+    pub vwap: Option<vwap::ViewVwap>,
 }
 
 impl PgSource {
+    /// De qué tabla salen las velas de `source`; `None` = un CFD sin mapeo a IBKR (#630).
+    fn feed(&self, id: &InstrumentId, source: CandleSource) -> Option<CandleFeed<'_>> {
+        Some(match source {
+            CandleSource::Ig => CandleFeed::Ig,
+            CandleSource::Futures => CandleFeed::Futures(&self.sources.futures_source),
+            CandleSource::Ibkr => CandleFeed::Ibkr(cfds_storage::IbkrFeed {
+                source: &self.sources.ibkr.source,
+                instrument: self.sources.ibkr_instrument(id)?,
+                what_to_show: &self.sources.ibkr.what_to_show,
+            }),
+        })
+    }
+
+    /// El VWAP de sesión (#1087) de las velas intradía de la vista: si la primera cae a mitad de
+    /// una sesión, se leen también las de esa sesión anteriores (calentamiento).
+    async fn vwap(
+        &self,
+        vv: &vwap::ViewVwap,
+        base: &InstrumentId,
+        id: &InstrumentId,
+        source: CandleSource,
+        bars: &[Candle],
+    ) -> Result<Option<vwap::SessionVwapView>, StorageError> {
+        let (Some(first), Some(feed)) = (bars.first(), self.feed(base, source)) else {
+            return Ok(None);
+        };
+        let warmup = match vv.anchor_open(base, first) {
+            Some(open) => {
+                self.store
+                    .candles_from(feed, base, id, first.timeframe, open, first.start)
+                    .await?
+            }
+            None => Vec::new(),
+        };
+        Ok(Some(vv.block(base, &warmup, bars)))
+    }
     /// Las velas cerradas de la ventana y `as_of` (cierre de la última), o `None` si no hay.
     async fn bars(
         &self,
@@ -598,18 +642,9 @@ impl PgSource {
         tf: StatsTimeframe,
         now: DateTime<Utc>,
     ) -> Result<Option<(Bars, DateTime<Utc>, DateTime<Utc>)>, StorageError> {
-        let feed = match source {
-            CandleSource::Ig => CandleFeed::Ig,
-            CandleSource::Futures => CandleFeed::Futures(&self.sources.futures_source),
-            // Un CFD sin mapeo no tiene velas de IBKR (#630): "sin datos".
-            CandleSource::Ibkr => match self.sources.ibkr_instrument(id) {
-                Some(instrument) => CandleFeed::Ibkr(cfds_storage::IbkrFeed {
-                    source: &self.sources.ibkr.source,
-                    instrument,
-                    what_to_show: &self.sources.ibkr.what_to_show,
-                }),
-                None => return Ok(None),
-            },
+        // Un CFD sin mapeo no tiene velas de IBKR (#630): "sin datos".
+        let Some(feed) = self.feed(id, source) else {
+            return Ok(None);
         };
         let w = self.config.window(tf);
         let intraday = match tf {
@@ -766,6 +801,10 @@ impl LiquiditySource for PgSource {
             ),
             _ => None,
         };
+        let vwap = match (&self.vwap, &candles) {
+            (Some(vv), Bars::Intraday(bars)) => self.vwap(vv, base, id, source, bars).await?,
+            _ => None,
+        };
         Ok(LiquidityView {
             instrument_id: base.clone(),
             source: view_source,
@@ -779,6 +818,7 @@ impl LiquiditySource for PgSource {
             imbalance,
             stats,
             analysis,
+            vwap,
         })
     }
 }

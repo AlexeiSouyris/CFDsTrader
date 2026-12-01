@@ -123,6 +123,10 @@
     "analysis": {
       "description": "Opcional (agregado sin romper v1, #501): herramientas de análisis (Fibonacci, golden pocket, EMA diaria, spring/upthrust, fondos, cruces de medias, puntos pivote diarios y régimen del VIX), el mismo bloque 'analysis' de chart_export.v1 armado por cfds_backtest::analysis sobre las velas de esta vista: los índices y las listas por vela se refieren a 'candles', en el mismo orden. Solo en 15m con source 'ig'; ausente en los demás casos o sin velas. Solo se muestran: no entran al puntaje, a la estrategia ni al riesgo.",
       "$ref": "chart_export.v1.schema.json#/properties/analysis"
+    },
+    "vwap": {
+      "description": "Opcional (agregado sin romper v1, #1087): VWAP de sesión con bandas de ±1, 2 y 3 σ de las velas de esta vista (session_vwap.v1), un valor por vela de 'candles'. Solo en 15m y 1h, de cualquier fuente; ausente en 1d o sin velas. Con las velas del CFD de IG (sin volumen) llega con status 'no_volume'. Solo se muestra: no entra al puntaje, a la estrategia ni al riesgo.",
+      "$ref": "session_vwap.v1.schema.json"
     }
   },
   "$defs": {

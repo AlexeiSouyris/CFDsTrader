@@ -72,6 +72,7 @@ async fn source() -> PgSource {
             .unwrap(),
         analysis: Some(view_analysis()),
         cache: Default::default(),
+        vwap: None,
     }
 }
 

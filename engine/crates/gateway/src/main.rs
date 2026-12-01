@@ -135,6 +135,7 @@ const RUNNER: &str = include_str!("../../../../config/runner.toml");
 const ANALYSIS: &str = include_str!("../../../../config/analysis.toml");
 const PATTERNS: &str = include_str!("../../../../config/patterns.toml");
 const INDICATORS: &str = include_str!("../../../../config/indicators.toml");
+const VWAP: &str = include_str!("../../../../config/vwap.toml");
 const TERMINAL: &str = include_str!("../../../../config/terminal.toml");
 const IBKR: &str = include_str!("../../../../config/ibkr.toml");
 const ACADEMY: &str = include_str!("../../../../config/academy.toml");
@@ -1485,6 +1486,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             sources,
             analysis: Some(ViewAnalysis::from_toml(ANALYSIS, PATTERNS, INDICATORS)?),
             cache: Default::default(),
+            vwap: Some(cfds_gateway::vwap::ViewVwap {
+                config: cfds_indicators::VwapConfig::from_toml(VWAP)?,
+                calendar: cfds_market_data::ExchangeCalendar::load(
+                    &config_dir(),
+                    catalog.exchange_map(),
+                )?,
+            }),
         },
         catalog: catalog
             .instruments

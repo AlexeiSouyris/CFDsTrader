@@ -1,0 +1,15 @@
+# VWAP de sesión con bandas de desviación estándar (#1087). Lo lee y lo valida
+# cfds_indicators::VwapConfig. Solo se muestra (gráfico y Academia): no entra al puntaje, a la
+# estrategia en uso ni al riesgo. Fórmula: engine/crates/indicators/src/vwap.rs.
+#
+# El ancla es la apertura de la sesión de cada instrumento en config/sessions.toml (XNYS 09:30
+# hora de Nueva York para US500, US100 y US30; el horario de verano lo resuelve la zona horaria).
+# Sin volumen (el CFD de IG no lo informa) no hay VWAP: nunca se inventa volumen.
+
+[vwap]
+# Múltiplos de σ de las bandas (VWAP ± k·σ), crecientes. 1, 2 y 3 es la convención habitual.
+bands = ["1", "2", "3"]
+# Velas de la sesión antes del primer valor: con una sola vela σ es 0 y las bandas no dicen nada.
+min_bars = 2
+# Decimales de los valores que salen (precio, σ y bandas).
+decimals = 6
