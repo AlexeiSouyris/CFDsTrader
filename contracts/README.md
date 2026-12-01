@@ -61,6 +61,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`crisis_exam_catalog.v1`](crisis_exam_catalog.v1.schema.json) | Crisis exam catalog v1 | Los exámenes de crisis de la Academia (#1040) |
 | [`crisis_exam_result.v1`](crisis_exam_result.v1.schema.json) | Crisis exam result v1 | La nota del motor de un examen de crisis (#1040) |
 | [`crisis_exam_view.v1`](crisis_exam_view.v1.schema.json) | Crisis exam view v1 | Lo que ve el alumno en un examen de crisis (#1040) en el punto de control actual |
+| [`daily_brief.v1`](daily_brief.v1.schema.json) | Daily brief v1 | El brief diario (#1122, épica #1031) |
 | [`daily_candle.v1`](daily_candle.v1.schema.json) | Daily candle v1 | Vela diaria de un instrumento (#103), para los análogos v1 y las medidas propias de sentimiento (ADR 0004 y 0005) |
 | [`daily_drawdown.v1`](daily_drawdown.v1.schema.json) | Daily drawdown v1 | Caída desde el máximo de una vela diaria cerrada de un instrumento (#213, spec §9.1) |
 | [`daily_indicator.v1`](daily_indicator.v1.schema.json) | Daily indicator v1 | Indicadores de una vela diaria cerrada de un instrumento (#148, spec §13) |

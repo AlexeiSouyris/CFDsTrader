@@ -76,6 +76,7 @@ Todos los mensajes entre capas están definidos en `contracts/`.
 | [storage](modules/storage.md) | `infra/` (SQL) + `engine/crates/storage` (crate `cfds-storage`) | SQL + Rust | Esquema y migraciones de PostgreSQL, escritura idempotente y publicación de velas cerradas en Redis. | hecho |
 | [intelligence](modules/intelligence.md) | `intelligence/` (paquete `cfds_intel`) | Python | Proyecto base de la capa de inteligencia y única salida HTTPS (`cfds_intel/net.py`). | hecho |
 | [analogs](modules/analogs.md) | `intelligence/cfds_intel/analogs` | Python | Búsqueda de situaciones históricas similares (análogos v1 sobre velas diarias). | hecho |
+| [brief](modules/brief.md) | `intelligence/cfds_intel/brief` y `intelligence/cfds_intel/llm` | Python | Brief diario 06:00 UTC: hechos de la base con su fuente y resumen en español del modelo local (Ollama), validado cita por cita. | en curso (#1122) |
 | [calendar](modules/calendar.md) | `intelligence/cfds_intel/calendar` | Python | Calendario económico de Forex Factory, solo por su feed JSON oficial (ADR 0010), con su forecast y previous (ADR 0018). | hecho |
 | [calendar.actuals](modules/calendar.actuals.md) | `intelligence/cfds_intel/calendar/actuals` | Python | Dato real oficial del CPI y del empleo por la API pública v1 del BLS (ADR 0018 §2). | hecho |
 | [calendar.official](modules/calendar.official.md) | `intelligence/cfds_intel/calendar/official` | Python | Calendario histórico oficial (ADR 0016): comunicados del FOMC y publicaciones del BLS. | hecho |

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/daily_brief.v1.schema.json",
+  "title": "Daily brief v1",
+  "description": "El brief diario (#1122, épica #1031): resumen en español de ≤ 1 página armado a partir de las 06:00 UTC con los hechos numerados de la base (movimientos en velas cerradas, calendario del día con previsiones, noticias de la Fed y el BCE, pasos estrechos, picos de conflicto de GDELT, EIA, VIX y tasas del Tesoro). Lo escribe Python (python -m cfds_intel.brief --guardar) en daily_briefs.document; lo leen el gateway y la UI. Con generator = llm el texto lo escribió el modelo local y pasó la validación (cada oración cita [n], cada número está en los hechos citados, sin frases prohibidas por §5); con generator = plantilla es la lista de hechos tal cual. Es descriptivo: no es una recomendación ni asesoramiento de inversión.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["brief_date", "generated_at", "generator", "model", "prompt_version", "prompt_sha256", "attempts", "rejected", "text", "disclaimer", "facts"],
+  "properties": {
+    "brief_date": { "description": "Día UTC del brief.", "type": "string", "format": "date" },
+    "generated_at": { "description": "Hora UTC a la que se armó: todos los hechos se conocían a esa hora.", "type": "string", "format": "date-time" },
+    "generator": { "enum": ["llm", "plantilla"] },
+    "model": {
+      "description": "Modelo local que escribió el texto (null con plantilla).",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "digest"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "digest": { "description": "Digest de GET /api/tags de Ollama, si se pudo leer.", "type": ["string", "null"] }
+          }
+        }
+      ]
+    },
+    "prompt_version": { "type": "string", "minLength": 1 },
+    "prompt_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "attempts": { "description": "Intentos con el modelo (0 = no se usó).", "type": "integer", "minimum": 0 },
+    "rejected": {
+      "description": "Intentos rechazados por la validación y por qué.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["attempt", "errors"],
+        "properties": {
+          "attempt": { "type": "integer", "minimum": 1 },
+          "errors": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "text": { "description": "El brief. Cada [n] es el hecho facts[n-1].", "type": "string", "minLength": 1, "maxLength": 20000 },
+    "disclaimer": { "type": "string", "minLength": 1 },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["n", "kind", "text", "source", "key", "as_of", "panel"],
+        "properties": {
+          "n": { "type": "integer", "minimum": 1 },
+          "kind": { "enum": ["overnight", "calendar", "news", "chokepoint", "conflict", "eia", "vix", "treasury"] },
+          "text": { "type": "string", "minLength": 1 },
+          "source": { "description": "Tabla de PostgreSQL de donde sale.", "type": "string", "pattern": "^[a-z_]{1,63}$" },
+          "key": { "description": "Fila dentro de la tabla (legible, no una clave técnica).", "type": "string", "minLength": 1 },
+          "as_of": { "description": "Desde cuándo se conocía el dato (UTC).", "type": "string", "format": "date-time" },
+          "panel": { "description": "Vista de la UI donde se ve el dato (hash de la ruta).", "type": "string", "pattern": "^[a-z0-9_-]{1,40}$" }
+        }
+      }
+    }
+  }
+}
