@@ -82,6 +82,7 @@ Monorepo híbrido. Decisión registrada en `docs/decisions/0001-arquitectura-hib
 - Toda lógica de trading nueva lleva **tests**, incluidos casos borde (gaps, datos faltantes, apalancamiento máximo, margin call).
 - Los cálculos financieros usan **decimales exactos** (`rust_decimal` en Rust, `Decimal` en Python) para precios, P/L y margen. Nunca `float` para dinero.
 - Todo timestamp va en **UTC** e incluye zona horaria.
+- **Código prolijo, sin relleno de IA** (pedido del dueño, 01-12-2026): comentarios solo para el **porqué** (invariantes, reglas como look-ahead, unidades, decisiones), nunca para repetir lo que el código ya dice ni narrar el historial (eso va en git). Nada de envoltorios sin función, validaciones duplicadas, helpers copiados entre módulos, código muerto ni TODOs de Issues cerrados. Si existe una función que lo hace, se reutiliza.
 
 ## 5. Seguridad y dinero (NO negociable)
 
