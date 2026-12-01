@@ -13,6 +13,7 @@ pub mod tercile;
 pub mod trend;
 pub mod tv_compare;
 pub mod volatility;
+pub mod vwap;
 pub mod wilson;
 
 pub use atr::{AtrSeed, Hlc, true_range, wilder_atr, wilder_atr_after};
@@ -27,4 +28,5 @@ pub use tv_compare::{
     parse_tv_csv, seed_decay_bars,
 };
 pub use volatility::{DailyConfig, realized_volatility};
+pub use vwap::{SessionWindow, VwapConfig, VwapPoint, has_volume, session_vwap};
 pub use wilson::wilson;

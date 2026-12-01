@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/session_vwap.v1.schema.json",
+  "title": "Session VWAP v1",
+  "description": "VWAP de sesión con bandas de desviación estándar de las velas de una vista (#1087), un valor por vela. Lo calcula solo Rust (cfds_indicators::session_vwap, parámetros en config/vwap.toml) con velas cerradas: precio típico (H + L + C) / 3 ponderado por volumen desde la apertura de la sesión del instrumento (config/sessions.toml), σ = desviación estándar ponderada por volumen y banda k = VWAP ± k·σ. Un valor emitido no cambia al llegar velas nuevas (sin repintado). Sin volumen no hay VWAP: nunca se inventa volumen. Solo se muestra: no entra al puntaje, a la estrategia ni al riesgo.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["exchange", "anchor", "price", "bands", "min_bars", "status", "points"],
+  "properties": {
+    "exchange": {
+      "description": "Código de la sesión de config/sessions.toml cuya apertura es el ancla (por ejemplo XNYS); null si el instrumento no tiene sesión.",
+      "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 32 }, { "type": "null" }]
+    },
+    "anchor": { "description": "Dónde empieza a acumular: la apertura de cada sesión (su primera vela entera).", "const": "session_open" },
+    "price": { "description": "Precio de cada vela: el típico, (máximo + mínimo + cierre) / 3.", "const": "hlc3" },
+    "bands": {
+      "description": "[vwap] bands: múltiplos k de σ, crecientes; upper[i] y lower[i] de cada punto son los de bands[i].",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/decimal" }
+    },
+    "min_bars": { "description": "[vwap] min_bars: velas de la sesión antes del primer valor (calentamiento).", "type": "integer", "minimum": 1 },
+    "status": {
+      "description": "'ok' = hay volumen y points trae un valor por vela; 'no_volume' = las velas de la vista no traen volumen (el CFD de IG no lo informa): la UI dice «sin volumen: VWAP no disponible» y points va vacío; 'no_session' = el instrumento no tiene sesión en config/sessions.toml, y points va vacío.",
+      "enum": ["ok", "no_volume", "no_session"]
+    },
+    "points": {
+      "description": "Con status 'ok', uno por vela de 'candles' de la vista, en el mismo orden: null en el calentamiento, fuera de la sesión, sin el ancla (falta la primera vela de la sesión) o desde una vela sin volumen hasta el fin de su sesión. Vacío en los demás casos.",
+      "type": "array",
+      "items": { "oneOf": [{ "$ref": "#/$defs/point" }, { "type": "null" }] }
+    }
+  },
+  "$defs": {
+    "decimal": { "description": "Número decimal exacto como string, nunca como número JSON.", "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
+    "signed": { "description": "Decimal exacto con signo, como string.", "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vwap", "sd", "upper", "lower"],
+      "properties": {
+        "vwap": { "description": "VWAP al cierre de la vela (su sesión hasta ella incluida).", "$ref": "#/$defs/signed" },
+        "sd": { "description": "σ ponderada por volumen, ≥ 0.", "$ref": "#/$defs/decimal" },
+        "upper": { "description": "VWAP + k·σ para cada k de bands.", "type": "array", "items": { "$ref": "#/$defs/signed" } },
+        "lower": { "description": "VWAP − k·σ para cada k de bands.", "type": "array", "items": { "$ref": "#/$defs/signed" } }
+      }
+    }
+  }
+}

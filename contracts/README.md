@@ -147,6 +147,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`sanctioned_vessel.v1`](sanctioned_vessel.v1.schema.json) | Sanctioned vessel v1 | Un buque de la lista SDN de OFAC (ADR 0024, propuesta; apagado por config/tankers.toml hasta su aprobación) |
 | [`sentiment.v1`](sentiment.v1.schema.json) | Sentiment index v1 | Índice de sentimiento v1 de un instrumento (spec §9.1, #213) |
 | [`sentiment_observation.v1`](sentiment_observation.v1.schema.json) | Sentiment observation v1 | Un dato crudo de una fuente de sentimiento (#25, #27), tal como lo publicó la fuente |
+| [`session_vwap.v1`](session_vwap.v1.schema.json) | Session VWAP v1 | VWAP de sesión con bandas de desviación estándar de las velas de una vista (#1087), un valor por vela |
 | [`spec_validation.v1`](spec_validation.v1.schema.json) | Spec validation v1 | Resultado de validar un strategy_spec.v1 contra el catálogo del motor (strategy_catalog.v1), config/risk.toml y la separación de datos (docs/design/2026-11-lab… |
 | [`strategy_catalog.v1`](strategy_catalog.v1.schema.json) | Strategy catalog v1 | Lo que el laboratorio de estrategias sabe correr (docs/design/2026-11-laboratorio.md §1.1, #710) |
 | [`strategy_spec.v1`](strategy_spec.v1.schema.json) | Strategy spec v1 | Una estrategia del laboratorio descrita con bloques (docs/design/2026-11-laboratorio.md §1.3, #710) |
