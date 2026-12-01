@@ -28,11 +28,11 @@ use cfds_storage::{
     CandleFeed, EiaReleaseRow, GdeltBatchCount, IbkrFeed, NewsItemRow, OfficialReleaseRow, PgStore,
     TradingViewAlert,
 };
-use chrono::{DateTime, NaiveDate, SecondsFormat, TimeDelta, Utc};
+use chrono::{DateTime, NaiveDate, TimeDelta, Utc};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
-use crate::Reply;
+use crate::{Reply, json, text, utc};
 
 const ROUTE: &str = "/api/v1/chart/events";
 
@@ -394,10 +394,6 @@ pub struct ChartEventsReply {
     pub move_bars: Vec<u32>,
     pub truncated: bool,
     pub events: Vec<ChartEvent>,
-}
-
-fn utc(t: DateTime<Utc>) -> String {
-    t.to_rfc3339_opts(SecondsFormat::AutoSi, true)
 }
 
 fn ser_utc<S: serde::Serializer>(t: &DateTime<Utc>, s: S) -> Result<S::Ok, S::Error> {
@@ -797,14 +793,6 @@ pub fn is_chart_events_route(path: &str) -> bool {
     path == ROUTE
 }
 
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
 fn time_param(query: Option<&str>, name: &str) -> Result<Option<DateTime<Utc>>, Reply> {
     match crate::param(query, name) {
         None => Ok(None),
@@ -885,17 +873,7 @@ pub async fn respond_chart_events<S: ChartEventsSource>(
         truncated,
         events,
     };
-    match serde_json::to_string(&reply) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: no se pudo serializar la línea de tiempo: {e}");
-            text(500, "error interno")
-        }
-    }
+    json(&reply, "no se pudo serializar la línea de tiempo")
 }
 
 #[cfg(test)]

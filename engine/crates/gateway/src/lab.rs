@@ -45,10 +45,10 @@ use serde::Deserialize;
 use serde_json::Value;
 use tokio::sync::mpsc;
 
-use crate::Reply;
 use crate::ibkr_live::SseBody;
 use crate::lab_risk::{PreviewInputs, PreviewRequest, closed_at, preview};
 use crate::paper::{HttpIn, token_guard, write_guard};
+use crate::{Reply, text};
 
 const PREFIX: &str = "/api/v1/lab/";
 
@@ -310,14 +310,6 @@ pub(crate) fn is_sha256(s: &str) -> bool {
     s.len() == 64
         && s.bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-}
-
-pub(crate) fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
 }
 
 pub(crate) fn json_with<T: serde::Serialize>(status: u16, v: &T) -> Reply {

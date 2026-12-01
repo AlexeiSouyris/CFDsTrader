@@ -18,12 +18,12 @@
 use std::future::Future;
 
 use cfds_storage::{AisStaticRow, AisTrackRow, AisVesselRow, ChokepointAisStatusRow, PgStore};
-use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::Reply;
 use crate::ais_routes::{Geo, length_nm};
 use crate::chokepoints::Chokepoint;
+use crate::{Reply, json, text, utc_secs as utc};
 
 const VESSELS: &str = "/api/v1/ais/vessels";
 const TRACK: &str = "/api/v1/ais/track";
@@ -145,32 +145,6 @@ impl AisSource for PgStore {
 /// `true` si la ruta es de este módulo.
 pub fn is_ais_route(path: &str) -> bool {
     matches!(path, VESSELS | TRACK | STATUS)
-}
-
-fn utc(t: DateTime<Utc>) -> String {
-    t.to_rfc3339_opts(SecondsFormat::Secs, true)
-}
-
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
-fn json<T: Serialize>(body: &T) -> Reply {
-    match serde_json::to_string(body) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: ais: no se pudo serializar: {e}");
-            text(500, "error interno")
-        }
-    }
 }
 
 fn r1(x: f64) -> f64 {
@@ -389,16 +363,19 @@ async fn vessels<S: AisSource>(
 ) -> Result<Reply, String> {
     let since = now - TimeDelta::minutes(i64::from(cfg.minutes));
     let rows = source.vessels(since, now).await?;
-    Ok(json(&VesselsBody {
-        as_of: utc(now),
-        window_minutes: cfg.minutes,
-        source: SOURCE,
-        vessels: rows
-            .into_iter()
-            .filter(|r| r.available_at > since && r.available_at <= now)
-            .map(vessel_out)
-            .collect(),
-    }))
+    Ok(json(
+        &VesselsBody {
+            as_of: utc(now),
+            window_minutes: cfg.minutes,
+            source: SOURCE,
+            vessels: rows
+                .into_iter()
+                .filter(|r| r.available_at > since && r.available_at <= now)
+                .map(vessel_out)
+                .collect(),
+        },
+        "ais: no se pudo serializar",
+    ))
 }
 
 async fn track<S: AisSource>(
@@ -447,34 +424,37 @@ async fn track<S: AisSource>(
         }),
         _ => None,
     };
-    Ok(json(&TrackBody {
-        as_of: utc(now),
-        mmsi: mmsi.to_owned(),
-        track_hours: cfg.track_hours,
-        source: SOURCE,
-        past: rows
-            .iter()
-            .map(|r| PointOut {
-                lat: r.lat,
-                lon: r.lon,
-                sog: r.sog,
-                available_at: utc(r.available_at),
-            })
-            .collect(),
-        origin,
-        destination: Destination {
-            declared,
-            eta: st.as_ref().and_then(|s| s.eta).map(utc),
-            port: matched.map(|(p, _)| PortRef {
-                id: p.id.clone(),
-                name: p.name.clone(),
-                lat: p.lat,
-                lon: p.lon,
-            }),
-            matched_by: matched.map(|(_, how)| how),
+    Ok(json(
+        &TrackBody {
+            as_of: utc(now),
+            mmsi: mmsi.to_owned(),
+            track_hours: cfg.track_hours,
+            source: SOURCE,
+            past: rows
+                .iter()
+                .map(|r| PointOut {
+                    lat: r.lat,
+                    lon: r.lon,
+                    sog: r.sog,
+                    available_at: utc(r.available_at),
+                })
+                .collect(),
+            origin,
+            destination: Destination {
+                declared,
+                eta: st.as_ref().and_then(|s| s.eta).map(utc),
+                port: matched.map(|(p, _)| PortRef {
+                    id: p.id.clone(),
+                    name: p.name.clone(),
+                    lat: p.lat,
+                    lon: p.lon,
+                }),
+                matched_by: matched.map(|(_, how)| how),
+            },
+            predicted,
         },
-        predicted,
-    }))
+        "ais: no se pudo serializar",
+    ))
 }
 
 async fn status<S: AisSource>(
@@ -540,13 +520,16 @@ async fn status<S: AisSource>(
             source: p.source.clone(),
         })
         .collect();
-    Ok(json(&StatusBody {
-        as_of: utc(now),
-        source: SOURCE,
-        feed,
-        chokepoints,
-        ports,
-    }))
+    Ok(json(
+        &StatusBody {
+            as_of: utc(now),
+            source: SOURCE,
+            feed,
+            chokepoints,
+            ports,
+        },
+        "ais: no se pudo serializar",
+    ))
 }
 
 #[cfg(test)]

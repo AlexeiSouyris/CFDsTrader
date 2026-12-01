@@ -45,9 +45,9 @@ use cfds_storage::PgStore;
 use chrono::{DateTime, Utc};
 use serde::de::DeserializeOwned;
 
-use crate::Reply;
 use crate::academy::{AcademyRoutes, AcademyStore};
 use crate::paper::{HttpIn, write_guard};
+use crate::{Reply, json, text};
 
 const PREFIX: &str = "/api/v1/academy/replay";
 
@@ -296,28 +296,6 @@ pub fn is_replay_route(path: &str) -> bool {
     path == PREFIX || path.starts_with("/api/v1/academy/replay/")
 }
 
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
-fn json<T: serde::Serialize>(v: &T) -> Reply {
-    match serde_json::to_string(v) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: replay: {e}");
-            text(500, "error interno")
-        }
-    }
-}
-
 fn internal(e: String) -> Reply {
     eprintln!("gateway: replay: {e}");
     text(500, "error interno")
@@ -369,28 +347,31 @@ pub async fn respond_replay<B: BarStore, S: AcademyStore>(
     };
     let found = match action {
         "step" => match parse::<StepRequest>(req.body, "pedido de paso") {
-            Ok(r) => sessions.with(id, |s| s.step(r.bars, cfg.max_step_bars).map(|v| json(&v))),
+            Ok(r) => sessions.with(id, |s| {
+                s.step(r.bars, cfg.max_step_bars)
+                    .map(|v| json(&v, "replay"))
+            }),
             Err(reply) => return reply,
         },
         "marks" => match parse::<MarkRequest>(req.body, "replay_mark") {
-            Ok(r) => sessions.with(id, |s| s.mark(r).map(|v| json(&v))),
+            Ok(r) => sessions.with(id, |s| s.mark(r).map(|v| json(&v, "replay"))),
             Err(reply) => return reply,
         },
         "orders" => match parse::<OrderRequest>(req.body, "replay_order") {
-            Ok(r) => sessions.with(id, |s| s.order(r).map(|v| json(&v))),
+            Ok(r) => sessions.with(id, |s| s.order(r).map(|v| json(&v, "replay"))),
             Err(reply) => return reply,
         },
         "judgements" => match parse::<JudgementRequest>(req.body, "replay_judgement") {
-            Ok(r) => sessions.with(id, |s| s.judge(r).map(|v| json(&v))),
+            Ok(r) => sessions.with(id, |s| s.judge(r).map(|v| json(&v, "replay"))),
             Err(reply) => return reply,
         },
         "lens" => return lens(bars, sessions, deps, id).await,
         "flow" => match parse::<FlowAnswerRequest>(req.body, "replay_flow_answer") {
-            Ok(r) => sessions.with(id, |s| s.answer_flow(r).map(|v| json(&v))),
+            Ok(r) => sessions.with(id, |s| s.answer_flow(r).map(|v| json(&v, "replay"))),
             Err(reply) => return reply,
         },
         "vwap" => match parse::<VwapAnswerRequest>(req.body, "replay_vwap_answer") {
-            Ok(r) => sessions.with(id, |s| s.answer_vwap(r).map(|v| json(&v))),
+            Ok(r) => sessions.with(id, |s| s.answer_vwap(r).map(|v| json(&v, "replay"))),
             Err(reply) => return reply,
         },
         "finish" => {
@@ -428,7 +409,7 @@ async fn lens<B: BarStore>(
         );
     }
     match session_lens(bars, &s, s.cursor(), lens_deps).await {
-        Ok(v) => json(&v),
+        Ok(v) => json(&v, "replay"),
         Err(e) => error(e),
     }
 }
@@ -506,7 +487,7 @@ async fn finish<B: BarStore, S: AcademyStore>(
             return internal(e);
         }
     }
-    json(&result)
+    json(&result, "replay")
 }
 
 async fn open<B: BarStore>(
@@ -559,7 +540,7 @@ async fn open<B: BarStore>(
     };
     match opened {
         Ok(s) => {
-            let view = json(&s.view(cfg, deps.rules));
+            let view = json(&s.view(cfg, deps.rules), "replay");
             sessions.insert(s, cfg.max_sessions);
             view
         }
