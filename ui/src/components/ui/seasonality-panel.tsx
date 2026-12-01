@@ -8,6 +8,7 @@ import { useState } from 'react'
 import type { MonthlyInstrument, SeasonalSeries } from '@/lib/analytics-contracts'
 import { useSeasonality } from '@/lib/analytics-api'
 import { decimal, signed } from '@/lib/format'
+import { ScrollRegion } from '@/components/ui/scroll-region'
 
 const MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
@@ -155,7 +156,7 @@ function MonthlyHeatmap({ instruments }: { instruments: MonthlyInstrument[] }) {
           ))}
         </select>
       </label>
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Retornos mensuales por año">
         <table className="w-full min-w-[40rem] text-center text-[11.5px] tabular-nums">
           <thead>
             <tr className="text-[11px] text-muted-foreground">
@@ -206,7 +207,7 @@ function MonthlyHeatmap({ instruments }: { instruments: MonthlyInstrument[] }) {
             </tr>
           </tfoot>
         </table>
-      </div>
+      </ScrollRegion>
       <p className="text-[11.5px] text-muted-foreground">
         Retorno de cada mes terminado, en %: último cierre diario del mes contra el del mes
         anterior. Solo velas cerradas; el mes en curso no entra. Con pocos años, el promedio cambia
