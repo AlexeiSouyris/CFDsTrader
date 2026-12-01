@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/ais_vessel_static.v1.schema.json",
+  "title": "AIS vessel static v1",
+  "description": "Los datos estáticos declarados de un buque (ShipStaticData de AISStream.io) y la categoría que le da Python (cfds_intel.chokepoints.classify, umbrales de [ais.classify] en config/chokepoints.toml), con su confianza y de dónde sale (ADR 0022 fase 2, #1032). Tabla ais_vessel_statics, solo agregar: una fila nueva solo cuando algo cambia. La categoría es una estimación: el tipo AIS no separa crudo de producto ni contenedores de granel.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mmsi",
+    "imo",
+    "name",
+    "ship_type",
+    "length_m",
+    "beam_m",
+    "draught",
+    "destination",
+    "eta",
+    "category",
+    "confidence",
+    "basis",
+    "available_at"
+  ],
+  "properties": {
+    "mmsi": {
+      "description": "MMSI de 9 dígitos.",
+      "type": "string",
+      "pattern": "^[0-9]{9}$"
+    },
+    "imo": {
+      "description": "ImoNumber; null si 0 o no vino.",
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "name": {
+      "description": "Nombre declarado, sin relleno.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ship_type": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99
+    },
+    "length_m": {
+      "description": "Eslora = Dimension.A + Dimension.B; null si falta alguna (0 = no disponible).",
+      "oneOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1022
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "beam_m": {
+      "description": "Manga = Dimension.C + Dimension.D; null si falta alguna.",
+      "oneOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 252
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "draught": {
+      "description": "MaximumStaticDraught en metros; null si 0.",
+      "oneOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "destination": {
+      "description": "Destino declarado, texto libre del buque, sin relleno.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "eta": {
+      "description": "ETA declarada (Eta: mes, día, hora, minuto) en UTC. AIS no manda el año: se toma el que deja la ETA más cerca de available_at (supuesto). Null si incompleta.",
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "tanker_crude",
+        "tanker_product",
+        "tanker",
+        "gas_lng",
+        "gas_lpg",
+        "container_ulcv",
+        "container",
+        "bulk",
+        "general_cargo",
+        "cargo",
+        "other"
+      ]
+    },
+    "confidence": {
+      "description": "alta: sale del tipo AIS; media o baja: de medidas o del nombre (desempate).",
+      "type": "string",
+      "enum": [
+        "alta",
+        "media",
+        "baja"
+      ]
+    },
+    "basis": {
+      "description": "En palabras, de qué datos sale la categoría.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "available_at": {
+      "description": "Hora UTC de recepción del ShipStaticData.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  }
+}

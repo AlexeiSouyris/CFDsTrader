@@ -1,11 +1,14 @@
-"""Buques tanque en vivo con AISStream.io, fase 2 del ADR 0022 (#1000, #1016).
+"""Buques en vivo con AISStream.io, fase 2 del ADR 0022 (#1000, #1016, #1032).
 
-Formato según https://aisstream.io/documentation (leída el 30-11-2026): WebSocket
+Formato según https://aisstream.io/documentation (leída el 30-11 y el 01-12-2026): WebSocket
 `wss://stream.aisstream.io/v0/stream` con `permessage-deflate`; dentro de 3 segundos se manda una
 suscripción `{"APIKey", "BoundingBoxes": [[[lat, lon], [lat, lon]], ...], "FilterMessageTypes"}`.
 Cada mensaje trae `MessageType`, `MetaData` (`MMSI`, `ShipName`, `Latitude`, `Longitude`) y el
 cuerpo en `Message[MessageType]`. El tipo de buque solo viene en `ShipStaticData.Type`, así que
-una posición se usa recién cuando ya se vio el `ShipStaticData` de ese MMSI con tipo 80 a 89.
+una posición se usa recién cuando ya se vio el `ShipStaticData` de ese MMSI con un tipo entre
+`ship_type_min` y `ship_type_max`. Medidas: `Dimension {A, B, C, D}` (eslora = A + B, manga =
+C + D; 0 es «no disponible»). `Eta {Month, Day, Hour, Minute}` no trae año: se toma el año que deja
+la ETA más cerca de la hora de recepción (supuesto anotado en `ais_vessel_static.v1`).
 
 La documentación no da una hora completa del mensaje: la hora es la de recepción (`available_at`).
 La clave nunca se imprime (`[REDACTED]`). Guarda (con `serve`) desde el permiso de AISStream
@@ -18,9 +21,10 @@ import math
 from collections.abc import Callable, Mapping
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
+from cfds_intel.chokepoints.classify import classify
 from cfds_intel.chokepoints.config import Chokepoint, ChokepointsConfig
 
 MESSAGE_TYPES = ("PositionReport", "ShipStaticData")
@@ -57,8 +61,10 @@ def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 def subscription(cfg: ChokepointsConfig, key: str) -> str:
-    """El mensaje de suscripción: una caja por paso, solo posiciones y datos estáticos."""
+    """El mensaje de suscripción: una caja por paso y una por ruta clave, solo posiciones y datos
+    estáticos."""
     boxes = [_box(c, cfg.ais.radius_of(c)) for c in cfg.chokepoints]
+    boxes += [[[ln.south, ln.west], [ln.north, ln.east]] for ln in cfg.ais.lanes]
     return json.dumps(
         {"APIKey": key, "BoundingBoxes": boxes, "FilterMessageTypes": list(MESSAGE_TYPES)}
     )
@@ -74,31 +80,69 @@ def zone_of(cfg: ChokepointsConfig, lat: float, lon: float) -> Chokepoint | None
     return best[1] if best else None
 
 
+def zone_for(cfg: ChokepointsConfig, lat: float, lon: float) -> tuple[str, str | None] | None:
+    """(zone_id, chokepoint_id): el paso si cae en su radio; si no, la primera ruta clave."""
+    c = zone_of(cfg, lat, lon)
+    if c is not None:
+        return c.id, c.id
+    for lane in cfg.ais.lanes:
+        if lane.contains(lat, lon):
+            return lane.id, None
+    return None
+
+
 @dataclass(frozen=True)
 class Static:
-    ship_type: int
-    imo: int | None
-    name: str | None
-    destination: str | None
-    draught: float | None
-
-
-@dataclass(frozen=True)
-class VesselPosition:
-    """Contrato `vessel_position.v1`. Hoy solo vive en memoria."""
+    """Contrato `ais_vessel_static.v1`: lo declarado más la categoría que le damos."""
 
     mmsi: str
     imo: int | None
     name: str | None
     ship_type: int
-    chokepoint_id: str
+    length_m: float | None
+    beam_m: float | None
+    draught: float | None
+    destination: str | None
+    eta: datetime | None
+    category: str
+    confidence: str
+    basis: str
+    available_at: datetime
+
+    def key(self) -> tuple[object, ...]:
+        """Lo que, si cambia, merece una fila nueva."""
+        return (
+            self.imo,
+            self.name,
+            self.ship_type,
+            self.length_m,
+            self.beam_m,
+            self.draught,
+            self.destination,
+            self.eta,
+            self.category,
+        )
+
+
+@dataclass(frozen=True)
+class AisPosition:
+    """Contrato `ais_position.v1`."""
+
+    mmsi: str
+    ship_type: int
+    zone_id: str
+    chokepoint_id: str | None
     lat: float
     lon: float
     sog: float | None
     cog: float | None
-    draught: float | None
-    destination: str | None
+    heading: int | None
+    nav_status: int | None
     available_at: datetime
+
+
+def _int(v: object) -> int | None:
+    return v if isinstance(v, int) and not isinstance(v, bool) else None
 
 
 def _text(v: object) -> str | None:
@@ -121,19 +165,49 @@ def _mmsi(meta: Mapping[str, object]) -> str | None:
     return f"{m:09d}"
 
 
+def eta_of(v: object, received_at: datetime) -> datetime | None:
+    """La ETA declarada en UTC, con el año que la deja más cerca de `received_at`."""
+    if not isinstance(v, dict):
+        return None
+    mo, d, h, mi = (_int(v.get(k)) for k in ("Month", "Day", "Hour", "Minute"))
+    if mo is None or d is None or h is None or mi is None:
+        return None
+    if not (1 <= mo <= 12 and 1 <= d <= 31 and 0 <= h <= 23 and 0 <= mi <= 59):
+        return None
+    best: datetime | None = None
+    for y in (received_at.year - 1, received_at.year, received_at.year + 1):
+        try:
+            c = datetime(y, mo, d, h, mi, tzinfo=UTC)
+        except ValueError:
+            continue
+        if best is None or abs(c - received_at) < abs(best - received_at):
+            best = c
+    return best
+
+
+def dims_of(v: object) -> tuple[float | None, float | None]:
+    """(eslora, manga) en metros desde `Dimension`; None si falta alguna parte."""
+    if not isinstance(v, dict):
+        return None, None
+    a, b, c, d = (max(_int(v.get(k)) or 0, 0) for k in ("A", "B", "C", "D"))
+    return (float(a + b) if a and b else None, float(c + d) if c and d else None)
+
+
 @dataclass
 class Tracker:
-    """Junta datos estáticos y posiciones de buques tanque, con una posición por buque cada
-    `sample_minutes`. Todo en memoria."""
+    """Junta datos estáticos y posiciones, con una posición por buque cada `sample_minutes`.
+    Todo en memoria hasta que el servicio lo guarda."""
 
     cfg: ChokepointsConfig
     statics: dict[str, Static] = field(default_factory=dict)
     last_kept: dict[str, datetime] = field(default_factory=dict)
-    pending: list[VesselPosition] = field(default_factory=list)
+    pending: list[AisPosition] = field(default_factory=list)
+    pending_statics: list[Static] = field(default_factory=list)
     vessels: dict[str, set[str]] = field(default_factory=dict)
     seen: int = 0
+    last_message_at: datetime | None = None
 
-    def feed(self, raw: bytes | str, received_at: datetime) -> VesselPosition | None:
+    def feed(self, raw: bytes | str, received_at: datetime) -> AisPosition | None:
         if received_at.tzinfo is None:
             raise ValueError("received_at tiene que tener zona horaria (UTC)")
         try:
@@ -144,6 +218,7 @@ class Tracker:
             raise AisError("mensaje que no es un objeto JSON")
         if "error" in doc:
             raise AisError(f"AISStream respondió un error: {doc['error']}")
+        self.last_message_at = received_at
         kind = doc.get("MessageType")
         meta = doc.get("MetaData")
         body = doc.get("Message")
@@ -155,68 +230,86 @@ class Tracker:
             return None
         self.seen += 1
         if kind == "ShipStaticData":
-            self._static(mmsi, msg)
+            self._static(mmsi, msg, received_at)
             return None
         return self._position(mmsi, msg, received_at)
 
-    def _static(self, mmsi: str, msg: Mapping[str, object]) -> None:
-        t = msg.get("Type")
-        if isinstance(t, bool) or not isinstance(t, int):
+    def _static(self, mmsi: str, msg: Mapping[str, object], at: datetime) -> None:
+        t = _int(msg.get("Type"))
+        if t is None:
             return
         if not self.cfg.ais.ship_type_min <= t <= self.cfg.ais.ship_type_max:
             self.statics.pop(mmsi, None)
             return
-        imo = msg.get("ImoNumber")
+        imo = _int(msg.get("ImoNumber"))
         draught = _num(msg.get("MaximumStaticDraught"))
-        self.statics[mmsi] = Static(
+        name = _text(msg.get("Name"))
+        length, beam = dims_of(msg.get("Dimension"))
+        cat = classify(self.cfg.ais.classify, t, length, beam, name)
+        st = Static(
+            mmsi=mmsi,
+            imo=imo if imo is not None and imo > 0 else None,
+            name=name,
             ship_type=t,
-            imo=imo if isinstance(imo, int) and not isinstance(imo, bool) and imo > 0 else None,
-            name=_text(msg.get("Name")),
-            destination=_text(msg.get("Destination")),
+            length_m=length,
+            beam_m=beam,
             draught=draught if draught is not None and draught > 0 else None,
+            destination=_text(msg.get("Destination")),
+            eta=eta_of(msg.get("Eta"), at),
+            category=cat.category,
+            confidence=cat.confidence,
+            basis=cat.basis,
+            available_at=at,
         )
+        prev = self.statics.get(mmsi)
+        self.statics[mmsi] = st
+        if prev is None or prev.key() != st.key():
+            self.pending_statics.append(st)
 
-    def _position(
-        self, mmsi: str, msg: Mapping[str, object], at: datetime
-    ) -> VesselPosition | None:
+    def _position(self, mmsi: str, msg: Mapping[str, object], at: datetime) -> AisPosition | None:
         st = self.statics.get(mmsi)
         lat, lon = _num(msg.get("Latitude")), _num(msg.get("Longitude"))
         if st is None or lat is None or lon is None or abs(lat) > 90 or abs(lon) > 180:
             return None
-        zone = zone_of(self.cfg, lat, lon)
+        zone = zone_for(self.cfg, lat, lon)
         if zone is None:
             return None
         prev = self.last_kept.get(mmsi)
         if prev is not None and at - prev < timedelta(minutes=self.cfg.ais.sample_minutes):
             return None
         sog, cog = _num(msg.get("Sog")), _num(msg.get("Cog"))
-        pos = VesselPosition(
+        hd, ns = _int(msg.get("TrueHeading")), _int(msg.get("NavigationalStatus"))
+        pos = AisPosition(
             mmsi=mmsi,
-            imo=st.imo,
-            name=st.name,
             ship_type=st.ship_type,
-            chokepoint_id=zone.id,
+            zone_id=zone[0],
+            chokepoint_id=zone[1],
             lat=lat,
             lon=lon,
             sog=sog if sog is not None and 0 <= sog <= 102.2 else None,
             cog=cog if cog is not None and 0 <= cog < 360 else None,
-            draught=st.draught,
-            destination=st.destination,
+            heading=hd if hd is not None and 0 <= hd <= 359 else None,
+            nav_status=ns if ns is not None and 0 <= ns <= 15 else None,
             available_at=at,
         )
         self.last_kept[mmsi] = at
         self.pending.append(pos)
-        self.vessels.setdefault(zone.id, set()).add(mmsi)
+        self.vessels.setdefault(zone[0], set()).add(mmsi)
         return pos
 
-    def drain(self) -> list[VesselPosition]:
-        """Lo juntado desde la última vez, para guardarlo."""
+    def drain(self) -> list[AisPosition]:
+        """Las posiciones juntadas desde la última vez, para guardarlas."""
         out, self.pending = self.pending, []
         return out
 
+    def drain_statics(self) -> list[Static]:
+        out, self.pending_statics = self.pending_statics, []
+        return out
+
     def summary(self) -> dict[str, int]:
-        """Buques tanque distintos por paso (solo para mostrar al final de la prueba)."""
-        return {c.id: len(self.vessels.get(c.id, ())) for c in self.cfg.chokepoints}
+        """Buques distintos por paso y por ruta (solo para mostrar al final de la prueba)."""
+        ids = [c.id for c in self.cfg.chokepoints] + [ln.id for ln in self.cfg.ais.lanes]
+        return {i: len(self.vessels.get(i, ())) for i in ids}
 
 
 async def run(

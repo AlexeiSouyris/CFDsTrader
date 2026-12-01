@@ -90,17 +90,18 @@ lon = 1.45
 lat = 51.0
 countries = ["UK", "FR"]
 
-# Fase 2 (ADR 0022 §1 y §3, #1016): buques tanque en vivo con AISStream.io. Corre como servicio
+# Fase 2 (ADR 0022 §1 y §3, #1016, #1032): buques en vivo con AISStream.io. Corre como servicio
 # launchd (com.cfdstrader.ais) con AISSTREAM_API_KEY del .env del Mac mini; sin clave no hace nada.
 # Guarda desde el permiso de AISStream registrado en el ADR 0022 («Permiso de AISStream»).
+# Aviso de AISStream (documentación leída el 01-12-2026): el servicio cierra el 31-12-2026.
 [ais]
 url = "wss://stream.aisstream.io/v0/stream"
 # Radio, en km, alrededor del centro de cada paso. Un paso puede tener su propio `radius_km`.
 radius_km = 60.0
 # Una posición por buque cada tantos minutos, como mucho.
 sample_minutes = 15
-# Tipos AIS de buque tanque (80 a 89). No separan crudo, GNL ni GLP.
-ship_type_min = 80
+# Tipos AIS que se guardan: 70 a 79 carga, 80 a 89 buques tanque (gaseros incluidos).
+ship_type_min = 70
 ship_type_max = 89
 # Tope de una corrida de prueba (`ais --seconds`), en segundos.
 max_run_secs = 600
@@ -109,9 +110,96 @@ flush_secs = 30
 # Días que se guardan; lo más viejo se borra cada `purge_every_minutes`.
 retention_days = 90
 purge_every_minutes = 60
-# Tope de disco de la tabla vessel_positions (datos + índices), en MB. Pasado el tope, deja de
-# guardar (sigue conectado) y lo dice en el log, hasta que la retención libere lugar.
-max_table_mb = 2048
+# Submuestreo: pasados `downsample_after_days`, queda una posición por buque cada
+# `downsample_minutes` (la primera de cada tramo). Medido el 01-12-2026: ~240 bytes por posición
+# con índices; con ~1500 buques serían ~35 MB por día sin submuestrear.
+downsample_after_days = 7
+downsample_minutes = 60
+# Tope de disco de las tablas ais_positions + ais_vessel_statics (datos + índices), en MB. Pasado
+# el tope, deja de guardar (sigue conectado) y lo dice en el log, hasta que la retención libere.
+max_table_mb = 3072
 # Reconexión ante un corte: espera creciente entre estos dos valores, en segundos.
 reconnect_min_secs = 5
 reconnect_max_secs = 300
+# Sin ningún mensaje en tantos minutos, la fuente se da por caída.
+stale_minutes = 20
+
+# Estado de cada paso según el AIS en vivo (#1032): buques distintos que se mueven (sog ≥
+# `min_moving_knots`) dentro del radio del paso en las últimas `window_hours`, frente a la misma
+# ventana de cada uno de los `baseline_days` días anteriores. Solo cuentan las ventanas con la
+# fuente andando en al menos `coverage_min` de sus horas. Es contexto con incertidumbre, no una
+# señal: el AIS tiene huecos y no ve buques con el equipo apagado.
+[ais.status]
+every_minutes = 10
+window_hours = 6
+baseline_days = 14
+min_baseline_windows = 5
+# Con una mediana menor, la muestra es chica: «sin datos».
+min_baseline_vessels = 3.0
+min_moving_knots = 2.0
+coverage_min = 0.8
+# Cociente buques ahora / mediana: debajo de `reduced_below` es «reducido»; debajo de
+# `near_closed_below`, «casi cerrado».
+reduced_below = 0.6
+near_closed_below = 0.25
+
+# Categoría de cada buque (#1032), con su confianza. El tipo AIS separa carga (70 a 79) de buques
+# tanque (80 a 89), pero no crudo de producto ni contenedores de granel: eso sale de las medidas
+# declaradas (eslora = A + B, manga = C + D) y, solo para desempatar, del nombre.
+[ais.classify]
+# Buque tanque con eslora ≥ esto: «crudo» (Aframax o mayor), confianza baja.
+crude_min_length_m = 230.0
+# Buque tanque con eslora < esto: «producto», confianza baja.
+product_max_length_m = 200.0
+# Carguero con eslora ≥ esto: portacontenedores ULCV (los graneleros más grandes miden ~362 m).
+ulcv_min_length_m = 366.0
+# Carguero de eslora ≥ `container_min_length_m` y eslora/manga ≥ esto: portacontenedores (baja).
+container_min_lb_ratio = 7.0
+container_min_length_m = 200.0
+# Carguero de eslora ≥ `bulk_min_length_m` y eslora/manga ≤ esto: granelero (baja).
+bulk_max_lb_ratio = 6.6
+bulk_min_length_m = 150.0
+# Carguero de eslora < esto: carga general (baja).
+general_cargo_max_length_m = 150.0
+# Palabras del nombre (en mayúsculas, palabra entera o prefijo con espacio) que desempatan.
+lng_words = ["LNG"]
+lpg_words = ["LPG", "GAS"]
+container_words = ["MAERSK", "MSC", "CMA CGM", "COSCO", "OOCL", "EVER", "HAPAG", "HMM", "ZIM", "YM", "ONE", "APL", "WAN HAI"]
+bulk_words = ["BULK", "BULKER", "ORE", "CAPE"]
+
+# Rutas clave (#1032): cajas [sur, oeste, norte, este] en grados donde también se guardan buques,
+# además de los radios de los pasos. Elegidas a mano por el tráfico de energía y contenedores.
+[[ais.lane]]
+id = "persian_gulf"
+name = "Golfo Pérsico"
+box = [24.0, 48.0, 30.5, 56.0]
+
+[[ais.lane]]
+id = "gulf_of_oman"
+name = "Golfo de Omán"
+box = [22.0, 56.0, 26.0, 61.0]
+
+[[ais.lane]]
+id = "red_sea"
+name = "Mar Rojo"
+box = [13.0, 32.0, 28.0, 43.5]
+
+[[ais.lane]]
+id = "singapore_strait"
+name = "Estrecho de Singapur"
+box = [0.8, 103.0, 1.8, 105.0]
+
+[[ais.lane]]
+id = "us_gulf_coast"
+name = "Costa del Golfo de EE. UU."
+box = [27.0, -97.5, 30.2, -88.0]
+
+[[ais.lane]]
+id = "gibraltar"
+name = "Estrecho de Gibraltar"
+box = [35.6, -6.5, 36.4, -5.0]
+
+[[ais.lane]]
+id = "rotterdam"
+name = "Accesos a Róterdam"
+box = [51.7, 3.0, 52.2, 4.4]

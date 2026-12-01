@@ -42,6 +42,50 @@ class ConflictConfig:
 
 
 @dataclass(frozen=True)
+class Lane:
+    """Ruta clave: una caja [sur, oeste, norte, este] donde también se guardan buques (#1032)."""
+
+    id: str
+    name: str
+    south: float
+    west: float
+    north: float
+    east: float
+
+    def contains(self, lat: float, lon: float) -> bool:
+        return self.south <= lat <= self.north and self.west <= lon <= self.east
+
+
+@dataclass(frozen=True)
+class StatusConfig:
+    every_minutes: int
+    window_hours: int
+    baseline_days: int
+    min_baseline_windows: int
+    min_baseline_vessels: float
+    min_moving_knots: float
+    coverage_min: float
+    reduced_below: float
+    near_closed_below: float
+
+
+@dataclass(frozen=True)
+class ClassifyConfig:
+    crude_min_length_m: float
+    product_max_length_m: float
+    ulcv_min_length_m: float
+    container_min_lb_ratio: float
+    container_min_length_m: float
+    bulk_max_lb_ratio: float
+    bulk_min_length_m: float
+    general_cargo_max_length_m: float
+    lng_words: tuple[str, ...]
+    lpg_words: tuple[str, ...]
+    container_words: tuple[str, ...]
+    bulk_words: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class AisConfig:
     url: str
     radius_km: float
@@ -55,6 +99,12 @@ class AisConfig:
     max_table_mb: int
     reconnect_min_secs: int
     reconnect_max_secs: int
+    downsample_after_days: int
+    downsample_minutes: int
+    stale_minutes: int
+    status: StatusConfig
+    classify: ClassifyConfig
+    lanes: tuple[Lane, ...]
 
     def radius_of(self, c: "Chokepoint") -> float:
         return c.radius_km if c.radius_km is not None else self.radius_km
@@ -167,8 +217,8 @@ def _ais(a: object) -> AisConfig:
     url = _str(a.get("url"), "ais.url")
     if not url.startswith("wss://"):
         raise ChokepointConfigError("ais.url tiene que ser wss://")
-    lo = _int(a.get("ship_type_min"), "ais.ship_type_min", 80, 89)
-    hi = _int(a.get("ship_type_max"), "ais.ship_type_max", 80, 89)
+    lo = _int(a.get("ship_type_min"), "ais.ship_type_min", 1, 99)
+    hi = _int(a.get("ship_type_max"), "ais.ship_type_max", 1, 99)
     if lo > hi:
         raise ChokepointConfigError("ais.ship_type_min > ais.ship_type_max")
     rmin = _int(a.get("reconnect_min_secs"), "ais.reconnect_min_secs", 1, 3600)
@@ -188,4 +238,96 @@ def _ais(a: object) -> AisConfig:
         max_table_mb=_int(a.get("max_table_mb"), "ais.max_table_mb", 10, 1_000_000),
         reconnect_min_secs=rmin,
         reconnect_max_secs=rmax,
+        downsample_after_days=_int(
+            a.get("downsample_after_days"), "ais.downsample_after_days", 1, 3650
+        ),
+        downsample_minutes=_int(a.get("downsample_minutes"), "ais.downsample_minutes", 1, 1440),
+        stale_minutes=_int(a.get("stale_minutes"), "ais.stale_minutes", 1, 1440),
+        status=_status(a.get("status")),
+        classify=_classify(a.get("classify")),
+        lanes=_lanes(a.get("lane")),
     )
+
+
+LANE_ID = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
+
+
+def _status(s: object) -> StatusConfig:
+    if not isinstance(s, dict):
+        raise ChokepointConfigError("falta [ais.status]")
+    near = _num(s.get("near_closed_below"), "ais.status.near_closed_below", 0, 1)
+    reduced = _num(s.get("reduced_below"), "ais.status.reduced_below", 0, 1)
+    if near >= reduced:
+        raise ChokepointConfigError("ais.status: near_closed_below < reduced_below")
+    return StatusConfig(
+        every_minutes=_int(s.get("every_minutes"), "ais.status.every_minutes", 1, 1440),
+        window_hours=_int(s.get("window_hours"), "ais.status.window_hours", 1, 24),
+        baseline_days=_int(s.get("baseline_days"), "ais.status.baseline_days", 1, 90),
+        min_baseline_windows=_int(
+            s.get("min_baseline_windows"), "ais.status.min_baseline_windows", 1, 90
+        ),
+        min_baseline_vessels=_num(
+            s.get("min_baseline_vessels"), "ais.status.min_baseline_vessels", 0, 10000
+        ),
+        min_moving_knots=_num(s.get("min_moving_knots"), "ais.status.min_moving_knots", 0, 50),
+        coverage_min=_num(s.get("coverage_min"), "ais.status.coverage_min", 0, 1),
+        reduced_below=reduced,
+        near_closed_below=near,
+    )
+
+
+def _words(v: object, name: str) -> tuple[str, ...]:
+    if not isinstance(v, list) or any(not isinstance(w, str) or not w.strip() for w in v):
+        raise ChokepointConfigError(f"{name}: lista de palabras")
+    return tuple(w.strip().upper() for w in v)
+
+
+def _classify(c: object) -> ClassifyConfig:
+    if not isinstance(c, dict):
+        raise ChokepointConfigError("falta [ais.classify]")
+
+    def m(k: str) -> float:
+        return _num(c.get(k), f"ais.classify.{k}", 1, 1022)
+
+    def r(k: str) -> float:
+        return _num(c.get(k), f"ais.classify.{k}", 1, 20)
+
+    return ClassifyConfig(
+        crude_min_length_m=m("crude_min_length_m"),
+        product_max_length_m=m("product_max_length_m"),
+        ulcv_min_length_m=m("ulcv_min_length_m"),
+        container_min_lb_ratio=r("container_min_lb_ratio"),
+        container_min_length_m=m("container_min_length_m"),
+        bulk_max_lb_ratio=r("bulk_max_lb_ratio"),
+        bulk_min_length_m=m("bulk_min_length_m"),
+        general_cargo_max_length_m=m("general_cargo_max_length_m"),
+        lng_words=_words(c.get("lng_words"), "ais.classify.lng_words"),
+        lpg_words=_words(c.get("lpg_words"), "ais.classify.lpg_words"),
+        container_words=_words(c.get("container_words"), "ais.classify.container_words"),
+        bulk_words=_words(c.get("bulk_words"), "ais.classify.bulk_words"),
+    )
+
+
+def _lanes(items: object) -> tuple[Lane, ...]:
+    if items is None:
+        return ()
+    if not isinstance(items, list):
+        raise ChokepointConfigError("[[ais.lane]] tiene que ser una lista de tablas")
+    out: list[Lane] = []
+    for i, it in enumerate(items):
+        if not isinstance(it, dict):
+            raise ChokepointConfigError(f"ais.lane[{i}] no es una tabla")
+        lid = _str(it.get("id"), f"ais.lane[{i}].id")
+        if not LANE_ID.match(lid) or CHOKEPOINT_ID.match(lid):
+            raise ChokepointConfigError(f"ais.lane[{i}].id inválido: {lid!r}")
+        box = it.get("box")
+        if not isinstance(box, list) or len(box) != 4:
+            raise ChokepointConfigError(f"{lid}.box: [sur, oeste, norte, este]")
+        s, w = _num(box[0], f"{lid}.sur", -90, 90), _num(box[1], f"{lid}.oeste", -180, 180)
+        n, e = _num(box[2], f"{lid}.norte", -90, 90), _num(box[3], f"{lid}.este", -180, 180)
+        if s >= n or w >= e:
+            raise ChokepointConfigError(f"{lid}.box: sur < norte y oeste < este")
+        out.append(Lane(lid, _str(it.get("name"), f"{lid}.name"), s, w, n, e))
+    if len({x.id for x in out}) != len(out):
+        raise ChokepointConfigError("hay un id de ruta repetido")
+    return tuple(out)

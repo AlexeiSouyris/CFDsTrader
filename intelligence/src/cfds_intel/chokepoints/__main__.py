@@ -96,7 +96,7 @@ def cmd_conflict(cfg: ChokepointsConfig, conn: psycopg.Connection, now: datetime
 def _ws_connect(url: str):  # type: ignore[no-untyped-def]  # pragma: no cover (red real)
     from websockets.asyncio.client import connect
 
-    return connect(url, compression="deflate", open_timeout=10, max_size=2**20)
+    return connect(url, compression="deflate", open_timeout=30, ping_timeout=60, max_size=2**20)
 
 
 def _seconds(args: list[str], cap: int) -> int | None:
@@ -110,11 +110,11 @@ def _seconds(args: list[str], cap: int) -> int | None:
 
 def cmd_ais(cfg: ChokepointsConfig, key: str, seconds: int, connect: AisConnect) -> int:
     tracker = asyncio.run(run(cfg, key, seconds, connect, lambda: datetime.now(UTC)))
-    names = {c.id: c.name for c in cfg.chokepoints}
+    names = {c.id: c.name for c in cfg.chokepoints} | {ln.id: ln.name for ln in cfg.ais.lanes}
     counts = ", ".join(f"{names[k]} {v}" for k, v in tracker.summary().items())
     print(
         f"ais (prueba de {seconds} s, no se guardó nada): {tracker.seen} mensajes, "
-        f"{len(tracker.statics)} buques tanque identificados; por paso: {counts}"
+        f"{len(tracker.statics)} buques identificados; por paso y ruta: {counts}"
     )
     return 0
 

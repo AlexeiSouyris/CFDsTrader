@@ -8,9 +8,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from cfds_intel.chokepoints.ais import Socket, VesselPosition
+from cfds_intel.chokepoints.ais import AisPosition, Socket, Static
 from cfds_intel.chokepoints.config import load_config
 from cfds_intel.chokepoints.service import serve
+from cfds_intel.chokepoints.status import Feed
 
 ROOT = Path(__file__).resolve().parents[2]
 CFG = load_config((ROOT / "config" / "chokepoints.toml").read_text())
@@ -57,15 +58,20 @@ class Sock:
 
 class Sink:
     def __init__(self, fail_first: bool = False) -> None:
-        self.saved: list[VesselPosition] = []
+        self.saved: list[AisPosition] = []
+        self.statics: list[Static] = []
         self.fail_first = fail_first
 
-    def save(self, rows: list[VesselPosition], now: datetime) -> int:
+    def save(self, rows: list[AisPosition], statics: list[Static], now: datetime) -> int:
         if self.fail_first and rows:
             self.fail_first = False
             raise OSError("base caída")
         self.saved += rows
+        self.statics += statics
         return len(rows)
+
+    def status(self, now: datetime, feed: Feed) -> None:
+        return None
 
 
 def connector(socks: list[Sock | Exception]) -> Any:
@@ -114,6 +120,7 @@ def test_si_la_base_falla_reintenta_sin_perder_filas() -> None:
         serve(CFG, KEY, connector(socks), sink, lambda: T0, logs.append, sleep, max_sessions=2)
     )
     assert [p.mmsi for p in sink.saved] == ["538000003"]
+    assert [s.mmsi for s in sink.statics] == ["538000003"]
     assert any("no se pudo guardar" in m for m in logs)
 
 
