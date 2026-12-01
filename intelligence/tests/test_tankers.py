@@ -20,6 +20,8 @@ TEXT = (ROOT / "config" / "tankers.toml").read_text()
 CFG = load_config(TEXT)
 EST = CFG.estimate
 NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
+# La config con la lista SDN apagada: el interruptor tiene que seguir cortando todo pedido.
+TEXT_OFF = TEXT.replace("enabled = true", "enabled = false", 1)
 
 
 def schema(name: str) -> Draft202012Validator:
@@ -35,8 +37,8 @@ def iso(d: datetime | None) -> str | None:
 # --- config ---------------------------------------------------------------------------------
 
 
-def test_config_valida_y_sanciones_apagadas() -> None:
-    assert CFG.sanctions.enabled is False
+def test_config_valida_y_sanciones_encendidas() -> None:
+    assert CFG.sanctions.enabled is True  # ADR 0024 aprobado por el dueño (#1074)
     assert CFG.floating_storage.min_days == 7
     assert CFG.estimate.size_classes[0].name == "VLCC"
     with pytest.raises(TankersConfigError):
@@ -181,8 +183,10 @@ def test_cruce_por_imo_y_mmsi_sin_contradiccion() -> None:
 
 
 def test_fetch_apagado_no_pide_nada() -> None:
+    off = load_config(TEXT_OFF).sanctions
+    assert off.enabled is False
     with pytest.raises(SanctionsError):
-        fetch_sdn(CFG.sanctions)
+        fetch_sdn(off)
 
 
 # --- foto -----------------------------------------------------------------------------------
@@ -248,7 +252,12 @@ def test_draught_stats() -> None:
 # --- comando --------------------------------------------------------------------------------
 
 
-def test_main_uso_maquina_de_datos_y_sanciones_apagadas(capsys: pytest.CaptureFixture[str]) -> None:
+def test_main_uso_maquina_de_datos_y_sanciones_apagadas(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    off = tmp_path / "tankers.toml"
+    off.write_text(TEXT_OFF)
+    monkeypatch.setattr("cfds_intel.tankers.__main__.CONFIG", off)
     assert main(["x"], {}) == 2
     assert main(["x", "snapshot"], {}) == 2
 
