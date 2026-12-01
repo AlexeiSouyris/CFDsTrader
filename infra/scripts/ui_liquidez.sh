@@ -69,9 +69,9 @@ fi
 GATEWAY_PID=$!
 trap 'kill "$GATEWAY_PID" 2>/dev/null || true' EXIT INT TERM
 
-# Espera a que el gateway conteste (hasta 30 s).
+# Espera a que el gateway conteste (hasta 30 s). /api/v1/health no pide sesión (#960).
 i=0
-until curl -fsS "http://$BIND/api/v1/instruments" >/dev/null 2>&1; do
+until curl -fsS "http://$BIND/api/v1/health" >/dev/null 2>&1; do
   i=$((i + 1))
   if [ "$i" -ge 30 ] || ! kill -0 "$GATEWAY_PID" 2>/dev/null; then
     echo "❌ el gateway no arrancó (¿PostgreSQL está levantado?)" >&2

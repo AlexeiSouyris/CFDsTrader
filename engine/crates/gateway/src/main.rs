@@ -26,6 +26,8 @@ use std::sync::Arc;
 
 use cfds_academy::pg::PgAcademy;
 use cfds_academy::{AcademyConfig, LessonDocs};
+use cfds_auth::pg::PgAuthStore;
+use cfds_auth::{Auth, AuthConfig};
 use cfds_backtest::BacktestConfig;
 use cfds_broker::BrokerConfig;
 use cfds_core::Instrument;
@@ -38,6 +40,10 @@ use cfds_gateway::academy_replay::{
 use cfds_gateway::academy_widgets::{
     self, AcademyDataDeps, PgReleases, WidgetRoute, respond_academy_data, respond_academy_tools,
     respond_widgets,
+};
+use cfds_gateway::auth::{
+    AuthIn, HEALTH, MAX_BODY as AUTH_MAX_BODY, gate as auth_gate, is_auth_route, is_exempt,
+    respond_auth, respond_health,
 };
 use cfds_gateway::backtest_replay::{
     BacktestReplayDeps, ReplayConfigTexts, is_backtest_replay_route, respond_backtest_replay,
@@ -109,6 +115,7 @@ const BROKER: &str = include_str!("../../../../config/broker.toml");
 const ALERTS: &str = include_str!("../../../../config/alerts.toml");
 const FUND: &str = include_str!("../../../../config/fund.toml");
 const VOTES: &str = include_str!("../../../../config/votes.toml");
+const AUTH: &str = include_str!("../../../../config/auth.toml");
 const RUNNER: &str = include_str!("../../../../config/runner.toml");
 const ANALYSIS: &str = include_str!("../../../../config/analysis.toml");
 const PATTERNS: &str = include_str!("../../../../config/patterns.toml");
@@ -211,6 +218,58 @@ struct State {
     calendar: cfds_market_data::ExchangeCalendar,
     /// Absorción aproximada desde velas (#916): ventana y reglas provisorias.
     absorption_cfg: cfds_gateway::absorption::AbsorptionViewConfig,
+    /// Ingreso con contraseña y TOTP (#960): la guarda de sesión de toda la API y sus rutas.
+    auth: Auth<PgAuthStore>,
+    auth_limiter: RateLimiter,
+}
+
+/// `/api/v1/auth/*` (#960): la respuesta con su cookie de sesión.
+async fn auth_response(state: &State, req: Request<Incoming>) -> Response<Body> {
+    let cookie = header(&req, "cookie").map(str::to_owned);
+    let origin = header(&req, "origin").map(str::to_owned);
+    let proto = header(&req, "x-forwarded-proto").map(str::to_owned);
+    let out = match read_request(state, req, AUTH_MAX_BODY).await {
+        Err(reply) => cfds_gateway::auth::AuthReply::from(reply),
+        Ok((method, path, token, content_type, body)) => {
+            respond_auth(
+                &state.auth,
+                &state.auth_limiter,
+                state.token.as_deref(),
+                AuthIn {
+                    method: &method,
+                    path: &path,
+                    token: token.as_deref(),
+                    content_type: content_type.as_deref(),
+                    body: &body,
+                    cookie: cookie.as_deref(),
+                    origin: origin.as_deref(),
+                    forwarded_proto: proto.as_deref(),
+                },
+                chrono::Utc::now(),
+            )
+            .await
+        }
+    };
+    if let Some(note) = &out.log {
+        state
+            .log
+            .log(Level::Warn, "gateway", "auth", json!({ "note": note }));
+    }
+    let mut res = reply_response(out.reply);
+    if let Some(c) = out.set_cookie
+        && let Ok(v) = HeaderValue::from_str(&c)
+    {
+        res.headers_mut().insert(SET_COOKIE, v);
+    }
+    res
+}
+
+fn reply_response(reply: Reply) -> Response<Body> {
+    let mut res = Response::new(Full::new(Bytes::from(reply.body)).boxed());
+    *res.status_mut() = hyper::StatusCode::from_u16(reply.status)
+        .unwrap_or(hyper::StatusCode::INTERNAL_SERVER_ERROR);
+    no_store(&mut res, reply.content_type);
+    res
 }
 
 async fn tradingview_reply(state: &State, req: Request<Incoming>) -> Reply {
@@ -541,6 +600,20 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
         && is_ui_path(req.uri().path())
     {
         return Ok(ui_response(ui, &req));
+    }
+    // Sesión (#960): toda la API salvo el ingreso, la salud y el webhook de TradingView. Va antes
+    // que cualquier otra ruta, los SSE incluidos.
+    if !is_exempt(req.uri().path())
+        && let Some(refused) =
+            auth_gate(&state.auth, header(&req, "cookie"), chrono::Utc::now()).await
+    {
+        return Ok(reply_response(refused));
+    }
+    if req.uri().path() == HEALTH {
+        return Ok(reply_response(respond_health(req.method().as_str())));
+    }
+    if is_auth_route(req.uri().path()) {
+        return Ok(auth_response(&state, req).await);
     }
     if is_ibkr_live_route(req.uri().path()) {
         // Vela en formación (#558): SSE, un mensaje por segundo como mucho.
@@ -917,6 +990,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         eprintln!("gateway: {why} ({})", tv_cfg.secret_env);
     }
     let tv_limiter = RateLimiter::new(tv_cfg.rate_per_minute);
+    // Ingreso (#960): la clave que cifra el secreto TOTP nunca va al log; sin ella, el ingreso y
+    // el alta quedan apagados (503) y las sesiones que existen siguen valiendo.
+    let auth_cfg = AuthConfig::from_toml(AUTH)?;
+    let auth_key = std::env::var(&auth_cfg.key_env).ok();
+    if let Some(k) = &auth_key {
+        log.register_secret(k);
+    }
+    let auth_limiter = RateLimiter::new(auth_cfg.rate_per_minute);
     let telegram = TelegramSink::from_env(
         &alert_cfg,
         ReqwestPost::new(alert_cfg.telegram_timeout)?,
@@ -1142,6 +1223,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         None
     };
+    let auth = Auth::new(
+        PgAuthStore::new(store.pool().clone()),
+        auth_cfg,
+        auth_key.as_deref(),
+    );
+    if let Some(why) = auth.key_problem() {
+        log.log(
+            Level::Warn,
+            "gateway",
+            "auth",
+            json!({ "login": "apagado", "why": why, "env": auth.cfg.key_env }),
+        );
+    }
     let state = Arc::new(State {
         lens_cfg: cfds_gateway::bruni_lens::LensConfig::from_toml(GATEWAY, RESEARCH)?,
         lens_feeds: cfds_market_data::FuturesFeeds::from_toml(DATABENTO)?,
@@ -1152,6 +1246,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             SESSION_FLOW,
         )?,
         calendar,
+        auth,
+        auth_limiter,
         tv_cfg,
         tv_secret,
         tv_limiter,

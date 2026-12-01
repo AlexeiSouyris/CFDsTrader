@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/auth_enroll.v1.schema.json",
+  "title": "Auth enroll v1",
+  "description": "El alta de la cuenta del dueño desde la UI (#960), en dos pedidos con el código de un solo uso que imprime auth_enroll en el Mac mini. POST /api/v1/auth/enroll/start con $defs/start_request devuelve $defs/start_reply: el secreto TOTP nuevo como URI otpauth:// (la UI dibuja el QR en el navegador, sin servicios externos) y en base32 para escribirlo a mano. POST /api/v1/auth/enroll/finish con $defs/finish_request (email, contraseña y el primer código de la app) crea la cuenta y devuelve $defs/finish_reply con los códigos de recuperación, que se muestran UNA SOLA VEZ, y la cookie de sesión. Ambos van con el token anti-CSRF local; los errores son auth_error.v1.",
+  "$defs": {
+    "start_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code"
+      ],
+      "properties": {
+        "code": {
+          "description": "El código de alta (base32 en grupos de 4, con o sin guiones).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    },
+    "start_reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "otpauth_uri",
+        "secret",
+        "issuer",
+        "account"
+      ],
+      "properties": {
+        "otpauth_uri": {
+          "type": "string",
+          "pattern": "^otpauth://totp/",
+          "maxLength": 512
+        },
+        "secret": {
+          "description": "El secreto TOTP en base32 sin relleno (160 bits).",
+          "type": "string",
+          "pattern": "^[A-Z2-7]{32}$"
+        },
+        "issuer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "account": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      }
+    },
+    "finish_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "email",
+        "password",
+        "totp"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "password": {
+          "description": "De 12 a 128 caracteres (config/auth.toml [password]).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "totp": {
+          "type": "string",
+          "pattern": "^[0-9]{6}$"
+        }
+      }
+    },
+    "finish_reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recovery_codes",
+        "session_expires_at"
+      ],
+      "properties": {
+        "recovery_codes": {
+          "description": "Códigos de recuperación de un solo uso (config/auth.toml [recovery] codes), en grupos de 4. El gateway guarda solo su SHA-256: no se pueden volver a ver.",
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z2-7]{4}(-[A-Z2-7]{4}){3}$"
+          }
+        },
+        "session_expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        }
+      }
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/start_request"
+    },
+    {
+      "$ref": "#/$defs/start_reply"
+    },
+    {
+      "$ref": "#/$defs/finish_request"
+    },
+    {
+      "$ref": "#/$defs/finish_reply"
+    }
+  ]
+}

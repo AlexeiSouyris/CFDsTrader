@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/auth_event.v1.schema.json",
+  "title": "Auth event v1",
+  "description": "Un evento del registro de auditoría del ingreso (#960, ADR 0014 §1), tal como se guarda en member_auth_events (migración 0060, solo agregar: el trigger no deja modificar ni borrar). Lo escriben el gateway (alta, ingreso, bloqueo, cierre de sesión) y los comandos auth_enroll y auth_reset del Mac mini. detail nunca lleva secretos (ni contraseñas, ni códigos, ni tokens).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "seq",
+    "at",
+    "member_id",
+    "kind",
+    "detail"
+  ],
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "at": {
+      "description": "Cuándo pasó (UTC).",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "member_id": {
+      "type": "string",
+      "const": "owner"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "enroll_code_issued",
+        "enroll_started",
+        "enroll_failed",
+        "enroll_completed",
+        "login_ok",
+        "login_failed",
+        "login_while_locked",
+        "lockout",
+        "recovery_code_used",
+        "logout",
+        "logout_all",
+        "reset"
+      ]
+    },
+    "detail": {
+      "type": "string",
+      "maxLength": 300
+    }
+  }
+}

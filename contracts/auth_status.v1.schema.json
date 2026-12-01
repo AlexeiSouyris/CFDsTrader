@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/auth_status.v1.schema.json",
+  "title": "Auth status v1",
+  "description": "El estado del ingreso para la pantalla de la UI (#960, ADR 0014 §1): respuesta de GET /api/v1/auth/status, que no pide sesión. Dice si la cuenta del dueño ya se dio de alta, si la API pide sesión y, si la cookie de sesión de este pedido vale, hasta cuándo. No lleva datos de la cuenta (ni el email). La UI decide qué pantalla mostrar con esto: alta, ingreso o la app.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "enrolled",
+    "required",
+    "signed_in",
+    "session_expires_at",
+    "login_available"
+  ],
+  "properties": {
+    "enrolled": {
+      "description": "Hay una cuenta activa (con contraseña y TOTP). false antes del alta y después de auth_reset.",
+      "type": "boolean"
+    },
+    "required": {
+      "description": "La API pide sesión. false solo mientras nunca se dio de alta la cuenta y config/auth.toml dice before_enrollment = \"open\".",
+      "type": "boolean"
+    },
+    "signed_in": {
+      "description": "La cookie de este pedido es una sesión válida.",
+      "type": "boolean"
+    },
+    "session_expires_at": {
+      "description": "Hasta cuándo vale la sesión (UTC); null sin sesión.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "login_available": {
+      "description": "false si al gateway le falta la clave de cifrado (CFDS_AUTH_KEY): ni el ingreso ni el alta funcionan hasta agregarla.",
+      "type": "boolean"
+    }
+  }
+}

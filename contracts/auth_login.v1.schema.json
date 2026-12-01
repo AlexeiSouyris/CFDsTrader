@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/auth_login.v1.schema.json",
+  "title": "Auth login v1",
+  "description": "Body de POST /api/v1/auth/login (#960): email, contraseña y un segundo factor, el código de 6 dígitos de la app de autenticación (code) o uno de los códigos de recuperación de un solo uso (recovery_code), nunca los dos. Va con el token anti-CSRF local como toda escritura. Si sale bien, la respuesta es $defs/reply y la cookie de sesión (HttpOnly, SameSite=Strict, Secure por HTTPS); si no, auth_error.v1. Cinco fallos seguidos bloquean el ingreso (config/auth.toml).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "email",
+    "password"
+  ],
+  "properties": {
+    "email": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 254
+    },
+    "password": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "code": {
+      "description": "El código TOTP (RFC 6238) de 6 dígitos.",
+      "type": "string",
+      "pattern": "^[0-9]{6}$"
+    },
+    "recovery_code": {
+      "description": "Un código de recuperación (base32 en grupos de 4; mayúsculas o minúsculas, con o sin guiones).",
+      "type": "string",
+      "pattern": "^[A-Za-z2-7 -]{16,40}$"
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "code"
+      ],
+      "not": {
+        "required": [
+          "recovery_code"
+        ]
+      }
+    },
+    {
+      "required": [
+        "recovery_code"
+      ],
+      "not": {
+        "required": [
+          "code"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "reply": {
+      "description": "Respuesta 200 de POST /api/v1/auth/login, de POST /api/v1/auth/logout y de POST /api/v1/auth/logout_all (estas dos con signed_in false).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "signed_in",
+        "session_expires_at"
+      ],
+      "properties": {
+        "signed_in": {
+          "type": "boolean"
+        },
+        "session_expires_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "pattern": "Z$"
+        }
+      }
+    }
+  }
+}
