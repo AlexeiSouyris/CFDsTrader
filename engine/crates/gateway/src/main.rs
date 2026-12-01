@@ -48,6 +48,9 @@ use cfds_gateway::auth::{
 use cfds_gateway::backtest_replay::{
     BacktestReplayDeps, ReplayConfigTexts, is_backtest_replay_route, respond_backtest_replay,
 };
+use cfds_gateway::backtest_sweep::{
+    SweepDeps, SweepReply, is_backtest_sweep_route, respond_backtest_sweep,
+};
 use cfds_gateway::chart_events::{ChartEventsConfig, is_chart_events_route, respond_chart_events};
 use cfds_gateway::chokepoints::{ChokepointsConfig, is_chokepoints_route, respond_chokepoints};
 use cfds_gateway::context::{ContextConfig, is_context_route, respond_context};
@@ -136,6 +139,7 @@ const SESSION_FLOW: &str = include_str!("../../../../config/session_flow.toml");
 const DATA_VALIDATION: &str = include_str!("../../../../config/data_validation.toml");
 const TRADING_WINDOW: &str = include_str!("../../../../config/trading_window.toml");
 const STRATEGY: &str = include_str!("../../../../config/strategy.toml");
+const BACKTEST_SWEEP: &str = include_str!("../../../../config/backtest_sweep.toml");
 /// El libro del presupuesto global (#925, lección 10.2).
 const REGISTRO: &str = include_str!("../../../../docs/analysis/registro-de-resultados.md");
 /// Los retornos mensuales de R016 (#925, lección 10.5).
@@ -205,7 +209,9 @@ struct State {
     lab_store: PgLabStore,
     lab_clients: Arc<LabSseClients>,
     /// Backtest visual (#965): lee las velas de futuros con el store del Laboratorio.
-    backtest_replay: BacktestReplayDeps,
+    backtest_replay: Arc<BacktestReplayDeps>,
+    /// Barrido de variantes (#1028): SSE con cada corrida apenas sale.
+    backtest_sweep: Arc<SweepDeps>,
     /// La UI compilada (#878): `None` si no se sirve (modo dev con Vite, o sin build).
     ui: Option<ServedUi>,
     /// `[ui]` de la config, para la lista de hosts permitidos (#883). Se usa siempre, se sirva o
@@ -522,6 +528,41 @@ async fn backtest_replay_reply(state: &State, req: Request<Incoming>) -> Reply {
     .await
 }
 
+/// Barrido de variantes (#1028): el `POST` del barrido responde con un SSE.
+async fn backtest_sweep_response(state: &State, req: Request<Incoming>) -> Response<Body> {
+    let max = state.backtest_sweep.cfg.max_body_bytes;
+    let (method, path, token, content_type, body) = match read_request(state, req, max).await {
+        Ok(r) => r,
+        Err(reply) => return reply_response(reply),
+    };
+    let reply = respond_backtest_sweep(
+        &state.lab_store,
+        &state.backtest_replay,
+        &state.backtest_sweep,
+        state.token.as_deref(),
+        HttpIn {
+            method: &method,
+            path: &path,
+            token: token.as_deref(),
+            content_type: content_type.as_deref(),
+            body: &body,
+        },
+    )
+    .await;
+    match reply {
+        SweepReply::Reply(r) => reply_response(r),
+        SweepReply::Stream(body) => {
+            let mut res = Response::new(body.boxed());
+            no_store(&mut res, "text/event-stream");
+            res.headers_mut().insert(
+                "x-accel-buffering",
+                hyper::header::HeaderValue::from_static("no"),
+            );
+            res
+        }
+    }
+}
+
 async fn paper_reply(state: &State, req: Request<Incoming>) -> Reply {
     let (method, path, token, content_type, body) =
         match read_request(state, req, state.paper_cfg.max_body_bytes).await {
@@ -646,6 +687,9 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             hyper::header::HeaderValue::from_static("no"),
         );
         return Ok(res);
+    }
+    if is_backtest_sweep_route(req.uri().path()) {
+        return Ok(backtest_sweep_response(&state, req).await);
     }
     if lab_events_job(req.uri().path()).is_some() {
         // Progreso de un trabajo del laboratorio (#776): SSE hasta su final.
@@ -1299,7 +1343,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         lab,
         lab_store,
         lab_clients: Arc::default(),
-        backtest_replay,
+        backtest_replay: Arc::new(backtest_replay),
+        backtest_sweep: Arc::new(SweepDeps::from_config(
+            BACKTEST_SWEEP,
+            STRATEGY,
+            BACKTEST,
+            RESEARCH,
+        )?),
         ui,
         hosts: ui_cfg,
         source: PgSource {

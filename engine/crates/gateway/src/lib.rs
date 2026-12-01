@@ -35,6 +35,7 @@ pub mod academy_replay;
 pub mod academy_widgets;
 pub mod auth;
 pub mod backtest_replay;
+pub mod backtest_sweep;
 pub mod bruni_lens;
 pub mod chart_events;
 pub mod chokepoints;

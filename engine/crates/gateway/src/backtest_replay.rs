@@ -229,13 +229,13 @@ impl ReplayStore for PgLabStore {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum EngineStrategy {
+pub(crate) enum EngineStrategy {
     Confluence,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-enum StrategyChoice {
+pub(crate) enum StrategyChoice {
     Engine { id: EngineStrategy },
     Lab { spec: Box<StrategySpec> },
 }
@@ -319,7 +319,7 @@ struct ReplayOptions {
     instruments: Vec<OptionInstrument>,
 }
 
-const CONFLUENCE_LABEL: &str = "Confluencia del motor (spec §6)";
+pub(crate) const CONFLUENCE_LABEL: &str = "Confluencia del motor (spec §6)";
 
 /// Atiende las dos rutas. `token` es el token local esperado (`None`: escritura apagada).
 pub async fn respond_backtest_replay<S: ReplayStore>(
@@ -338,7 +338,7 @@ pub async fn respond_backtest_replay<S: ReplayStore>(
 }
 
 /// Primera vela guardada e inicio del fuera de muestra de `id`, o la respuesta de error.
-async fn split_of<S: ReplayStore>(
+pub(crate) async fn split_of<S: ReplayStore>(
     store: &S,
     deps: &BacktestReplayDeps,
     id: &InstrumentId,
@@ -360,7 +360,7 @@ async fn split_of<S: ReplayStore>(
 
 /// `true` si el catálogo tiene todo para operar `id` y su vencimiento se calcula con el
 /// calendario (el oro, con `contract_change`, necesita el contrato de cada vela).
-fn runnable(deps: &BacktestReplayDeps, id: &InstrumentId) -> bool {
+pub(crate) fn runnable(deps: &BacktestReplayDeps, id: &InstrumentId) -> bool {
     deps.sources
         .roll
         .get(id)
@@ -432,7 +432,7 @@ async fn spliced<S: ReplayStore>(
 
 /// El `Setup` del catálogo con la financiación diaria guardada, el tipo de cambio (si hace falta)
 /// y la base del futuro. Sin un dato, error: nunca se inventa.
-async fn setup_for<S: ReplayStore>(
+pub(crate) async fn setup_for<S: ReplayStore>(
     store: &S,
     deps: &BacktestReplayDeps,
     id: &InstrumentId,
