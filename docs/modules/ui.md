@@ -25,6 +25,7 @@ resumen: Interfaz: gráficos, noticias, estrategias, P/L; hoy prototipo integrad
 - `LiquidityChart` lo admite con la prop opcional `compact` (#545)
 - dibujos del usuario en el Multigráfico: línea horizontal, línea de tendencia y rectángulo anclados a hora UTC y precio, seleccionar y borrar (Supr, botón o borrar todo), guardados en `localStorage` por instrumento, solo visuales
 - `LiquidityChart` los admite con la prop opcional `drawTool` (`chart-drawings.tsx`, `lib/chart-drawings.ts`, #543)
+- línea de tiempo de eventos en los gráficos de Gráficos, Multigráfico y Terminal (#1034, `chart-events.tsx`, `lib/chart-events.ts`, `gateway_chart_events.v1`): una marca por vela con los eventos publicados mientras estaba abierta (FOMC, calendario, EIA, GDELT, noticias de la Fed y el BCE, alertas de TradingView); al tocarla, título, pronóstico, dato y sorpresa, fuente, movimiento del precio en velas cerradas y enlace a la vista. Menú "Eventos" con un interruptor por tipo, guardado en `localStorage`. Todo lo calcula el motor
 - opción "Sincronizar cursor" del Multigráfico (apagada por defecto): al mover el cursor en un panel, los otros marcan con una línea vertical la vela que contiene esa hora UTC, sin sincronizar el zoom
 - `LiquidityChart` lo admite con la prop opcional `syncCursor` (`sync-cursor.tsx`, `lib/cursor-sync.ts`, #544)
 - la barra de dibujo es un componente compartido (`chart-draw-bar.tsx`, herramientas en `lib/chart-drawings.ts`) para usarla también en la Terminal (#552)

@@ -1,7 +1,8 @@
 /**
  * El gráfico de un lugar de una grilla (#286, #540): el `LiquidityChart` con las velas que eligió
  * `lib/chart-slots.ts`, o el aviso de que no hay velas. Lo comparten la Terminal y el
- * Multigráfico. Las velas, niveles, FVG y el bloque `analysis` llegan del motor
+ * Multigráfico. Con la línea de tiempo de eventos del motor (#1034). Las velas, niveles, FVG y el
+ * bloque `analysis` llegan del motor
  * (`liquidity_view.v1`); acá no se calcula nada. Las velas de IBKR (#556) se ven sin capas: el
  * motor no manda niveles ni FVG para ellas y no se inventan.
  */
@@ -69,6 +70,16 @@ export function SlotChart({
               : `El motor todavía no tiene velas de ${label} en ${sel.timeframe}.`}
       </p>
     )
+  // línea de tiempo de eventos (#1034): con la fuente y el timeframe de las velas que se ven
+  const tf = ibkr?.timeframe ?? view?.timeframe ?? sel.timeframe
+  const events =
+    slot.source !== 'ejemplo' && (tf === '15m' || tf === '1h' || tf === '1d')
+      ? {
+          instrument: ibkrSel ? sel.instrument : (view?.instrument_id ?? sel.instrument),
+          timeframe: tf,
+          source: ibkrSel ? ('ibkr' as const) : (view?.source?.id ?? 'ig'),
+        }
+      : undefined
   const chart = (
     <LiquidityChart
       key={`${sel.feed ?? ''}|${sel.instrument}|${sel.timeframe}`}
@@ -106,6 +117,7 @@ export function SlotChart({
       onDrawToolChange={onDraw}
       syncCursor={syncCursor}
       ohlc={ohlc}
+      events={events}
     />
   )
   if (slot.source !== 'ejemplo') return chart
