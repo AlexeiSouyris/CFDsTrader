@@ -137,11 +137,13 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`replay_session.v1`](replay_session.v1.schema.json) | Replay session v1 | Una sesión de replay de la Academia (docs/design/2026-11-academia.md §5, #720) |
 | [`replay_step.v1`](replay_step.v1.schema.json) | Replay step v1 | Las velas nuevas de un paso del replay de la Academia (#720) |
 | [`risk_preview.v1`](risk_preview.v1.schema.json) | Risk preview v1 | Vista previa de riesgo del laboratorio (docs/design/2026-11-laboratorio.md §4.1, #777) |
+| [`sanctioned_vessel.v1`](sanctioned_vessel.v1.schema.json) | Sanctioned vessel v1 | Un buque de la lista SDN de OFAC (ADR 0024, propuesta; apagado por config/tankers.toml hasta su aprobación) |
 | [`sentiment.v1`](sentiment.v1.schema.json) | Sentiment index v1 | Índice de sentimiento v1 de un instrumento (spec §9.1, #213) |
 | [`sentiment_observation.v1`](sentiment_observation.v1.schema.json) | Sentiment observation v1 | Un dato crudo de una fuente de sentimiento (#25, #27), tal como lo publicó la fuente |
 | [`spec_validation.v1`](spec_validation.v1.schema.json) | Spec validation v1 | Resultado de validar un strategy_spec.v1 contra el catálogo del motor (strategy_catalog.v1), config/risk.toml y la separación de datos (docs/design/2026-11-lab… |
 | [`strategy_catalog.v1`](strategy_catalog.v1.schema.json) | Strategy catalog v1 | Lo que el laboratorio de estrategias sabe correr (docs/design/2026-11-laboratorio.md §1.1, #710) |
 | [`strategy_spec.v1`](strategy_spec.v1.schema.json) | Strategy spec v1 | Una estrategia del laboratorio descrita con bloques (docs/design/2026-11-laboratorio.md §1.3, #710) |
+| [`tanker_estimate.v1`](tanker_estimate.v1.schema.json) | Tanker estimate v1 | Una foto de un buque tanque, calculada por Python (cfds_intel.tankers snapshot, config/tankers.toml, #1048) con las tablas AIS del ADR 0022 |
 | [`ticket_costs.v1`](ticket_costs.v1.schema.json) | Ticket costs v1 | Respuesta de GET /api/v1/paper/costs?instrument_id=…&side=…&size=…&nights=…[&price=…][&at=AAAA-MM-DD] (#922; at, #925) |
 | [`ticket_verdict.v1`](ticket_verdict.v1.schema.json) | Ticket verdict v1 | Lo que respondería el módulo de riesgo a una orden (order.v1) **sin enviarla** (fase 7, #278) |
 | [`tradingview_alert.v1`](tradingview_alert.v1.schema.json) | TradingView alert v1 | Una alerta de TradingView recibida por el webhook del gateway y guardada en tradingview_alerts (#944) |
