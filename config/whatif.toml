@@ -1,0 +1,147 @@
+# ¿Y si…? (#1041, épica #1031): simulador de shocks con episodios históricos análogos.
+#
+# Python (`python -m cfds_intel.analogs.whatif --guardar`) busca los días en que pasó cada shock y mide
+# cómo reaccionaron los objetivos; guarda un `whatif_report.v1` en `whatif_reports`. El gateway
+# lo lee y aplica esa distribución a las posiciones PAPER pasando por el módulo de riesgo (Rust).
+# Solo informativo: distribución de episodios pasados con su n, no un pronóstico ni un consejo.
+#
+# Reglas (CLAUDE.md §5b):
+# - Solo datos ANTES del fuera de muestra (config/data_split.toml, el mismo plan que el motor):
+#   un episodio entra solo si el shock y la última vela de su horizonte más largo, en cada serie
+#   que usa, cerraron antes del fuera de muestra de esa serie.
+# - El shock se mide con velas o valores ya publicados; la reacción va desde el último cierre del
+#   objetivo ANTES de que empiece el shock hasta el cierre `h` sesiones después de que se conoció
+#   (horizonte 0 = el primer cierre con el shock ya conocido). Es la reacción acumulada de un
+#   episodio pasado, no una señal: no se opera con esto.
+# - Episodios separados: después de un episodio, los `min_gap_sessions` días siguientes de la
+#   serie del shock no abren otro (si no, un mismo evento se contaría varias veces).
+# Valores INICIALES, fijados antes de mirar resultados; parámetros educativos, no de trading.
+
+version = 1
+
+[episodes]
+min_gap_sessions = 10
+# Con menos episodios, el resultado se muestra marcado como "datos insuficientes".
+min_episodes = 10
+horizons = [0, 1, 5, 20]
+# Percentiles por rango más cercano, como los análogos v1.
+percentiles = [10, 25, 50, 75, 90]
+
+# Series de los shocks. `table` dice de dónde sale cada una:
+#   futures_bars_1d: velas diarias de un futuro por día UTC (shock conocido al cerrar el día);
+#   treasury_yields: rendimiento del Tesoro por `published_at`;
+#   vix_daily: cierre del VIX por `published_at`;
+#   daily_candles: velas diarias (el gap se conoce en la apertura del día).
+[shock_series.oil]
+table = "futures_bars_1d"
+id = "CL"
+[shock_series.rates]
+table = "treasury_yields"
+id = "10Y"
+[shock_series.vix]
+table = "vix_daily"
+id = "VIX"
+[shock_series.index_gap]
+table = "daily_candles"
+id = "US500.FUT"
+
+# Shocks. `kind`: oil (variación diaria del crudo, %), rates (variación diaria del 10Y, puntos
+# básicos), vix (variación diaria del VIX, %), index_gap (apertura contra el cierre anterior del
+# S&P 500 futuro, %). `direction`: up (>= threshold) o down (<= -threshold).
+[[shocks]]
+id = "oil_up_5"
+kind = "oil"
+direction = "up"
+threshold = "5"
+label = "Petróleo +5 % o más en un día"
+
+[[shocks]]
+id = "oil_down_5"
+kind = "oil"
+direction = "down"
+threshold = "5"
+label = "Petróleo −5 % o más en un día"
+
+[[shocks]]
+id = "oil_up_10"
+kind = "oil"
+direction = "up"
+threshold = "10"
+label = "Petróleo +10 % o más en un día"
+
+[[shocks]]
+id = "oil_down_10"
+kind = "oil"
+direction = "down"
+threshold = "10"
+label = "Petróleo −10 % o más en un día"
+
+[[shocks]]
+id = "rates_up_15"
+kind = "rates"
+direction = "up"
+threshold = "15"
+label = "Bono a 10 años +15 pb o más en un día"
+
+[[shocks]]
+id = "rates_down_15"
+kind = "rates"
+direction = "down"
+threshold = "15"
+label = "Bono a 10 años −15 pb o más en un día"
+
+[[shocks]]
+id = "vix_up_25"
+kind = "vix"
+direction = "up"
+threshold = "25"
+label = "VIX +25 % o más en un día"
+
+[[shocks]]
+id = "vix_up_50"
+kind = "vix"
+direction = "up"
+threshold = "50"
+label = "VIX +50 % o más en un día"
+
+[[shocks]]
+id = "gap_down_2"
+kind = "index_gap"
+direction = "down"
+threshold = "2"
+label = "S&P 500 abre −2 % o más contra el cierre anterior"
+
+[[shocks]]
+id = "gap_up_2"
+kind = "index_gap"
+direction = "up"
+threshold = "2"
+label = "S&P 500 abre +2 % o más contra el cierre anterior"
+
+# Objetivos: cómo reaccionaron. `instrument_id` es el del catálogo (o CL, sin CFD en el catálogo);
+# `table` y `id` dicen de qué serie diaria sale. DE40: velas diarias de IG (desde 11-2021), las
+# del futuro empiezan en 03-2025 y caen casi todas en el fuera de muestra.
+[[targets]]
+instrument_id = "US100"
+table = "daily_candles"
+id = "US100.FUT"
+
+[[targets]]
+instrument_id = "US500"
+table = "daily_candles"
+id = "US500.FUT"
+
+[[targets]]
+instrument_id = "DE40"
+table = "daily_candles"
+id = "DE40"
+
+[[targets]]
+instrument_id = "CL"
+table = "futures_bars_1d"
+id = "CL"
+
+[[targets]]
+instrument_id = "XAUUSD"
+table = "daily_candles"
+id = "XAUUSD.FUT"

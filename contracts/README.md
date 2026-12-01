@@ -158,6 +158,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`vessel_position.v1`](vessel_position.v1.schema.json) | Vessel position v1 | Congelado desde #1032 |
 | [`vix_daily.v1`](vix_daily.v1.schema.json) | VIX daily v1 | Un día del Cboe Volatility Index (VIX) |
 | [`walk_forward_report.v1`](walk_forward_report.v1.schema.json) | Walk-forward report v1 | Evaluación de la Fase 5 (ROADMAP, #298) de un instrumento |
+| [`whatif_report.v1`](whatif_report.v1.schema.json) | What-if report v1 | Episodios históricos de cada shock de config/whatif.toml y cómo reaccionaron los objetivos (#1041, ¿Y si…?) |
 <!-- indice-de-contratos:fin -->
 
 ## Dónde viajan los mensajes
