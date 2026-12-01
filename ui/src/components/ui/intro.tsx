@@ -15,6 +15,7 @@
  * No hay cifras de dinero ni promesas.
  */
 import { useEffect, useRef, useState } from 'react'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 /** Velas visibles al empezar y al terminar el recorrido. */
 const FIRST = 30
@@ -27,7 +28,7 @@ const PX_PER_CANDLE = 45
 const MAX_RATE = 14
 const MAX_PENDING = PX_PER_CANDLE * 2
 /** Cierre (marca y fundido), tope total y fundido con movimiento reducido. */
-export const CLOSE_MS = 900
+const CLOSE_MS = 900
 export const INTRO_CAP_MS = 12000
 export const INTRO_REDUCED_MS = 1200
 
@@ -117,10 +118,6 @@ function draw(
     ctx.globalAlpha = 1
   }
 }
-
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
 export default function Intro({ onDone }: { onDone: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null)

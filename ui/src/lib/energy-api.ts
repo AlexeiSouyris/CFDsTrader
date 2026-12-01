@@ -8,7 +8,7 @@
 import type { GatewayEnergy } from '@/lib/energy-contracts'
 import { REFRESH_MS, useRemote } from '@/lib/liquidity-api'
 
-export async function fetchEnergy(signal?: AbortSignal): Promise<GatewayEnergy> {
+async function fetchEnergy(signal?: AbortSignal): Promise<GatewayEnergy> {
   const res = await fetch('/api/v1/energy', { signal, headers: { Accept: 'application/json' } })
   if (!res.ok) throw new Error(`el gateway respondió ${res.status}`)
   return (await res.json()) as GatewayEnergy

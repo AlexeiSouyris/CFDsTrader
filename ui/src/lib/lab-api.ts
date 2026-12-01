@@ -53,7 +53,7 @@ const post = <T>(url: string, body: unknown) =>
 
 const job = (id: string) => `/api/v1/lab/jobs/${encodeURIComponent(id)}`
 
-export const fetchLabCatalog = (signal?: AbortSignal) =>
+const fetchLabCatalog = (signal?: AbortSignal) =>
   request<StrategyCatalog>('/api/v1/lab/catalog', { signal })
 
 /** El catálogo del motor (qué bloques y parámetros existen). No cambia mientras corre el gateway. */
@@ -66,8 +66,7 @@ export const validateSpec = (spec: StrategySpec) =>
 /** Encola la corrida. El mismo pedido devuelve el mismo trabajo (idempotente). */
 export const submitJob = (req: LabJobRequest) => post<LabJobEvent>('/api/v1/lab/jobs', req)
 
-export const fetchJob = (id: string, signal?: AbortSignal) =>
-  request<LabJobEvent>(job(id), { signal })
+const fetchJob = (id: string, signal?: AbortSignal) => request<LabJobEvent>(job(id), { signal })
 
 /** Cancela el trabajo. Si ya terminó, devuelve su final. */
 export const cancelJob = (id: string) => request<LabJobEvent>(job(id), { method: 'DELETE' })
@@ -81,7 +80,7 @@ export const previewRisk = (req: RiskPreviewRequest, signal?: AbortSignal) =>
     signal,
   })
 
-export const fetchReport = (id: string, signal?: AbortSignal) =>
+const fetchReport = (id: string, signal?: AbortSignal) =>
   request<LabReport>(`/api/v1/lab/reports/${encodeURIComponent(id)}`, { signal })
 
 /** Los informes de un trabajo terminado, en el orden de las variantes. Un informe no cambia. */
@@ -108,7 +107,7 @@ const frame = (f: () => void) =>
     : (setTimeout(f, 16) as unknown as number)
 
 /** Sin `EventSource`, cada cuánto se pide el estado del trabajo. */
-export const JOB_POLL_MS = 2_000
+const JOB_POLL_MS = 2_000
 
 /**
  * El último evento del trabajo `id` (empieza en `first`): por SSE mientras corre (el gateway

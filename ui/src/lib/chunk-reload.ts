@@ -56,7 +56,7 @@ const CACHE_PREFIX = 'cfds-shell-'
  * cachés (`public/sw.js`) y se le pide que busque una versión nueva. Con tope de tiempo: si algo
  * se cuelga, se recarga igual.
  */
-export async function clearShellCache(timeoutMs = 1500): Promise<void> {
+async function clearShellCache(timeoutMs = 1500): Promise<void> {
   const work = (async () => {
     try {
       if (typeof caches !== 'undefined') {

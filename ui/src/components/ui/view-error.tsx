@@ -34,7 +34,7 @@ export class ViewErrorBoundary extends Component<Props, State> {
   }
 }
 
-export function ViewErrorCard({ chunk }: { chunk: boolean }) {
+function ViewErrorCard({ chunk }: { chunk: boolean }) {
   return (
     <section role="alert" className="grid min-h-[50vh] place-items-center p-4 text-center">
       <div className="max-w-md rounded-md border border-border bg-card p-6">

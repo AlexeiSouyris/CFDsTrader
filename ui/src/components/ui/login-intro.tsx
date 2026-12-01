@@ -26,6 +26,7 @@
 import { useEffect, useRef } from 'react'
 
 import { utcStamp } from '@/lib/login-intro'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 /** Duración total (hasta que la puerta termina de abrirse). Todo lo demás se deriva de acá. */
 export const LOGIN_INTRO_MS = 10_000
@@ -535,10 +536,6 @@ function strokeSquare(
   c.restore()
 }
 
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-
 export function LoginIntro({
   onDone,
   now = () => new Date(),
@@ -980,5 +977,3 @@ export function LoginIntro({
     </div>
   )
 }
-
-export default LoginIntro

@@ -75,9 +75,9 @@ export type Remote<T> =
  * pedirla (por ejemplo, el catálogo que leen cuatro paneles de la Terminal). Es solo una caché de
  * lo que respondió el gateway: no calcula nada.
  */
-export const SHARE_MS = 2_000
+const SHARE_MS = 2_000
 /** Lo último que llegó se muestra enseguida al volver a una vista, si tiene menos de esto. */
-export const SHOW_CACHED_MS = 30_000
+const SHOW_CACHED_MS = 30_000
 
 type Entry = {
   at: number

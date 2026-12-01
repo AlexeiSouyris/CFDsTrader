@@ -53,7 +53,7 @@ export type AbsorptionView = {
   events: AbsorptionEvent[]
 }
 
-export async function fetchAbsorption(
+async function fetchAbsorption(
   instrument: string,
   source: AbsorptionSource,
   signal?: AbortSignal,
@@ -96,7 +96,7 @@ export function levelText(l: AbsorptionLevel): string {
 }
 
 /** Cierre de una vela de 15 m (el gráfico ubica las marcas por cierre). */
-export const closeOf15m = (start: string) =>
+const closeOf15m = (start: string) =>
   new Date(Date.parse(start) + 15 * 60_000).toISOString().replace('.000Z', 'Z')
 
 /** Las absorciones como marcas del gráfico: cierre de la vela, lado y precio del extremo. */

@@ -17,17 +17,16 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return (await res.json()) as T
 }
 
-export const fetchLatestSentiment = (signal?: AbortSignal) =>
+const fetchLatestSentiment = (signal?: AbortSignal) =>
   getJson<SentimentIndex[]>('/api/v1/sentiment', signal)
 
-export const fetchSentimentHistory = (instrument: string, signal?: AbortSignal) =>
+const fetchSentimentHistory = (instrument: string, signal?: AbortSignal) =>
   getJson<SentimentIndex[]>(
     `/api/v1/sentiment?instrument=${encodeURIComponent(instrument)}`,
     signal,
   )
 
-export const fetchAnalogs = (signal?: AbortSignal) =>
-  getJson<AnalogReport[]>('/api/v1/analogs', signal)
+const fetchAnalogs = (signal?: AbortSignal) => getJson<AnalogReport[]>('/api/v1/analogs', signal)
 
 export const useLatestSentiment = () => useRemote('sentiment', fetchLatestSentiment, REFRESH_MS)
 
@@ -40,7 +39,7 @@ export const useSentimentHistory = (instrument: string | null) =>
 
 export const useAnalogs = () => useRemote('analogs', fetchAnalogs, REFRESH_MS)
 
-export const fetchEmotions = (signal?: AbortSignal) =>
+const fetchEmotions = (signal?: AbortSignal) =>
   getJson<EmotionalState[]>('/api/v1/emotions', signal)
 
 export const useEmotions = () => useRemote('emotions', fetchEmotions, REFRESH_MS)

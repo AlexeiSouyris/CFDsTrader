@@ -92,16 +92,10 @@ function polygons(t: Topology): Poly[] {
 const coarse: Sampler = (lon, lat) => (isLand(lon, lat) ? 1 : 0)
 
 /** La máscara simplificada embebida (sin canvas o mientras carga la de alta definición). */
-export const coarseMask: LandMask = { sample: coarse, shelf: coarse, hd: false, bbox: null }
+const coarseMask: LandMask = { sample: coarse, shelf: coarse, hd: false, bbox: null }
 
 /** Lector bilineal de un canal alfa de `w` × `h` que cubre `bbox`. */
-export function bilinear(
-  alpha: Uint8Array,
-  w: number,
-  h: number,
-  bbox: Bbox,
-  wrap: boolean,
-): Sampler {
+function bilinear(alpha: Uint8Array, w: number, h: number, bbox: Bbox, wrap: boolean): Sampler {
   const [west, south, east, north] = bbox
   const kx = w / (east - west)
   const ky = h / (north - south)

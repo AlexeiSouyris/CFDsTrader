@@ -8,7 +8,7 @@
 import { REFRESH_MS, useRemote } from '@/lib/liquidity-api'
 import type { GatewayTankers } from '@/lib/tankers-contracts'
 
-export async function fetchTankers(signal?: AbortSignal): Promise<GatewayTankers> {
+async function fetchTankers(signal?: AbortSignal): Promise<GatewayTankers> {
   const res = await fetch('/api/v1/tankers', { signal, headers: { Accept: 'application/json' } })
   if (!res.ok) throw new Error(`el gateway respondió ${res.status}`)
   const body = (await res.json()) as Partial<GatewayTankers> | null

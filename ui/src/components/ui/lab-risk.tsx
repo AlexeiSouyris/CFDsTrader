@@ -16,6 +16,7 @@ import { instrumentLabel, useInstrumentNames } from '@/lib/liquidity-api'
 import type { RiskPreview, RiskPreviewRequest, StrategyCatalog } from '@/lib/lab-contracts'
 import { equityText, schemaOf } from '@/lib/lab-spec'
 import { REJECTION_LABEL } from '@/lib/paper-contracts'
+import { dec, isDecimal } from '@/lib/sim-form'
 import { cn } from '@/lib/utils'
 
 /** Espera desde el último cambio antes de pedir. */
@@ -32,9 +33,6 @@ const LABEL = {
   no_recent_candles: 'Pocas velas guardadas para calcular el ATR (calentamiento).',
   missing_fx_rate: 'Falta el tipo de cambio publicado para un contrato en otra moneda.',
 }
-
-const isDecimal = (s: string) => /^\d+(\.\d+)?$/.test(s)
-const dec = (s: string) => s.trim().replace(',', '.')
 
 type Form = {
   instrument_id: string

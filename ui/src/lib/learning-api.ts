@@ -180,10 +180,10 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return (await res.json()) as T
 }
 
-export const fetchPaperComparisons = (signal?: AbortSignal) =>
+const fetchPaperComparisons = (signal?: AbortSignal) =>
   getJson<PaperComparison[]>('/api/v1/paper_comparisons', signal)
 
-export const fetchLearningReport = (signal?: AbortSignal) =>
+const fetchLearningReport = (signal?: AbortSignal) =>
   getJson<LearningReport | null>('/api/v1/learning_report', signal)
 
 export const usePaperComparisons = () =>
@@ -191,7 +191,7 @@ export const usePaperComparisons = () =>
 
 export const useLearningReport = () => useRemote('learning-report', fetchLearningReport, REFRESH_MS)
 
-export const fetchVoteStatuses = (signal?: AbortSignal) =>
+const fetchVoteStatuses = (signal?: AbortSignal) =>
   getJson<ChangeVoteStatus[]>('/api/v1/learning_report/votes', signal)
 
 export const useVoteStatuses = () => useRemote('learning-votes', fetchVoteStatuses, REFRESH_MS)

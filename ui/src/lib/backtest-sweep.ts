@@ -24,7 +24,7 @@ import type {
 import { useRemote } from '@/lib/liquidity-api'
 import { GatewayError, request } from '@/lib/paper-api'
 
-export const fetchSweepOptions = (signal?: AbortSignal) =>
+const fetchSweepOptions = (signal?: AbortSignal) =>
   request<SweepOptions>('/api/v1/backtest/sweep/options', { signal })
 
 export const useSweepOptions = () => useRemote('backtest-sweep-options', fetchSweepOptions)

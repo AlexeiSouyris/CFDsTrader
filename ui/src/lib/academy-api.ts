@@ -28,9 +28,9 @@ import { request } from '@/lib/paper-api'
 
 const BASE = '/api/v1/academy'
 
-export const fetchCatalog = (signal?: AbortSignal) =>
+const fetchCatalog = (signal?: AbortSignal) =>
   request<AcademyCatalog>(`${BASE}/catalog`, { signal })
-export const fetchProgress = (signal?: AbortSignal) =>
+const fetchProgress = (signal?: AbortSignal) =>
   request<AcademyProgress>(`${BASE}/progress`, { signal })
 
 /** El texto de una lección, como lo leyó el motor al arrancar. */

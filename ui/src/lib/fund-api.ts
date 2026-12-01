@@ -51,10 +51,9 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return (await res.json()) as T
 }
 
-export const fetchFundSummary = (signal?: AbortSignal) =>
-  getJson<FundSummary>('/api/v1/fund', signal)
+const fetchFundSummary = (signal?: AbortSignal) => getJson<FundSummary>('/api/v1/fund', signal)
 
-export const fetchFundMovements = (signal?: AbortSignal) =>
+const fetchFundMovements = (signal?: AbortSignal) =>
   getJson<FundMovement[]>('/api/v1/fund/movements', signal)
 
 export type FundData = {

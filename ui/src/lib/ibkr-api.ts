@@ -25,7 +25,7 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 export const fetchIbkrWatchlist = (signal?: AbortSignal) =>
   getJson<GatewayIbkrWatchlist>('/api/v1/ibkr/watchlist', signal)
 
-export const fetchIbkrBars = (
+const fetchIbkrBars = (
   instrument: string,
   timeframe: IbkrTimeframe,
   signal?: AbortSignal,

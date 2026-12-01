@@ -39,7 +39,7 @@ import type { TicketDraft } from '@/mocks'
  * El indicador de que todo es simulación. En la barra de la Terminal (#552) va en su versión
  * compacta, siempre a la vista.
  */
-export function PaperBadge({ compact = false }: { compact?: boolean }) {
+function PaperBadge({ compact = false }: { compact?: boolean }) {
   return (
     <div
       role="status"

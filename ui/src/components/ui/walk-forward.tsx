@@ -215,7 +215,7 @@ function Holdout({ r }: { r: WalkForwardReport }) {
   )
 }
 
-export function WalkForwardReportView({ report: r }: { report: WalkForwardReport }) {
+function WalkForwardReportView({ report: r }: { report: WalkForwardReport }) {
   return (
     <div data-walk-forward="ready" className="grid min-w-0 gap-4">
       <p className="text-[11.5px] [overflow-wrap:anywhere] text-muted-foreground">

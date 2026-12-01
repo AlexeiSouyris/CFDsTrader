@@ -16,14 +16,13 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return (await res.json()) as T
 }
 
-export const fetchNews = (signal?: AbortSignal) => getJson<GatewayNews>('/api/v1/news', signal)
+const fetchNews = (signal?: AbortSignal) => getJson<GatewayNews>('/api/v1/news', signal)
 
 /** Las noticias más viejas que `before` (el `next_before` de la página anterior). */
 export const fetchNewsBefore = (before: string, signal?: AbortSignal) =>
   getJson<GatewayNews>(`/api/v1/news?before=${encodeURIComponent(before)}`, signal)
 
-export const fetchCalendar = (signal?: AbortSignal) =>
-  getJson<GatewayCalendar>('/api/v1/calendar', signal)
+const fetchCalendar = (signal?: AbortSignal) => getJson<GatewayCalendar>('/api/v1/calendar', signal)
 
 export const useNews = () => useRemote('news', fetchNews, REFRESH_MS)
 

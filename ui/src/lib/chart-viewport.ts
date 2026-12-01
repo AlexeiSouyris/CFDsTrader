@@ -10,6 +10,7 @@
  * Convención: la vela `i` ocupa de `i` a `i + 1` en el eje de índices y su centro está en
  * `i + 0.5`. El encuadre `{ start, end }` es la parte visible de ese eje: `end − start` velas.
  */
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 /** Tramo visible del eje de índices. */
 export type View = { start: number; end: number }
@@ -28,13 +29,13 @@ export const MIN_SPAN = 8
 /** Lugar vacío que se permite a la derecha de la última vela, en fracción de lo visible. */
 export const RIGHT_ROOM = 0.25
 /** Cerca del borde izquierdo (en fracción de lo visible) se piden velas más viejas. */
-export const LOAD_EDGE = 0.25
+const LOAD_EDGE = 0.25
 /** Margen de precio sobre el máximo y bajo el mínimo visibles en modo automático. */
-export const PRICE_PAD = 0.08
+const PRICE_PAD = 0.08
 /** Constante de tiempo de la inercia del arrastre, en ms (frenado exponencial). */
-export const FLING_TAU_MS = 280
+const FLING_TAU_MS = 280
 /** Constante de tiempo del deslizamiento al ir a un encuadre (botón, teclas), en ms. */
-export const GLIDE_TAU_MS = 70
+const GLIDE_TAU_MS = 70
 
 const span = (v: View) => v.end - v.start
 
@@ -71,11 +72,6 @@ export function panBy(v: View, bars: number, n: number): View {
 export function rangeView(bars: number, n: number): View {
   const s = Math.min(bars, n)
   return clampView({ start: n - s, end: n }, n)
-}
-
-/** Mismo zoom, con la última vela pegada al borde derecho. */
-export function latestView(v: View, n: number): View {
-  return clampView({ start: n - span(v), end: n }, n)
 }
 
 /** ¿La última vela está a la vista, en el borde derecho o casi? */
@@ -300,11 +296,7 @@ export class ViewportStore {
   }
 
   private reduced() {
-    return (
-      typeof requestAnimationFrame !== 'function' ||
-      (typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true)
-    )
+    return typeof requestAnimationFrame !== 'function' || prefersReducedMotion()
   }
 
   /** Inercia después de soltar el arrastre: `v` en velas por ms; frena sola. */

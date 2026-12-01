@@ -103,7 +103,7 @@ function Replay({
   )
 }
 
-export function LevelList({ levels }: { levels: SessionLevel[] }) {
+function LevelList({ levels }: { levels: SessionLevel[] }) {
   if (levels.length === 0)
     return <p className="text-[12px] text-muted-foreground">Todavía no existe ningún nivel.</p>
   return (

@@ -133,7 +133,7 @@ export function liveLabel(msg: Pick<IbkrLiveMessage, 'data_type' | 'delay_second
 
 /** Espera antes de volver a abrir una conexión que el navegador dio por cerrada (se duplica). */
 export const RETRY_MIN_MS = 5_000
-export const RETRY_MAX_MS = 60_000
+const RETRY_MAX_MS = 60_000
 
 /**
  * La vela en formación de un instrumento y timeframe de IBKR por SSE; `null` no abre nada. Si

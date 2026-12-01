@@ -95,7 +95,7 @@ export type WalkForwardReport = {
   computed_at: string
 }
 
-export async function fetchWalkForward(
+async function fetchWalkForward(
   instrument: string,
   signal?: AbortSignal,
 ): Promise<WalkForwardReport | null> {

@@ -68,7 +68,7 @@ const TONE: Record<LensStatus, ChartBand['tone']> = {
 
 type Session = { id: string; bars: ReplayBar[]; cursor: number; done: boolean; lens: BruniLens }
 
-export function BruniWalkthrough({ focus }: { focus: Focus }) {
+function BruniWalkthrough({ focus }: { focus: Focus }) {
   const [s, setS] = useState<Session | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)

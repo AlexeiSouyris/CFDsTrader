@@ -37,7 +37,7 @@ export const WhatIfView = lazyView(() => import('@/views/whatif').then((m) => m.
 export const SalaView = lazyView(() => import('@/views/sala').then((m) => m.SalaView))
 
 /** Todas, para precargarlas cuando el navegador queda libre (y en los tests). */
-export const ALL_VIEWS = [
+const ALL_VIEWS = [
   HomeView,
   TerminalView,
   ChartsView,

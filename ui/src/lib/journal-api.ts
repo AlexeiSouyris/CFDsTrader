@@ -25,7 +25,7 @@ export type JournalEntry = { proposal: Proposal; outcome: Outcome | null }
 /** `contracts/gateway_journal.v1`. */
 export type JournalPage = { entries: JournalEntry[]; limit: number }
 
-export async function fetchJournal(signal?: AbortSignal): Promise<JournalPage> {
+async function fetchJournal(signal?: AbortSignal): Promise<JournalPage> {
   const res = await fetch('/api/v1/journal', {
     signal,
     headers: { Accept: 'application/json' },
@@ -56,8 +56,7 @@ export type NotesPage = { notes: JournalNote[]; limit: number }
 /** Largo máximo de cada texto (`maxLength` del contrato). */
 export const NOTE_MAX_CHARS = 1000
 
-export const fetchNotes = (signal?: AbortSignal) =>
-  request<NotesPage>('/api/v1/journal/notes', { signal })
+const fetchNotes = (signal?: AbortSignal) => request<NotesPage>('/api/v1/journal/notes', { signal })
 
 /** `nonce` nuevo: vuelve a pedir las notas (después de guardar una). */
 export const useNotes = (nonce: number) => useRemote('journal-notes', fetchNotes, undefined, nonce)

@@ -41,7 +41,7 @@ function reason(r: string): string {
 }
 
 /** Barras de la diferencia por causa, divergentes desde el centro. */
-export function CauseBars({ c }: { c: PaperComparison }) {
+function CauseBars({ c }: { c: PaperComparison }) {
   // Solo para dibujar: el ancho de cada barra relativo a la causa más grande.
   const scale = Math.max(...CAUSES.map((k) => Math.abs(Number(c.causes[k]))), 0)
   return (

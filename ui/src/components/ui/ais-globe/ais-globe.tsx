@@ -14,6 +14,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import type { AisPort, AisVessel, ChokepointState, GatewayAisTrack } from '@/lib/ais-contracts'
 import { cn } from '@/lib/utils'
+import { prefersReducedMotion } from '@/lib/reduced-motion'
 
 import {
   fastCoarseMask,
@@ -93,12 +94,6 @@ const TILT_MAX = 1.25
 const DETAIL_ZOOM = 3
 const START = { lon: 54, lat: 22 }
 
-function prefersReduced(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-  )
-}
 function subscribeReduced(on: () => void): () => void {
   const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
   mq?.addEventListener?.('change', on)
@@ -131,7 +126,7 @@ export function AisGlobe({
   const wrap = useRef<HTMLDivElement>(null)
   const landCv = useRef<HTMLCanvasElement>(null)
   const topCv = useRef<HTMLCanvasElement>(null)
-  const systemReduced = useSyncExternalStore(subscribeReduced, prefersReduced, () => false)
+  const systemReduced = useSyncExternalStore(subscribeReduced, prefersReducedMotion, () => false)
   const reduced = motion === undefined ? systemReduced : motion === 'reduced'
   const [tip, setTip] = useState<Hit | null>(null)
   const [hd, setHd] = useState(false)

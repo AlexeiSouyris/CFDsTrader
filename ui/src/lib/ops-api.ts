@@ -72,11 +72,9 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return (await res.json()) as T
 }
 
-export const fetchOpsStatus = (signal?: AbortSignal) =>
-  getJson<OpsStatus>('/api/v1/ops/status', signal)
+const fetchOpsStatus = (signal?: AbortSignal) => getJson<OpsStatus>('/api/v1/ops/status', signal)
 
-export const fetchOpsEvents = (signal?: AbortSignal) =>
-  getJson<OpsEvent[]>('/api/v1/ops/events', signal)
+const fetchOpsEvents = (signal?: AbortSignal) => getJson<OpsEvent[]>('/api/v1/ops/events', signal)
 
 /** El estado se vuelve a pedir tan seguido como la cuenta del broker. */
 export const useOpsStatus = (refresh = 0) =>

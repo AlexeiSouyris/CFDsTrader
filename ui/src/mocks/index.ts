@@ -387,15 +387,6 @@ export const PROCESS_BADGES: ProcessBadge[] = [
   { ...trophyRule('calendario'), state: 'bloqueado' },
 ]
 
-/** Reglas cumplidas por miembro en la semana (ejemplo): proceso, no resultado. */
-export type ProcessRow = { member: Member; stops: string; journal: string; limits: string }
-
-export const PROCESS_TABLE: ProcessRow[] = [
-  { member: MEMBERS[0], stops: '6 de 6', journal: '5 de 6', limits: '5 de 5 días' },
-  { member: MEMBERS[1], stops: '4 de 4', journal: '4 de 4', limits: '5 de 5 días' },
-  { member: MEMBERS[2], stops: '7 de 8', journal: '6 de 8', limits: '4 de 5 días' },
-]
-
 export type Notice = { id: string; title: string; detail: string }
 export const NOTICES: Notice[] = [
   {

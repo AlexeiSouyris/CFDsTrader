@@ -27,7 +27,7 @@ export type Anchor = { t: string; p: number }
 /** Un dibujo. La línea horizontal usa solo el precio de `a` (`b` es igual a `a`). */
 export type Drawing = { id: string; kind: DrawKind; a: Anchor; b: Anchor }
 
-export const DRAW_KINDS: readonly DrawKind[] = ['hline', 'trend', 'rect']
+const DRAW_KINDS: readonly DrawKind[] = ['hline', 'trend', 'rect']
 export const DRAW_LABEL: Record<DrawKind, string> = {
   hline: 'Línea horizontal',
   trend: 'Línea de tendencia',

@@ -10,7 +10,7 @@
  */
 import { useSyncExternalStore } from 'react'
 
-export const LINK_COLORS = ['red', 'green', 'blue', 'yellow'] as const
+const LINK_COLORS = ['red', 'green', 'blue', 'yellow'] as const
 export type LinkColor = (typeof LINK_COLORS)[number]
 /** `null`: sin grupo. */
 export type LinkChoice = LinkColor | null

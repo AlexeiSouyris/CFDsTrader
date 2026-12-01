@@ -29,7 +29,7 @@ const bn = (usd: string) =>
 const px = (p: string | null) => (p === null ? '—' : Number(p).toLocaleString('es-ES'))
 
 /** La nota que acompaña siempre al panel. */
-export function GexNote({ assumption }: { assumption?: string }) {
+function GexNote({ assumption }: { assumption?: string }) {
   return (
     <aside aria-label="Aviso del GEX" data-gex-note className="grid gap-1 text-[12px]">
       <p>

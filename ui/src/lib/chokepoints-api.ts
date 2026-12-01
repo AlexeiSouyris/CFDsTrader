@@ -11,7 +11,7 @@
 import type { GatewayChokepointPresence, GatewayChokepoints } from '@/lib/chokepoints-contracts'
 import { REFRESH_MS, useRemote } from '@/lib/liquidity-api'
 
-export async function fetchChokepoints(signal?: AbortSignal): Promise<GatewayChokepoints> {
+async function fetchChokepoints(signal?: AbortSignal): Promise<GatewayChokepoints> {
   const res = await fetch('/api/v1/chokepoints', {
     signal,
     headers: { Accept: 'application/json' },
@@ -26,7 +26,7 @@ export async function fetchChokepoints(signal?: AbortSignal): Promise<GatewayCho
 
 export const useChokepoints = () => useRemote('chokepoints', fetchChokepoints, REFRESH_MS)
 
-export async function fetchPresence(signal?: AbortSignal): Promise<GatewayChokepointPresence> {
+async function fetchPresence(signal?: AbortSignal): Promise<GatewayChokepointPresence> {
   const res = await fetch('/api/v1/chokepoints/presence', {
     signal,
     headers: { Accept: 'application/json' },

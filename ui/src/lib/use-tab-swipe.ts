@@ -32,7 +32,7 @@ export type SwipeOptions = {
   touchEdgePx?: number
 }
 
-export const SWIPE_DEFAULTS: Required<SwipeOptions> = {
+const SWIPE_DEFAULTS: Required<SwipeOptions> = {
   threshold: 120,
   cooldownMs: 700,
   idleMs: 250,
@@ -46,7 +46,7 @@ const ownsTouch = (target: EventTarget | null) =>
   target instanceof Element && target.closest('.touch-none, [data-swipe-ignore]') !== null
 
 /** ¿El elemento (o uno de sus padres) se desplaza solo en horizontal, o pide que se lo ignore? */
-export function scrollsHorizontally(target: EventTarget | null): boolean {
+function scrollsHorizontally(target: EventTarget | null): boolean {
   let el = target instanceof Element ? target : null
   while (el && el !== document.body && el !== document.documentElement) {
     if (el.hasAttribute('data-swipe-ignore')) return true

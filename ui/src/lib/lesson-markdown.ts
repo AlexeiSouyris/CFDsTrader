@@ -44,7 +44,7 @@ function link(text: string, href: string): Inline[] {
 }
 
 /** El formato dentro de una línea: código, negritas, cursivas y enlaces. Lo demás es texto. */
-export function inline(s: string): Inline[] {
+function inline(s: string): Inline[] {
   const out: Inline[] = []
   let text = ''
   const push = (...nodes: Inline[]) => {
@@ -121,7 +121,7 @@ function startsBlock(lines: string[], i: number): boolean {
 }
 
 /** Los bloques de un texto (o del interior de una cita o un plegable). */
-export function blocks(lines: string[]): Block[] {
+function blocks(lines: string[]): Block[] {
   const out: Block[] = []
   let i = 0
   while (i < lines.length) {
