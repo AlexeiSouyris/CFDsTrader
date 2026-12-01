@@ -5,6 +5,7 @@
 //! Funciones puras (misma entrada, misma salida). La configuración sale de
 //! `config/analytics.toml`, una sección por estudio; cada una se lee aparte.
 
+pub mod event_study;
 pub mod seasonality;
 
 /// Error de configuración de un estudio.

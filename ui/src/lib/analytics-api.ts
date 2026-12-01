@@ -4,10 +4,11 @@
  * | Ruta | Contrato |
  * |---|---|
  * | `GET /api/v1/analytics/seasonality` | `gateway_seasonality.v1` (#1037) |
+ * | `GET /api/v1/analytics/event-study` | `gateway_event_study.v1` (#1038) |
  *
  * Son estudios del pasado que cambian poco: se piden cada 10 minutos.
  */
-import type { GatewaySeasonality } from '@/lib/analytics-contracts'
+import type { GatewayEventStudy, GatewaySeasonality } from '@/lib/analytics-contracts'
 import { useRemote } from '@/lib/liquidity-api'
 
 const EVERY_MS = 600_000
@@ -22,3 +23,8 @@ export const fetchSeasonality = (signal?: AbortSignal) =>
   getJson<GatewaySeasonality>('/api/v1/analytics/seasonality', signal)
 
 export const useSeasonality = () => useRemote('analytics-seasonality', fetchSeasonality, EVERY_MS)
+
+export const fetchEventStudy = (signal?: AbortSignal) =>
+  getJson<GatewayEventStudy>('/api/v1/analytics/event-study', signal)
+
+export const useEventStudy = () => useRemote('analytics-event-study', fetchEventStudy, EVERY_MS)

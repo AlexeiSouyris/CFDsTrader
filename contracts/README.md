@@ -83,6 +83,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`gateway_chart_events.v1`](gateway_chart_events.v1.schema.json) | Gateway chart events v1 | Respuesta de GET /api/v1/chart/events?instrument=<id>&timeframe=<15m\|1h\|1d>[&source=<ig\|futures\|ibkr>][&from=<UTC>][&to=<UTC>] del gateway (#1034, épica #1031) |
 | [`gateway_chokepoints.v1`](gateway_chokepoints.v1.schema.json) | Gateway chokepoints v1 | Respuesta de GET /api/v1/chokepoints del gateway (ADR 0022, #998) |
 | [`gateway_energy.v1`](gateway_energy.v1.schema.json) | Gateway energy v1 | Respuesta de GET /api/v1/energy del gateway (#882) |
+| [`gateway_event_study.v1`](gateway_event_study.v1.schema.json) | Gateway event study v1 | Respuesta de GET /api/v1/analytics/event-study del gateway (#1038, épica #1031) |
 | [`gateway_ibkr_bars.v1`](gateway_ibkr_bars.v1.schema.json) | Gateway IBKR bars v1 | Respuesta de GET /api/v1/ibkr/bars?instrument=<id>&timeframe=<tf>[&limit=<n>][&before=<UTC>] del gateway (#551) |
 | [`gateway_ibkr_watchlist.v1`](gateway_ibkr_watchlist.v1.schema.json) | Gateway IBKR watchlist v1 | Respuesta de GET /api/v1/ibkr/watchlist del gateway (#551) |
 | [`gateway_instruments.v1`](gateway_instruments.v1.schema.json) | Gateway instruments v1 | Respuesta de GET /api/v1/instruments del gateway (#231) |
@@ -711,6 +712,7 @@ Diseño: `docs/design/2026-11-laboratorio.md`. El ejemplo `laboratorio` los lee 
 | Contrato | Dónde | Contenido |
 |---|---|---|
 | `gateway_seasonality.v1` | (respuesta del gateway) | `GET /api/v1/analytics/seasonality` (#1037): el año en curso de cada serie de `config/eia.toml` contra la banda (mínimo, máximo y promedio por semana ISO) de los `[seasonality] band_years` años anteriores, y los retornos mensuales de los instrumentos de `config/analytics.toml` con velas diarias cerradas. Lo calcula `cfds-analytics`; la UI no calcula. |
+| `gateway_event_study.v1` | (respuesta del gateway) | `GET /api/v1/analytics/event-study` (#1038): por tipo de publicación con sorpresa del motor (EIA contra su estacionalidad, calendario BLS/Forex Factory con `cfds_market_data::surprise`, novedad del FOMC contra un umbral fijo) y por instrumento, el camino promedio en % y la banda de percentiles en las `hours` horas siguientes a la **hora de publicación**, por lado de la sorpresa, con `n`. Solo eventos con el camino entero antes de `[event_study] oos_from` y velas de 1h cerradas antes de ese corte. |
 
 - Son **descriptivos, no pronósticos**: no son pruebas de hipótesis, no votan y no van al presupuesto de error ni al registro de resultados.
 - Nada leído o cerrado después de `as_of` entra (`retrieved_at ≤ as_of` en la EIA, `end ≤ as_of` en las velas). Un mes entra al mapa solo cuando terminó.

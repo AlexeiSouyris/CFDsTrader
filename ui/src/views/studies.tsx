@@ -2,6 +2,7 @@
  * Estudios (#1031): estudios descriptivos del pasado que calcula el motor. Ninguno es un
  * pronóstico ni una señal, y ninguno es una prueba de hipótesis: no votan.
  */
+import { EventStudyPanel } from '@/components/ui/event-study-panel'
 import { SeasonalityPanel } from '@/components/ui/seasonality-panel'
 
 export function StudiesView() {
@@ -9,6 +10,9 @@ export function StudiesView() {
     <div data-section="estudios" className="grid min-w-0 gap-3">
       <section className="panel relative min-w-0 rounded-section p-4">
         <SeasonalityPanel />
+      </section>
+      <section className="panel relative min-w-0 rounded-section p-4">
+        <EventStudyPanel />
       </section>
     </div>
   )

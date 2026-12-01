@@ -44,7 +44,9 @@ use cfds_gateway::academy_widgets::{
 };
 use cfds_gateway::ais::{AisConfig, is_ais_route, respond_ais};
 use cfds_gateway::ais_routes::Geo;
-use cfds_gateway::analytics::{AnalyticsConfig, is_analytics_route, respond_analytics};
+use cfds_gateway::analytics::{
+    AnalyticsCache, AnalyticsConfig, is_analytics_route, respond_analytics,
+};
 use cfds_gateway::auth::{
     AuthIn, HEALTH, MAX_BODY as AUTH_MAX_BODY, gate as auth_gate, is_auth_route, is_exempt,
     respond_auth, respond_health,
@@ -180,6 +182,7 @@ struct State {
     energy_cfg: EnergyConfig,
     /// Estudios descriptivos (#1031), solo lectura.
     analytics_cfg: AnalyticsConfig,
+    analytics_cache: AnalyticsCache,
     chokepoints_cfg: ChokepointsConfig,
     vessels_cfg: VesselsConfig,
     /// Buques AIS del globo (#1033): config, puertos y carriles.
@@ -944,6 +947,7 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
         respond_analytics(
             &state.source.store,
             &state.analytics_cfg,
+            &state.analytics_cache,
             req.method().as_str(),
             req.uri().path(),
             chrono::Utc::now(),
@@ -1403,7 +1407,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         token,
         context_cfg: ContextConfig::from_toml(GATEWAY)?,
         energy_cfg: EnergyConfig::from_toml(GATEWAY, EIA)?,
-        analytics_cfg: AnalyticsConfig::from_toml(ANALYTICS, EIA)?,
+        analytics_cfg: AnalyticsConfig::from_toml(ANALYTICS, EIA, CALENDAR_SURPRISE)?,
+        analytics_cache: AnalyticsCache::default(),
         chokepoints_cfg: ChokepointsConfig::from_toml(GATEWAY, CHOKEPOINTS)?,
         vessels_cfg: VesselsConfig::from_toml(GATEWAY)?,
         ais_cfg: AisConfig::from_toml(GATEWAY)?,

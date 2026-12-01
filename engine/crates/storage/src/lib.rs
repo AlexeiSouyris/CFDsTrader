@@ -27,6 +27,7 @@ mod crisis_inputs;
 mod economic_events;
 mod eia_values;
 mod emotional_states;
+mod event_inputs;
 mod futures_bars;
 mod futures_candles;
 mod ibkr_bars;

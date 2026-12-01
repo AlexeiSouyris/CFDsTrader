@@ -92,7 +92,7 @@ function EiaBands({ series }: { series: SeasonalSeries[] }) {
   if (s === undefined) return <Note>El gateway todavía no tiene datos de la EIA guardados.</Note>
   const last = [...s.weeks].reverse().find((w) => w.value !== null)
   return (
-    <div className="grid gap-2" data-eia-band>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2" data-eia-band>
       <label className="flex flex-wrap items-center gap-2 text-[12px]">
         <span className="font-semibold">Serie</span>
         <select
@@ -141,7 +141,7 @@ function MonthlyHeatmap({ instruments }: { instruments: MonthlyInstrument[] }) {
   if (inst === undefined || inst.rows.length === 0)
     return <Note>Sin meses terminados para mostrar.</Note>
   return (
-    <div className="grid gap-2" data-monthly-heatmap>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2" data-monthly-heatmap>
       <label className="flex flex-wrap items-center gap-2 text-[12px]">
         <span className="font-semibold">Instrumento</span>
         <select
@@ -228,8 +228,12 @@ export function SeasonalityPanel() {
       </Note>
     )
   return (
-    <section aria-labelledby="seasonality-title" className="grid gap-4" data-seasonality>
-      <header className="grid gap-1">
+    <section
+      aria-labelledby="seasonality-title"
+      className="grid grid-cols-[minmax(0,1fr)] gap-4"
+      data-seasonality
+    >
+      <header className="grid grid-cols-[minmax(0,1fr)] gap-1">
         <h2 id="seasonality-title" className="text-[14px] font-bold">
           Estacionalidad
         </h2>
@@ -237,7 +241,7 @@ export function SeasonalityPanel() {
           {r.data.label}
         </p>
       </header>
-      <div className="grid gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
         <h3 className="text-[12.5px] font-bold">
           Inventarios de la EIA contra los {r.data.eia.band_years} años anteriores
         </h3>
@@ -247,7 +251,7 @@ export function SeasonalityPanel() {
           cálculo nuestro.
         </p>
       </div>
-      <div className="grid gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
         <h3 className="text-[12.5px] font-bold">Retornos mensuales</h3>
         <MonthlyHeatmap instruments={r.data.monthly.instruments} />
       </div>
