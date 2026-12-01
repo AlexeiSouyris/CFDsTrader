@@ -7,6 +7,14 @@ Issue: #708 (eje 1 de la épica #707) · Fecha: 26-11-2026 · Reemplaza la regla
 > toda la pagina y ponerlo como si fuera una professional de verdad como esas terminales que
 > cuestan millones. [...] No hace falta destruir toda la pagina pero si quiero un cambio general.»
 
+> **Ajuste #1027 (01-12-2026).** Pedido del dueño: «hacelo más bonito con animaciones de fondo si
+> es necesario… que se vea super cool». Sigue sin vidrio ni desenfoque. Se suman: un fondo tenue en
+> canvas 2D detrás del armazón (grilla de puntos y velas decorativas, no datos; quieto con
+> `prefers-reduced-motion`, en pausa con la pestaña oculta), un degradé leve y una luz de 1 px en
+> `panel`, una entrada escalonada corta (40 ms) solo en los paneles del Inicio, la marca de la
+> vista activa que se desliza en la barra lateral y el anillo de foco con el acento. La Terminal
+> sigue mostrando todo junto.
+
 ## 1. Qué cambia y qué no
 
 **Cambia el material, la densidad y el armazón. No cambia la estructura:** las mismas vistas,

@@ -81,7 +81,8 @@ export function HomeView({ onOpen }: { onOpen: (view: string) => void }) {
   })
 
   return (
-    <div data-section="hub" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
+    // los tres bloques entran escalonados, cortito (#1027)
+    <div data-section="hub" className="stagger grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
       <section
         id="inicio-cuenta"
         aria-label="Cuenta"
@@ -97,7 +98,7 @@ export function HomeView({ onOpen }: { onOpen: (view: string) => void }) {
         <KillSwitchBanner account={account} />
       </section>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <div id="inicio-mercados" className="grid min-w-0 content-start gap-1">
           <Watchlist
             groups={[
@@ -141,7 +142,7 @@ export function HomeView({ onOpen }: { onOpen: (view: string) => void }) {
         </WorkspacePanel>
       </div>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
         <RecentResults runs={runs} runsLive={runsLive} onOpen={onOpen} />
         <WorkspacePanel id="inicio-secciones" title="Secciones" className="content-start">
           <nav aria-label="Secciones del inicio" className="-mx-1 grid">

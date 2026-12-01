@@ -126,6 +126,18 @@
   --radius-2xl: var(--radius);
 }
 
+/*
+ * La puerta a la Terminal en el Inicio claro (#1027): la fila vive sobre un panel claro, así que
+ * toma los colores de texto del tema claro (si no, el texto claro de la Terminal no se lee).
+ */
+[data-theme='light'] [data-section='terminal'][data-door] {
+  --foreground: #14161a;
+  --muted-foreground: #4a5058;
+  --surface: #ffffff;
+  --border: rgb(20 22 26 / 14%);
+  --accent: #7a5000;
+}
+
 /* Gráficos: lienzo, acento cian */
 [data-section='charts'] {
   --density: var(--space-2);
@@ -265,8 +277,20 @@ td.text-right {
  * `panel-raised` es lo que flota (menús, diálogos, tooltips): la misma con una sombra corta.
  */
 @utility panel {
-  background: var(--card);
+  /*
+   * Profundidad sin vidrio (#1027): un degradé muy leve arriba y una luz de 1 px en el borde de
+   * arriba, como un panel de metal. El fondo sigue opaco: el texto se lee igual que sobre --card.
+   */
+  background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--foreground) 3%, var(--card)) 0,
+      var(--card) 56px
+    )
+    var(--card);
   border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent),
+    0 1px 0 rgb(0 0 0 / 18%);
 }
 
 @utility panel-raised {
@@ -298,7 +322,9 @@ td.text-right {
       outline-offset 160ms var(--ease-out),
       transform 160ms var(--ease-out);
   }
+  /* anillo de foco con el acento de la sección (#1027): se ve en ambos temas */
   :focus-visible {
+    outline: 2px solid var(--ring);
     outline-offset: 3px;
   }
 }
@@ -323,7 +349,7 @@ td.text-right {
 
 /*
  * Entrada de una vista o pestaña: un fundido corto y un leve corrimiento hacia donde se fue
- * (data-dir). Sin escalonar paneles (#708): una terminal muestra todo junto y de inmediato.
+ * (data-dir). La Terminal muestra todo junto (#708); solo el Inicio escalona sus paneles (#1027).
  */
 .view-enter {
   animation: fade-in 140ms var(--ease-out) backwards;
@@ -341,6 +367,80 @@ td.text-right {
 /* la marca de la pestaña activa */
 .tab-thumb {
   transition: transform 320ms var(--ease-out);
+}
+
+/*
+ * Pedido del dueño (01-12-2026, #1027): más estilo y movimiento, sin perder la terminal.
+ *
+ * - Fondo (`components/ui/backdrop.tsx`): grilla de puntos y velas tenues en canvas, con un
+ *   desvanecido hacia el centro para que nunca compita con los datos.
+ * - Entrada escalonada corta de los paneles del Inicio (`.stagger`): 40 ms entre uno y otro,
+ *   280 ms cada uno, solo `opacity` y `transform`.
+ * - Marca de la vista activa en la barra lateral que se desliza (`.nav-thumb`).
+ */
+.app-backdrop {
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, transparent 10%, #000 85%);
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+.stagger > * {
+  animation: panel-in 280ms var(--ease-out) backwards;
+}
+.stagger > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.stagger > :nth-child(3) {
+  animation-delay: 80ms;
+}
+.stagger > :nth-child(n + 4) {
+  animation-delay: 120ms;
+}
+
+.nav-thumb {
+  transition:
+    transform 320ms var(--ease-out),
+    height 320ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+
+/* la barra de arriba: una regla con el acento que se apaga hacia los lados */
+.topbar-rule {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 55%, transparent) 30%,
+    color-mix(in srgb, var(--accent) 55%, transparent) 70%,
+    transparent
+  );
+}
+
+/* un punto de estado "vivo": un latido lento del anillo, nunca del punto */
+@keyframes live-ring {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+.live-dot {
+  position: relative;
+}
+.live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: live-ring 2.4s var(--ease-out) infinite;
 }
 
 /*
@@ -388,5 +488,9 @@ td.text-right {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+  .live-dot::after {
+    animation: none;
+    opacity: 0;
   }
 }

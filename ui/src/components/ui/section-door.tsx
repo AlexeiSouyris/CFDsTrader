@@ -51,7 +51,10 @@ export function SectionDoor({
         'focus-visible:outline-2 focus-visible:outline-accent',
       )}
     >
-      <Icon aria-hidden="true" className="size-4 text-accent" />
+      <Icon
+        aria-hidden="true"
+        className="size-4 text-accent transition-transform duration-200 group-hover:scale-110"
+      />
       <span className="grid min-w-0">
         <strong className="text-[12.5px] leading-tight font-bold">{door.title}</strong>
         <span className="truncate text-[11px] leading-snug text-muted-foreground">
@@ -67,7 +70,7 @@ export function SectionDoor({
         </kbd>
         <ArrowUpRight
           aria-hidden="true"
-          className="size-3.5 text-muted-foreground group-hover:text-accent"
+          className="size-3.5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
         />
       </span>
     </a>

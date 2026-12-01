@@ -4,7 +4,9 @@
  * función (F1–F10, `?` los muestra), avisos y ajustes.
  *
  * Nació de dos componentes de vidrio (#164). Desde #708 es una terminal profesional: superficies
- * lisas, reglas de 1 px y teclado primero. El contenido de cada vista lo decide la app.
+ * lisas, reglas de 1 px y teclado primero. El contenido de cada vista lo decide la app. Desde
+ * #1027, un fondo animado tenue detrás (`backdrop.tsx`), profundidad leve en los paneles y una marca
+ * de la vista activa que se desliza.
  */
 import {
   Bell,
@@ -37,6 +39,7 @@ import {
 
 import { AcademySettings } from '@/components/ui/academy-settings'
 import { CandlestickIcon } from '@/components/ui/animated-icons'
+import { Backdrop } from '@/components/ui/backdrop'
 import { StatusBar } from '@/components/ui/status-bar'
 import { focusLesson } from '@/lib/academy-locks'
 import { TOOLS } from '@/lib/analysis-layers'
@@ -180,6 +183,7 @@ export function AppShell({
       >
         Saltar al contenido
       </a>
+      <Backdrop />
       <header className="sticky top-0 z-20 grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 border-b border-rule bg-card px-3 pt-[max(0.375rem,env(safe-area-inset-top))] pb-1.5 md:grid-cols-[auto_minmax(240px,560px)_1fr]">
         <a
           href={`#${home}`}
@@ -190,14 +194,14 @@ export function AppShell({
             onSelect(home)
           }}
         >
-          <span className="grid size-7 place-items-center rounded-sm bg-primary text-primary-foreground">
+          <span className="grid size-7 place-items-center rounded-sm bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/35%),inset_0_-1px_0_rgb(0_0_0/25%)]">
             <CandlestickIcon size={16} playOnMount duration={1.4} />
           </span>
           <span className="flex min-w-0 items-baseline gap-2">
             <strong className="text-[12px] font-extrabold tracking-[0.16em] uppercase">
               {brand}
             </strong>
-            <small className="hidden font-mono text-[10px] tracking-[0.08em] text-primary uppercase sm:inline">
+            <small className="hidden rounded-sm border border-primary/40 bg-primary/10 px-1.5 py-px font-mono text-[10px] tracking-[0.08em] text-primary uppercase sm:inline">
               Simulación · paper
             </small>
             {/* el nombre accesible sale del texto visible (WCAG 2.5.3, axe, #661) */}
@@ -210,11 +214,15 @@ export function AppShell({
           type="button"
           onClick={() => setSearching(true)}
           aria-keyshortcuts="Meta+K Control+K /"
-          className="col-span-2 row-start-2 flex min-h-8 items-center gap-2 rounded-sm border border-border bg-background px-2.5 text-left font-mono text-[12px] text-muted-foreground hover:border-rule hover:text-foreground md:col-span-1 md:row-start-auto"
+          className="group col-span-2 row-start-2 flex min-h-8 items-center gap-2 rounded-sm border border-border bg-background px-2.5 text-left font-mono text-[12px] text-muted-foreground shadow-[inset_0_1px_2px_rgb(0_0_0/18%)] hover:border-rule hover:text-foreground md:col-span-1 md:row-start-auto"
         >
           <span aria-hidden className="font-bold text-primary">
             &gt;
           </span>
+          <span
+            aria-hidden
+            className="-ml-1.5 h-3.5 w-[7px] bg-primary/70 motion-safe:animate-pulse group-hover:bg-primary"
+          />
           <span className="truncate">Buscar o elegir un comando</span>
           <kbd className="ml-auto hidden rounded-sm border border-border px-1.5 text-[10px] sm:inline">
             {SHORTCUT}
@@ -351,6 +359,7 @@ export function AppShell({
             </Popover>
           )}
         </div>
+        <span aria-hidden className="topbar-rule absolute inset-x-0 -bottom-px h-px" />
       </header>
 
       <div className="relative flex min-w-0 flex-1">
@@ -367,12 +376,15 @@ export function AppShell({
           tabIndex={-1}
           className="min-w-0 flex-1 px-3 py-3 outline-none sm:px-4"
         >
-          <header className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-border pb-2">
+          <header className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-border pb-2.5">
             <div className="min-w-0">
-              <h1 className="text-[20px] leading-tight font-bold tracking-[-0.01em]">
+              <h1 className="flex items-center gap-2.5 text-[22px] leading-tight font-extrabold tracking-[-0.02em]">
+                <span aria-hidden className="h-[0.8em] w-[3px] shrink-0 rounded-full bg-primary" />
                 {current.label}
               </h1>
-              <p className="mt-0.5 text-[12px] text-muted-foreground">{current.description}</p>
+              <p className="mt-1 max-w-[70ch] text-[12.5px] leading-snug text-muted-foreground">
+                {current.description}
+              </p>
             </div>
             {tabs.length > 0 && (
               <Tabs
@@ -634,13 +646,21 @@ function ViewLink({
         sub
           ? 'ml-4 min-h-7 gap-2 px-2 text-[10.5px]'
           : 'min-h-9 gap-2.5 px-2 text-[11px] lg:px-2.5',
+        // la marca del acento es `.nav-thumb` de la barra (se desliza al cambiar de vista)
+        'group border-transparent',
         on
-          ? 'border-primary bg-surface text-foreground'
-          : 'border-transparent text-muted-foreground hover:bg-surface hover:text-foreground',
+          ? 'bg-[linear-gradient(90deg,color-mix(in_srgb,var(--primary)_12%,transparent),transparent_80%)] text-foreground'
+          : 'text-muted-foreground hover:bg-surface hover:text-foreground',
       )}
     >
       {!sub && (
-        <Icon className={cn('size-[16px] shrink-0', on && 'text-primary')} aria-hidden="true" />
+        <Icon
+          className={cn(
+            'size-[16px] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5',
+            on && 'text-primary',
+          )}
+          aria-hidden="true"
+        />
       )}
       {/* el nombre es el texto visible (WCAG 2.5.3); entre 768 y 1024 px, solo para el lector */}
       <span className="min-w-0 flex-1 items-center lg:flex">
@@ -683,11 +703,45 @@ function SideNav({
   const current = groups.find((g) => g.items.some((i) => i.view.id === section))?.id
   const { isOpen, toggle } = useCollapsedGroups(current)
   const base = useId()
+  const navRef = useRef<HTMLElement>(null)
+  const thumbRef = useRef<HTMLSpanElement>(null)
+
+  // la marca de la vista activa (#1027): se mueve al enlace marcado que se ve (la vista de adentro
+  // si está a la vista; si no, su sección). Solo estilo: se escribe directo en el elemento.
+  useEffect(() => {
+    const nav = navRef.current
+    const thumb = thumbRef.current
+    if (!nav || !thumb) return
+    const place = () => {
+      const marked = [...nav.querySelectorAll<HTMLElement>('a[aria-current]')].filter(
+        (a) => a.offsetHeight > 0,
+      )
+      const el = marked.find((a) => a.getAttribute('aria-current') === 'page') ?? marked[0]
+      if (!el) {
+        thumb.style.opacity = '0'
+        return
+      }
+      thumb.style.opacity = '1'
+      thumb.style.height = `${el.offsetHeight}px`
+      thumb.style.transform = `translate3d(0, ${el.offsetTop}px, 0)`
+    }
+    place()
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
+    ro?.observe(nav)
+    return () => ro?.disconnect()
+  })
+
   return (
     <nav
+      ref={navRef}
       aria-label="Accesos"
       className="sticky top-[45px] hidden h-[calc(100svh-45px-29px)] w-12 shrink-0 flex-col gap-0.5 self-start overflow-y-auto border-r border-border bg-card p-1 md:flex lg:w-44"
     >
+      <span
+        ref={thumbRef}
+        aria-hidden
+        className="nav-thumb pointer-events-none absolute top-0 left-1 w-[2px] rounded-full bg-primary opacity-0"
+      />
       {groups.map((g) => {
         const open = isOpen(g.id)
         const listId = `${base}-${g.id}`
