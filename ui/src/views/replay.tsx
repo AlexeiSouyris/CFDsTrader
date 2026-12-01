@@ -414,7 +414,7 @@ export function ReplayView() {
           ` En el de nivel + flujo: al menos ${r.flow_touches_per_exam} toques del motor y la nota de los toques al umbral de la Academia.`}
         {s.kind === 'vwap' &&
           r.vwap_setups_per_exam !== undefined &&
-          ` En el del VWAP: al menos ${r.vwap_setups_per_exam} setups del motor y la nota de las marcas al umbral de la Academia (umbrales provisorios, a confirmar por el dueño).`}
+          ` En el del VWAP: al menos ${r.vwap_setups_per_exam} setups del motor y la nota de las marcas al umbral de la Academia.`}
       </p>
     </section>
   )

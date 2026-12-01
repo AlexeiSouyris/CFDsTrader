@@ -78,8 +78,8 @@ pivots_per_exam = 5
 # verlos reprueba. Aprueba con esa cantidad y la nota de los toques >= quiz_pass_pct. Aprobado por el
 # dueño el 30-11-2026.
 flow_touches_per_exam = 3
-# Examen VWAP (#1089, lección 11.8). PROVISORIOS, A CONFIRMAR POR EL DUEÑO (propuesta del agente
-# del 01-12-2026; educativos, no de trading). Setups del motor como mínimo en la sesión (un día con
+# Examen VWAP (#1089, lección 11.8). Aprobados por el dueño el 01-12-2026 («Sí, aprobados»;
+# educativos, no de trading). Setups del motor como mínimo en la sesión (un día con
 # menos no se sortea; terminar antes de verlos reprueba): la vela toca un nivel de sesión y su
 # máximo llega a VWAP + vwap_band_sigma × σ (o su mínimo a VWAP − k·σ). El objetivo marcado vale si
 # queda a menos de vwap_target_tolerance_atr × ATR(14) del VWAP de esa vela.
@@ -3727,7 +3727,7 @@ objective = "Ordenar en cuatro pasos (régimen, ubicación, confirmación y obje
 doc = "docs/academia/nivel-11-8-fade-desviacion-vwap.md"
 # Examen calificado de replay (#1089): un día real de los futuros del período de investigación;
 # se marca en la vela del cursor el setup (banda ≥ 2σ + nivel de sesión) y el objetivo VWAP. Los
-# umbrales de [replay] vwap_* son provisorios, a confirmar por el dueño.
+# umbrales de [replay] vwap_* los aprobó el dueño el 01-12-2026.
 exam = "replay"
 replay_kind = "vwap"
 unlocks = ["tool.vwap"]

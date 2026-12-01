@@ -226,7 +226,7 @@ fn play(
 }
 
 #[test]
-fn lesson_11_8_has_the_graded_vwap_exam_with_provisional_thresholds() {
+fn lesson_11_8_has_the_graded_vwap_exam_with_approved_thresholds() {
     let cfg = academy();
     let exam = &cfg.lesson("11.8").unwrap().exam;
     assert_eq!(
@@ -236,7 +236,10 @@ fn lesson_11_8_has_the_graded_vwap_exam_with_provisional_thresholds() {
     assert!(exam.questions.is_empty());
     assert!(cfg.replay.vwap_setups_per_exam > 0);
     assert_eq!(cfg.replay.vwap_band_sigma, dec!(2));
-    assert!(REAL.contains("A CONFIRMAR POR EL DUEÑO"));
+    assert_eq!(cfg.replay.vwap_setups_per_exam, 2);
+    assert_eq!(cfg.replay.vwap_target_tolerance_atr, dec!(0.25));
+    // Aprobados por el dueño el 01-12-2026 (#1113): ya no son provisorios.
+    assert!(!REAL.contains("A CONFIRMAR POR EL DUEÑO"));
 }
 
 #[tokio::test]

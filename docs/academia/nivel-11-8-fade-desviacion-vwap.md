@@ -124,8 +124,8 @@ cerró y te parece un setup, la marcás: **de qué lado** (fade corto o largo) y
 objetivo** (el VWAP). Una marca vale si esa vela cumple la definición de la sección 4 de ese lado y
 el objetivo queda a menos de **0,25 ATR** del VWAP de esa vela. La nota es aciertos ÷ (setups del
 motor + marcas en velas que no lo eran): marcar todo no sirve. Aprobás con al menos **2** setups
-del motor vistos y la nota al 90 %. La banda (2σ), la tolerancia y la cantidad de setups son
-**provisorias, a confirmar por el dueño**. La fecha real se ve recién al terminar.
+del motor vistos y la nota al 90 %. La banda (2σ), la tolerancia y la cantidad de setups las
+aprobó el dueño el 01-12-2026. La fecha real se ve recién al terminar.
 
 ## Desbloquea
 
@@ -144,8 +144,8 @@ motor con sus bandas de ±1, 2 y 3 σ. Solo se dibuja con velas que traen volume
 | Impulso intradía fuerte con gamma negativa, ausente con positiva (Baltussen, Da, Lammers y Martens, JFE 2021; verificado el 01-12-2026) | más de 60 futuros, 1974–2020 | [doi 10.1016/j.jfineco.2021.04.029](https://doi.org/10.1016/j.jfineco.2021.04.029) | A |
 | Última media hora antes de costos | `-0.010 / -0.013 / -0.031 R (t -0.83 / -1.19 / -2.62)` | `docs/analysis/registro-de-resultados.csv` `R026` | A |
 | Última media hora con costos | `-2.0 % (t -11.0` | `docs/analysis/registro-de-resultados.csv` `R017` | A |
-| Banda del setup en el examen, en σ (provisorio, a confirmar por el dueño) | 2 (`2`) | `config/academy.toml` `replay.vwap_band_sigma` | A |
-| Tolerancia del objetivo en el examen, en ATR (provisorio, a confirmar por el dueño) | 0,25 (`0.25`) | `config/academy.toml` `replay.vwap_target_tolerance_atr` | A |
-| Setups del motor como mínimo en el examen (provisorio, a confirmar por el dueño) | 2 (`2`) | `config/academy.toml` `replay.vwap_setups_per_exam` | A |
+| Banda del setup en el examen, en σ | 2 (`2`) | `config/academy.toml` `replay.vwap_band_sigma` | A |
+| Tolerancia del objetivo en el examen, en ATR | 0,25 (`0.25`) | `config/academy.toml` `replay.vwap_target_tolerance_atr` | A |
+| Setups del motor como mínimo en el examen | 2 (`2`) | `config/academy.toml` `replay.vwap_setups_per_exam` | A |
 | Meses fuera de muestra que el examen nunca usa | 12 (`12`) | `config/data_split.toml` `out_of_sample.months` | A |
 | Nota mínima para aprobar (decisión del dueño del 30-11-2026, #947) | 90 % (`90`) | `config/academy.toml` `thresholds.quiz_pass_pct` | A |
