@@ -45,6 +45,7 @@ import {
   CrisisView,
   WhatIfView,
   ResearchView,
+  SalaView,
   StudiesView,
   TerminalView,
 } from '@/views/lazy'
@@ -230,7 +231,10 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
+  // la vista desde la que se entró a la Sala de Situación (#1076): Esc vuelve ahí
+  const [beforeSala, setBeforeSala] = useState(HOME_VIEW)
   const select = (id: string) => {
+    if (id === 'sala' && view !== 'sala') setBeforeSala(view === NOT_FOUND ? HOME_VIEW : view)
     if (location.hash !== `#${id}`) history.pushState(null, '', `#${id}`)
     setNav(navTo(id))
     window.scrollTo({ top: 0 })
@@ -326,6 +330,7 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
                   {view === 'replay' && <ReplayView />}
                   {view === 'crisis' && <CrisisView />}
                   {view === 'ysi' && <WhatIfView />}
+                  {view === 'sala' && <SalaView onExit={() => select(beforeSala)} />}
                   {view === 'glosario' && <GlossaryView />}
                   {view === NOT_FOUND && <NotFound onHome={() => select(HOME_VIEW)} />}
                 </div>
