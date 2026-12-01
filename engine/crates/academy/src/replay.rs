@@ -59,7 +59,7 @@ pub struct ReplayConfig {
     /// terminar antes de verlos reprueba.
     pub flow_touches_per_exam: usize,
     /// Examen VWAP (#1089): setups del motor como mínimo (un día con menos no se sortea), la
-    /// banda en σ y la tolerancia del objetivo en ATR. PROVISORIOS, a confirmar por el dueño.
+    /// banda en σ y la tolerancia del objetivo en ATR. Aprobados por el dueño el 01-12-2026.
     pub vwap_setups_per_exam: usize,
     pub vwap_band_sigma: Decimal,
     pub vwap_target_tolerance_atr: Decimal,

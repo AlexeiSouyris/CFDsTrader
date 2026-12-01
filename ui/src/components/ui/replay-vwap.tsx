@@ -64,8 +64,7 @@ export function VwapPanel({
         Marcas: {answers.length}. Un setup del motor: la vela cerrada toca un nivel de sesión
         (tolerancia {decimal(p.touch_tolerance_atr)} × ATR({p.atr_period})) y llega a la banda de{' '}
         {decimal(p.band_sigma)}σ; el objetivo vale a menos de {decimal(p.target_tolerance_atr)} ATR
-        del VWAP. Marcar velas que no lo son baja la nota. Umbrales provisorios, a confirmar por el
-        dueño. No se dice si acertaste hasta terminar.
+        del VWAP. Marcar velas que no lo son baja la nota. No se dice si acertaste hasta terminar.
       </p>
     </section>
   )

@@ -18,7 +18,7 @@
 //! ```
 //!
 //! El nivel de sesión **reemplaza** al nivel de gamma, que no tenemos (lección 11.8). Los umbrales
-//! del examen son PROVISORIOS, a confirmar por el dueño. Solo educativo: no es señal ni toca el
+//! del examen los aprobó el dueño el 01-12-2026 (#1113). Solo educativo: no es señal ni toca el
 //! riesgo, el paper o las órdenes.
 
 use cfds_backtest::research::program4::SplitMix64;

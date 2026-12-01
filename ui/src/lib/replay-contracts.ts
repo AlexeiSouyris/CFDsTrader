@@ -31,7 +31,7 @@ export type ReplayRules = {
   judgements_per_exam?: number
   /** toques del motor como mínimo en un examen de flujo (#981); omitido en sesiones viejas */
   flow_touches_per_exam?: number
-  /** examen VWAP (#1089): setups del motor como mínimo (provisorio) */
+  /** examen VWAP (#1089): setups del motor como mínimo */
   vwap_setups_per_exam?: number
   level_tolerance_atr: Decimal
   stop_min_atr: Decimal
