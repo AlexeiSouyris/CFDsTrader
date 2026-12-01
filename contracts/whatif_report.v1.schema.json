@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/whatif_report.v1.schema.json",
+  "title": "What-if report v1",
+  "description": "Episodios históricos de cada shock de config/whatif.toml y cómo reaccionaron los objetivos (#1041, ¿Y si…?). Lo calcula Python (python -m cfds_intel.analogs.whatif --guardar) y se guarda entero en whatif_reports.document; lo leen el gateway y la UI. Solo datos antes del fuera de muestra. Distribución de episodios pasados con su n: no es un pronóstico ni un consejo. La reacción va desde el último cierre del objetivo antes de que empiece el shock hasta el cierre horizon sesiones después de que se conoció (0 = el primer cierre con el shock conocido).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["config_version", "computed_at", "horizons", "percentiles", "min_episodes", "min_gap_sessions", "out_of_sample", "shocks"],
+  "properties": {
+    "config_version": { "description": "version de config/whatif.toml.", "type": "integer", "minimum": 1 },
+    "computed_at": { "type": "string", "format": "date-time" },
+    "horizons": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 1 },
+    "percentiles": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 99 }, "minItems": 1 },
+    "min_episodes": { "type": "integer", "minimum": 1 },
+    "min_gap_sessions": { "type": "integer", "minimum": 0 },
+    "out_of_sample": {
+      "description": "Inicio del fuera de muestra de cada serie usada (lo que empieza ahí no se usó).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["series_id", "start"],
+        "properties": {
+          "series_id": { "type": "string" },
+          "start": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "shocks": { "type": "array", "items": { "$ref": "#/$defs/shock" } }
+  },
+  "$defs": {
+    "decimal": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" },
+    "shock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "direction", "threshold", "unit", "label", "series_id", "episodes", "targets"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_]{1,40}$" },
+        "kind": { "enum": ["oil", "rates", "vix", "index_gap"] },
+        "direction": { "enum": ["up", "down"] },
+        "threshold": { "$ref": "#/$defs/decimal" },
+        "unit": { "description": "pct: variación en %; bp: puntos básicos.", "enum": ["pct", "bp"] },
+        "label": { "type": "string" },
+        "series_id": { "type": "string" },
+        "episodes": {
+          "description": "Los episodios encontrados, separados por min_gap_sessions, en orden.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["day", "known_at", "value"],
+            "properties": {
+              "day": { "type": "string", "format": "date" },
+              "known_at": { "description": "Desde cuándo el shock era público (cierre de la vela o hora de publicación).", "type": "string", "format": "date-time" },
+              "value": { "description": "Tamaño del shock en unit.", "$ref": "#/$defs/decimal" }
+            }
+          }
+        },
+        "targets": { "type": "array", "items": { "$ref": "#/$defs/target" } }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["instrument_id", "series_id", "horizons"],
+      "properties": {
+        "instrument_id": { "type": "string" },
+        "series_id": { "type": "string" },
+        "horizons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["horizon", "n", "insufficient", "percentiles", "positive_pct"],
+            "properties": {
+              "horizon": { "type": "integer", "minimum": 0 },
+              "n": { "description": "Episodios con datos del objetivo en este horizonte.", "type": "integer", "minimum": 0 },
+              "insufficient": { "description": "n < min_episodes: se muestra, marcado como datos insuficientes.", "type": "boolean" },
+              "percentiles": {
+                "description": "Reacción en % por percentil; vacío con n = 0.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["p", "move_pct"],
+                  "properties": {
+                    "p": { "type": "integer", "minimum": 1, "maximum": 99 },
+                    "move_pct": { "$ref": "#/$defs/decimal" }
+                  }
+                }
+              },
+              "positive_pct": { "description": "% de episodios con reacción > 0; null con n = 0.", "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] }
+            }
+          }
+        }
+      }
+    }
+  }
+}
