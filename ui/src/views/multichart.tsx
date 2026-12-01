@@ -69,6 +69,8 @@ import { useIbkrInstruments } from '@/lib/ibkr-api'
 import type { ChartTimeframe } from '@/lib/liquidity-bars'
 import { closedAt, price, priceDigits } from '@/lib/format'
 import { clearFocusedTimeframe, TIMEFRAME_EVENT } from '@/lib/terminal-focus'
+import { LinkDot } from '@/components/ui/link-dot'
+import { linkColorOf, onLinkInstrument, publishLink } from '@/lib/link-groups'
 import { useChartTools } from '@/lib/use-chart-tools'
 import { cn } from '@/lib/utils'
 
@@ -199,6 +201,29 @@ export function MultichartView({ single = false }: { single?: boolean }) {
   const patchTools = (i: number, patch: Partial<ChartTools>) =>
     setTools((all) => all.map((t, k) => (k === i ? { ...t, ...patch } : t)))
 
+  // Grupos de enlace (#1073): cada lugar tiene su panel; los del mismo color siguen el instrumento
+  const panelOf = (i: number) => (single ? 'graficos' : `multigrafico:${i}`)
+  const setSlotInstrument = (i: number, instrument: string, feed?: 'ibkr') =>
+    setSaved((p) => ({
+      ...p,
+      slots: p.slots.map((s, k) => (k === i ? withInstrumentSel(s, instrument, feed) : s)),
+    }))
+  useEffect(
+    () =>
+      onLinkInstrument((d) => {
+        const panel = (i: number) => (single ? 'graficos' : `multigrafico:${i}`)
+        setSaved((p) => ({
+          ...p,
+          slots: p.slots.map((s, i) =>
+            panel(i) !== d.source && linkColorOf(panel(i)) === d.color
+              ? withInstrumentSel(s, d.instrument, d.feed)
+              : s,
+          ),
+        }))
+      }),
+    [single],
+  )
+
   // el timeframe que pide la paleta de comandos (#581) desde esta vista, para el gráfico activo
   // (solo si ese gráfico lo ofrece: los de IBKR tienen los suyos)
   const [wantTf, setWantTf] = useState<string | null>(null)
@@ -227,6 +252,13 @@ export function MultichartView({ single = false }: { single?: boolean }) {
             Gráfico {active + 1}
           </span>
         )}
+        {single && (
+          <LinkDot
+            panel={panelOf(0)}
+            label="el gráfico"
+            onJoin={(l) => setSlotInstrument(0, l.instrument, l.feed)}
+          />
+        )}
         <label className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground">
           <span className="sr-only">Instrumento del gráfico activo</span>
           <select
@@ -234,6 +266,7 @@ export function MultichartView({ single = false }: { single?: boolean }) {
             onChange={(e) => {
               const p = parseSelKey(e.target.value)
               setSel(withInstrumentSel(sel, p.instrument, p.feed))
+              publishLink(panelOf(active), p.instrument, p.feed)
             }}
             className="h-8 rounded-section border border-border bg-background px-2.5 text-[12px] font-bold text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           >
@@ -378,31 +411,38 @@ export function MultichartView({ single = false }: { single?: boolean }) {
                     layout.compact ? 'mb-1' : 'mb-2',
                   )}
                 >
-                  <button
-                    type="button"
-                    aria-pressed={i === active}
-                    onClick={() => setActive(i)}
-                    className={cn(
-                      // 24 px de alto como mínimo (WCAG 2.2, 2.5.8, #617); 44 px táctil va en index.css
-                      'inline-flex min-h-6 shrink-0 items-center gap-1.5 rounded-md text-[13px] font-extrabold tracking-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-                      i === active
-                        ? 'text-foreground'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      data-active-dot
+                  <span className="inline-flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      aria-pressed={i === active}
+                      onClick={() => setActive(i)}
                       className={cn(
-                        'size-2 rounded-full transition-colors',
+                        // 24 px de alto como mínimo (WCAG 2.2, 2.5.8, #617); 44 px táctil va en index.css
+                        'inline-flex min-h-6 shrink-0 items-center gap-1.5 rounded-md text-[13px] font-extrabold tracking-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
                         i === active
-                          ? 'bg-[var(--chart-accent)] shadow-[0_0_0_3px_color-mix(in_srgb,var(--chart-accent)_22%,transparent)]'
-                          : 'border border-muted-foreground/50',
+                          ? 'text-foreground'
+                          : 'text-muted-foreground hover:text-foreground',
                       )}
+                    >
+                      <span
+                        aria-hidden
+                        data-active-dot
+                        className={cn(
+                          'size-2 rounded-full transition-colors',
+                          i === active
+                            ? 'bg-[var(--chart-accent)] shadow-[0_0_0_3px_color-mix(in_srgb,var(--chart-accent)_22%,transparent)]'
+                            : 'border border-muted-foreground/50',
+                        )}
+                      />
+                      Gráfico {i + 1}
+                      <span className="sr-only">{i === active ? ' (activo)' : ', activar'}</span>
+                    </button>
+                    <LinkDot
+                      panel={panelOf(i)}
+                      label={`el gráfico ${i + 1}`}
+                      onJoin={(l) => setSlotInstrument(i, l.instrument, l.feed)}
                     />
-                    Gráfico {i + 1}
-                    <span className="sr-only">{i === active ? ' (activo)' : ', activar'}</span>
-                  </button>
+                  </span>
                   {layout.compact && <CompactHeading slot={slot} names={names} />}
                   {slot.source && (
                     // en compacto y en el celular, la fuente queda en el panel de información
