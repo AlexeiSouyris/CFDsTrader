@@ -1,0 +1,138 @@
+# Carriles marítimos para la ruta ESTIMADA de un buque hasta su destino declarado (#1033). No son
+# datos: es un grafo hecho a mano, con nodos en agua abierta y aristas que evitan tierra de forma
+# aproximada (puede rozar costas o islas chicas). El gateway une la posición del buque con el
+# nodo más cercano, recorre el camino más corto (gran círculo entre nodos) hasta el `node` del
+# puerto de destino (config/ports.toml) y termina en el puerto. La UI lo dibuja punteado y con la
+# palabra «estimada». Sin camino, no hay ruta estimada. [lat, lon] en grados.
+
+[nodes]
+# Golfo Pérsico y mar Arábigo
+pg_north = [29.0, 49.8]
+pg_mid = [27.0, 51.5]
+pg_east = [26.3, 54.5]
+hormuz = [26.5, 56.4]
+gulf_oman = [24.9, 58.2]
+arabian_sea_n = [22.5, 61.0]
+arabian_sea = [15.0, 60.0]
+arabian_sea_e = [14.0, 68.0]
+okha_off = [22.3, 68.5]
+gulf_kutch = [22.55, 69.2]
+somali_basin = [-2.0, 50.0]
+# Golfo de Adén, mar Rojo y Suez
+aden_east = [13.0, 51.0]
+aden_west = [12.3, 45.5]
+bab_el_mandeb = [12.6, 43.35]
+red_sea_s = [15.0, 41.8]
+red_sea_mid = [20.0, 38.8]
+red_sea_n = [25.5, 35.6]
+suez_s = [27.7, 33.8]
+suez = [30.4, 32.35]
+port_said_n = [31.5, 32.3]
+# Mediterráneo y mar Negro
+med_east = [33.5, 30.0]
+med_crete_s = [34.3, 25.0]
+med_west_crete = [35.6, 22.8]
+myrtoan = [36.8, 23.8]
+saronic = [37.6, 23.6]
+aegean_n = [39.5, 25.0]
+dardanelles = [40.2, 26.4]
+marmara = [40.8, 28.5]
+bosporus = [41.1, 29.05]
+bosporus_n = [41.4, 29.2]
+black_sea_mid = [43.0, 33.0]
+black_sea_ne = [44.3, 37.5]
+med_central = [35.8, 15.5]
+med_tunisia = [37.4, 11.5]
+med_west = [37.5, 4.0]
+alboran = [36.0, -3.0]
+gibraltar = [35.95, -5.6]
+# Atlántico y Europa del norte
+atl_gib_w = [36.0, -9.0]
+finisterre = [43.5, -10.5]
+biscay_w = [47.5, -7.0]
+channel_w = [49.5, -4.0]
+dover = [51.0, 1.45]
+north_sea_s = [51.9, 3.0]
+german_bight = [54.0, 7.5]
+atl_canary = [30.5, -14.0]
+atl_west_africa = [15.0, -19.0]
+atl_sierra_leone = [7.0, -15.0]
+atl_liberia = [4.0, -10.0]
+gulf_guinea = [3.0, 2.0]
+atl_south = [-15.0, 0.0]
+atl_mid = [28.0, -45.0]
+atl_north = [42.0, -45.0]
+# África austral e Índico
+cape_w = [-34.0, 17.0]
+cape = [-35.2, 18.5]
+agulhas_e = [-35.5, 22.0]
+durban_off = [-30.0, 31.8]
+moz_channel_s = [-25.0, 37.5]
+moz_channel_n = [-15.0, 42.0]
+indian_s = [-30.0, 60.0]
+india_sw = [7.5, 75.5]
+sl_sw = [5.8, 79.9]
+colombo_off = [6.9, 79.6]
+dondra = [5.5, 80.6]
+bay_bengal_s = [5.8, 88.0]
+# Malaca, mar de China y Asia del este
+sumatra_n = [6.3, 94.5]
+malacca_n = [5.2, 98.8]
+malacca = [2.7, 101.0]
+singapore_w = [1.15, 103.6]
+singapore = [1.24, 104.05]
+scs_s = [2.5, 105.5]
+scs_mid = [10.0, 111.0]
+scs_n = [18.0, 114.0]
+taiwan_strait = [24.5, 119.6]
+east_china_sea = [30.0, 123.5]
+yellow_sea = [35.5, 123.5]
+korea_strait = [34.95, 129.25]
+# Américas
+us_gulf_tx = [28.5, -94.0]
+gulf_mex = [26.0, -88.0]
+florida_strait = [24.2, -81.0]
+atl_us_east = [32.0, -76.0]
+yucatan = [21.8, -85.8]
+caribbean_w = [12.0, -80.0]
+anegada = [18.3, -63.9]
+panama_carib = [9.6, -79.9]
+panama = [9.1, -79.7]
+panama_pac = [8.5, -79.5]
+
+# Aristas (ida y vuelta).
+[graph]
+edges = [
+  ["pg_north", "pg_mid"], ["pg_mid", "pg_east"], ["pg_east", "hormuz"], ["hormuz", "gulf_oman"],
+  ["gulf_oman", "arabian_sea_n"], ["arabian_sea_n", "arabian_sea"], ["arabian_sea_n", "arabian_sea_e"],
+  ["arabian_sea_n", "okha_off"], ["okha_off", "gulf_kutch"], ["arabian_sea_e", "okha_off"],
+  ["arabian_sea", "arabian_sea_e"], ["arabian_sea", "aden_east"], ["arabian_sea", "somali_basin"],
+  ["arabian_sea_e", "india_sw"], ["india_sw", "sl_sw"], ["sl_sw", "dondra"], ["sl_sw", "colombo_off"],
+  ["dondra", "bay_bengal_s"], ["bay_bengal_s", "sumatra_n"], ["dondra", "sumatra_n"],
+  ["sumatra_n", "malacca_n"], ["malacca_n", "malacca"], ["malacca", "singapore_w"],
+  ["singapore_w", "singapore"], ["singapore", "scs_s"], ["scs_s", "scs_mid"], ["scs_mid", "scs_n"],
+  ["scs_n", "taiwan_strait"], ["taiwan_strait", "east_china_sea"], ["east_china_sea", "yellow_sea"],
+  ["east_china_sea", "korea_strait"],
+  ["aden_east", "aden_west"], ["aden_west", "bab_el_mandeb"], ["bab_el_mandeb", "red_sea_s"],
+  ["red_sea_s", "red_sea_mid"], ["red_sea_mid", "red_sea_n"], ["red_sea_n", "suez_s"],
+  ["suez_s", "suez"], ["suez", "port_said_n"], ["port_said_n", "med_east"],
+  ["med_east", "med_crete_s"], ["med_crete_s", "med_west_crete"], ["med_west_crete", "myrtoan"],
+  ["myrtoan", "saronic"], ["myrtoan", "aegean_n"], ["aegean_n", "dardanelles"],
+  ["dardanelles", "marmara"], ["marmara", "bosporus"], ["bosporus", "bosporus_n"],
+  ["bosporus_n", "black_sea_mid"], ["black_sea_mid", "black_sea_ne"],
+  ["med_west_crete", "med_central"], ["med_central", "med_tunisia"], ["med_tunisia", "med_west"],
+  ["med_west", "alboran"], ["alboran", "gibraltar"], ["gibraltar", "atl_gib_w"],
+  ["atl_gib_w", "finisterre"], ["finisterre", "biscay_w"], ["biscay_w", "channel_w"],
+  ["channel_w", "dover"], ["dover", "north_sea_s"], ["north_sea_s", "german_bight"],
+  ["atl_gib_w", "atl_canary"], ["atl_canary", "atl_west_africa"],
+  ["atl_west_africa", "atl_sierra_leone"], ["atl_sierra_leone", "atl_liberia"],
+  ["atl_liberia", "gulf_guinea"], ["gulf_guinea", "atl_south"], ["atl_south", "cape_w"],
+  ["cape_w", "cape"], ["cape", "agulhas_e"], ["agulhas_e", "durban_off"],
+  ["durban_off", "moz_channel_s"], ["moz_channel_s", "moz_channel_n"],
+  ["moz_channel_n", "somali_basin"], ["agulhas_e", "indian_s"], ["indian_s", "dondra"],
+  ["atl_mid", "atl_gib_w"], ["atl_mid", "atl_canary"], ["atl_north", "biscay_w"],
+  ["atl_north", "atl_us_east"], ["anegada", "atl_mid"], ["anegada", "caribbean_w"],
+  ["atl_us_east", "florida_strait"], ["florida_strait", "gulf_mex"], ["gulf_mex", "us_gulf_tx"],
+  ["gulf_mex", "yucatan"], ["yucatan", "caribbean_w"], ["caribbean_w", "panama_carib"],
+  ["panama_carib", "panama"], ["panama", "panama_pac"],
+]

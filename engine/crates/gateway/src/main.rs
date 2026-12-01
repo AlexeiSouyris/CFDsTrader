@@ -42,6 +42,8 @@ use cfds_gateway::academy_widgets::{
     self, AcademyDataDeps, PgReleases, WidgetRoute, respond_academy_data, respond_academy_tools,
     respond_widgets,
 };
+use cfds_gateway::ais::{AisConfig, is_ais_route, respond_ais};
+use cfds_gateway::ais_routes::Geo;
 use cfds_gateway::analytics::{AnalyticsConfig, is_analytics_route, respond_analytics};
 use cfds_gateway::auth::{
     AuthIn, HEALTH, MAX_BODY as AUTH_MAX_BODY, gate as auth_gate, is_auth_route, is_exempt,
@@ -138,6 +140,8 @@ const EIA: &str = include_str!("../../../../config/eia.toml");
 const ANALYTICS: &str = include_str!("../../../../config/analytics.toml");
 const CHOKEPOINTS: &str = include_str!("../../../../config/chokepoints.toml");
 const CALENDAR_SURPRISE: &str = include_str!("../../../../config/calendar_surprise.toml");
+const PORTS: &str = include_str!("../../../../config/ports.toml");
+const SEA_LANES: &str = include_str!("../../../../config/sea_lanes.toml");
 const LAB: &str = include_str!("../../../../config/lab.toml");
 const PROPSIM: &str = include_str!("../../../../config/propsim.toml");
 const RESEARCH: &str = include_str!("../../../../config/research.toml");
@@ -178,6 +182,9 @@ struct State {
     analytics_cfg: AnalyticsConfig,
     chokepoints_cfg: ChokepointsConfig,
     vessels_cfg: VesselsConfig,
+    /// Buques AIS del globo (#1033): config, puertos y carriles.
+    ais_cfg: AisConfig,
+    ais_geo: Geo,
     /// Noticias y calendario de la vista Noticias (#600), solo lectura.
     news_cfg: NewsConfig,
     /// Línea de tiempo de eventos del gráfico (#1034), solo lectura.
@@ -960,6 +967,18 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             chrono::Utc::now(),
         )
         .await
+    } else if is_ais_route(req.uri().path()) {
+        respond_ais(
+            &state.source.store,
+            &state.ais_cfg,
+            &state.ais_geo,
+            &state.chokepoints_cfg.chokepoints,
+            req.method().as_str(),
+            req.uri().path(),
+            req.uri().query(),
+            chrono::Utc::now(),
+        )
+        .await
     } else if is_vessels_route(req.uri().path()) {
         respond_vessels(
             &state.source.store,
@@ -1387,6 +1406,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         analytics_cfg: AnalyticsConfig::from_toml(ANALYTICS, EIA)?,
         chokepoints_cfg: ChokepointsConfig::from_toml(GATEWAY, CHOKEPOINTS)?,
         vessels_cfg: VesselsConfig::from_toml(GATEWAY)?,
+        ais_cfg: AisConfig::from_toml(GATEWAY)?,
+        ais_geo: Geo::from_toml(PORTS, SEA_LANES)?,
         news_cfg: NewsConfig::from_toml(GATEWAY)?,
         chart_events_cfg: ChartEventsConfig::from_toml(GATEWAY, CALENDAR_SURPRISE)?,
         ibkr_cfg,

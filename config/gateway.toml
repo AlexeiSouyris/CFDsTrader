@@ -284,6 +284,20 @@ days = 28
 # Minutos hacia atrás: sale la última posición de cada buque visto en esa ventana.
 minutes = 60
 
+# Buques AIS del globo de Energía (#1033): /api/v1/ais/vessels, /track y /status, solo lectura.
+[ais]
+# Minutos hacia atrás: sale la última posición de cada buque visto en esa ventana.
+minutes = 120
+# Horas de trayecto guardado que devuelve /track, y como mucho cuántos puntos (los últimos).
+track_hours = 72
+track_max_points = 600
+# Sin una fila de estado nueva en tantos minutos, el servicio AIS se da por detenido.
+status_stale_minutes = 30
+# «Estuvo en el puerto» = velocidad ≤ esto (nudos) dentro del radio del puerto (origen inferido).
+origin_max_sog = 1.0
+# Horas al ritmo actual solo si el buque va a esta velocidad o más (nudos).
+min_sog_for_hours = 3.0
+
 # Contexto de mercado del Panel (#294): /api/v1/sentiment y /api/v1/analogs, solo lectura.
 [context]
 # Valores del índice de sentimiento que devuelve la historia de un instrumento (los últimos).
