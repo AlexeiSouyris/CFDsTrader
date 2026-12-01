@@ -12,8 +12,10 @@ Contrato: `contracts/calendar_estimate.v1`. Reglas:
 
 import re
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal
+
+from cfds_intel.utc import utc_z
 
 _NUMBER = re.compile(r"^(-?\d+(?:\.\d+)?)([%KMBT]?)$")
 _UNITS = {
@@ -35,10 +37,6 @@ def parse_value(raw: str | None) -> tuple[Decimal, str] | None:
     if m is None:
         return None
     return Decimal(m.group(1)), _UNITS[m.group(2)]
-
-
-def _utc_z(t: datetime) -> str:
-    return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 @dataclass(frozen=True)
@@ -69,13 +67,13 @@ class CalendarEstimate:
             "source": self.source,
             "event": self.event,
             "country": self.country,
-            "scheduled_at": _utc_z(self.scheduled_at),
+            "scheduled_at": utc_z(self.scheduled_at),
             "forecast_raw": self.forecast_raw,
             "previous_raw": self.previous_raw,
             "forecast_value": None if self.forecast_value is None else str(self.forecast_value),
             "previous_value": None if self.previous_value is None else str(self.previous_value),
             "unit": self.unit,
-            "seen_at": _utc_z(self.seen_at),
+            "seen_at": utc_z(self.seen_at),
         }
 
 

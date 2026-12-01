@@ -23,6 +23,7 @@ from decimal import Decimal
 from typing import Protocol
 
 from cfds_intel.news.feeds import NewsItem
+from cfds_intel.utc import utc_z
 
 _NAME = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
 _VERSION = re.compile(r"^[0-9A-Za-z][0-9A-Za-z._+-]{0,63}$")
@@ -107,8 +108,8 @@ class Interpretation:
             "interpretation_id": self.interpretation_id,
             "source": self.source,
             "item_id": self.item_id,
-            "published_at": _utc_z(self.published_at),
-            "interpreted_at": _utc_z(self.interpreted_at),
+            "published_at": utc_z(self.published_at),
+            "interpreted_at": utc_z(self.interpreted_at),
             "interpreter": {
                 "name": info.name,
                 "version": info.version,
@@ -184,7 +185,3 @@ def _check_decimal(name: str, value: object, low: Decimal, high: Decimal) -> Non
         raise InterpretationError(f"{name} {value} tiene más de {_MAX_DECIMALS} decimales")
     if not low <= value <= high:
         raise InterpretationError(f"{name} {value} fuera de [{low}, {high}]")
-
-
-def _utc_z(t: datetime) -> str:
-    return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")

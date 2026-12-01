@@ -44,10 +44,10 @@ from cfds_intel.calendar.official.model import (
     OfficialCalendarError,
     OfficialRelease,
     load_config,
-    utc_z,
 )
 from cfds_intel.calendar.official.pages import PoliteFetcher
 from cfds_intel.calendar.official.store import insert_releases
+from cfds_intel.utc import utc_z
 
 REPO_ROOT = Path(__file__).resolve().parents[5]
 DEFAULT_CONFIG = REPO_ROOT / "config" / "official_calendar.toml"

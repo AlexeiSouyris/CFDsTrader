@@ -30,6 +30,7 @@ from typing import Any
 
 from cfds_intel.calendar.estimates import MAX_RAW, CalendarEstimate, build_estimate
 from cfds_intel.net import https_get
+from cfds_intel.utc import utc_z
 
 _LABEL = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 _COUNTRY = re.compile(r"^[A-Z]{2}$")
@@ -79,10 +80,6 @@ def load_config(text: str) -> CalendarConfig:
     return CalendarConfig(user_agent, timeout, name, url, dict(currencies))
 
 
-def _utc_z(t: datetime) -> str:
-    return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
 @dataclass(frozen=True)
 class EconomicEvent:
     """Un evento de `contracts/economic_event.v1` (siempre de un país: sin `instrument_id`)."""
@@ -105,8 +102,8 @@ class EconomicEvent:
             "country": self.country,
             "instrument_id": None,
             "impact": self.impact,
-            "scheduled_at": _utc_z(self.scheduled_at),
-            "published_at": _utc_z(self.published_at),
+            "scheduled_at": utc_z(self.scheduled_at),
+            "published_at": utc_z(self.published_at),
         }
 
 

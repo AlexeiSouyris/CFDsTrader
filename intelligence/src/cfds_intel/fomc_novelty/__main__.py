@@ -25,7 +25,7 @@ from pathlib import Path
 
 import psycopg
 
-from cfds_intel.calendar.official.model import OfficialCalendarError, utc_z
+from cfds_intel.calendar.official.model import OfficialCalendarError
 from cfds_intel.calendar.official.pages import PoliteFetcher
 from cfds_intel.fomc_novelty.embed import cosine_distance, embed, model_digest
 from cfds_intel.fomc_novelty.model import (
@@ -39,6 +39,7 @@ from cfds_intel.fomc_novelty.model import (
 from cfds_intel.fomc_novelty.series import embedding_rows, word_diff_rows
 from cfds_intel.fomc_novelty.store import insert_rows, statements
 from cfds_intel.fomc_novelty.text import measure
+from cfds_intel.utc import utc_z
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_CONFIG = REPO_ROOT / "config" / "fomc_novelty.toml"

@@ -23,9 +23,11 @@ import re
 import tomllib
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation, localcontext
 from typing import Any
+
+from cfds_intel.utc import utc_z
 
 _NAME = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 _INSTRUMENT = re.compile(r"^[A-Z0-9][A-Z0-9._-]{0,31}$")
@@ -93,7 +95,7 @@ class SentimentIndex:
 
     def to_contract(self) -> dict[str, Any]:
         def utc(t: datetime | None) -> str | None:
-            return None if t is None else t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+            return None if t is None else utc_z(t)
 
         def dec(d: Decimal | None) -> str | None:
             return None if d is None else _plain(d)
@@ -329,5 +331,4 @@ def _years_before(t: datetime, years: int) -> datetime:
 
 def _plain(d: Decimal) -> str:
     """Decimal del contrato: sin exponente y sin "-0"."""
-    text = format(d.normalize() if d != 0 else Decimal(0), "f")
-    return text
+    return format(d.normalize() if d != 0 else Decimal(0), "f")
