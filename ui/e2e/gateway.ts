@@ -97,6 +97,27 @@ function liquidityView(query: URLSearchParams): unknown {
   }
 }
 
+/**
+ * `gateway_chart_events.v1` (#1034): la línea de tiempo de eventos del gráfico, vacía (sin
+ * marcadores: los fixtures no inventan eventos). Repite instrumento, timeframe, fuente y rango.
+ */
+function chartEvents(query: URLSearchParams): unknown {
+  const utc = (v: string | null, fallback: string) =>
+    v ? new Date(v).toISOString().replace('.000Z', 'Z') : fallback
+  return {
+    instrument_id: query.get('instrument') ?? 'MNQ',
+    timeframe: query.get('timeframe') ?? '15m',
+    source: query.get('source') ?? 'ibkr',
+    from: utc(query.get('from'), NOW),
+    to: utc(query.get('to'), NOW),
+    as_of: NOW,
+    generated_at: NOW,
+    move_bars: [1, 4],
+    truncated: false,
+    events: [],
+  }
+}
+
 /** `gateway_ibkr_bars.v1`: velas de MNQ y MES en 15m; otro pedido, sin velas. */
 function ibkrBars(query: URLSearchParams): unknown {
   const instrument = query.get('instrument') ?? 'MNQ'
@@ -317,6 +338,12 @@ export const ROUTES: MockRoute[] = [
     body: () => ibkrWatchlist,
   },
   { path: '/api/v1/ibkr/bars', schema: 'gateway_ibkr_bars.v1.schema.json', body: ibkrBars },
+  // Eventos sobre el gráfico (#1034): sin eventos, con la forma del contrato
+  {
+    path: '/api/v1/chart/events',
+    schema: 'gateway_chart_events.v1.schema.json',
+    body: chartEvents,
+  },
   {
     path: '/api/v1/ibkr/live',
     schema: 'ibkr_live_bar.v1.schema.json',
