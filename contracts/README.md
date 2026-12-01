@@ -143,6 +143,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`replay_order.v1`](replay_order.v1.schema.json) | Replay order v1 | Una entrada que marca el estudiante en el replay de la Academia (#720), con el cursor del momento |
 | [`replay_session.v1`](replay_session.v1.schema.json) | Replay session v1 | Una sesión de replay de la Academia (docs/design/2026-11-academia.md §5, #720) |
 | [`replay_step.v1`](replay_step.v1.schema.json) | Replay step v1 | Las velas nuevas de un paso del replay de la Academia (#720) |
+| [`replay_vwap_answer.v1`](replay_vwap_answer.v1.schema.json) | Replay VWAP answer v1 | La marca del estudiante en un examen VWAP de la Academia (#1089, lección 11.8) |
 | [`risk_preview.v1`](risk_preview.v1.schema.json) | Risk preview v1 | Vista previa de riesgo del laboratorio (docs/design/2026-11-laboratorio.md §4.1, #777) |
 | [`sanctioned_vessel.v1`](sanctioned_vessel.v1.schema.json) | Sanctioned vessel v1 | Un buque de la lista SDN de OFAC (ADR 0024, propuesta; apagado por config/tankers.toml hasta su aprobación) |
 | [`sentiment.v1`](sentiment.v1.schema.json) | Sentiment index v1 | Índice de sentimiento v1 de un instrumento (spec §9.1, #213) |

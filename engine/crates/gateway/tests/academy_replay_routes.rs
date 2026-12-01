@@ -781,3 +781,28 @@ async fn the_flow_exam_of_lesson_11_7_runs_and_is_saved() {
         .await;
     assert_eq!(status, 400);
 }
+
+/// #1089: el examen VWAP de la lección 11.8 necesita `config/vwap.toml` y velas con volumen; con
+/// las velas sin volumen de prueba no hay setups y no se arma (nunca se inventa volumen). La
+/// sesión completa con volumen se prueba en `cfds-academy` (tests/vwap_exam.rs).
+#[tokio::test]
+async fn the_vwap_exam_of_lesson_11_8_needs_its_config_and_volume() {
+    let req = json!({"kind": "vwap", "lesson_id": "11.8", "seed": "3"});
+    let (status, _) = World::with_flow()
+        .post("/api/v1/academy/replay", req.clone())
+        .await;
+    assert_eq!(status, 503, "sin config/vwap.toml");
+    let mut w = World::with_flow();
+    w.deps = std::mem::replace(&mut w.deps, deps(&w.academy))
+        .with_vwap(include_str!("../../../../config/vwap.toml"))
+        .unwrap();
+    let (status, _) = w
+        .post(
+            "/api/v1/academy/replay",
+            json!({"kind": "flow", "lesson_id": "11.8"}),
+        )
+        .await;
+    assert_eq!(status, 400, "11.8 solo tiene examen VWAP");
+    let (status, body) = w.post("/api/v1/academy/replay", req).await;
+    assert_ne!(status, 200, "sin volumen no hay setups: {body}");
+}

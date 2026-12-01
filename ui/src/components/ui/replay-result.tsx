@@ -8,6 +8,7 @@ import { Check, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { FlowResult } from '@/components/ui/replay-flow'
+import { VwapResult } from '@/components/ui/replay-vwap'
 import { dateTimeUtc, decimal, signed } from '@/lib/format'
 import { instrumentLabel, type InstrumentNames } from '@/lib/liquidity-api'
 import type { ExamResult, ExamRule, Outcome, PivotGrade } from '@/lib/replay-contracts'
@@ -27,6 +28,8 @@ const RULE: Record<ExamRule['rule'], string> = {
   judgement_accuracy: 'Juicios de las reglas de Bruni correctos (precisión suficiente)',
   enough_touches: 'Toques del motor suficientes para el examen',
   flow_score: 'Nota de los toques suficiente',
+  enough_setups: 'Setups del motor suficientes para el examen',
+  vwap_score: 'Nota de las marcas del VWAP suficiente',
 }
 
 const PIVOT: Record<PivotGrade['marks'][number]['status'], string> = {
@@ -187,6 +190,12 @@ export function ReplayResult({
       {r.flow && (
         <Part title={`${next()}. Nivel + flujo en cada toque`}>
           <FlowResult g={r.flow} pct={pct} barAt={barAt} />
+        </Part>
+      )}
+
+      {r.vwap && (
+        <Part title={`${next()}. Fade de la desviación VWAP`}>
+          <VwapResult g={r.vwap} pct={pct} barAt={barAt} />
         </Part>
       )}
 

@@ -11,7 +11,8 @@
     "cursor": { "type": "integer", "minimum": 0 },
     "bars": { "description": "Solo las velas que se hicieron visibles en este paso, en orden.", "type": "array", "items": { "$ref": "replay_session.v1.schema.json#/$defs/bar" } },
     "done": { "description": "true si el cursor llegó a la última vela del examen.", "type": "boolean" },
-    "flow": { "description": "Solo en un examen de flujo (#981): el cursor se para en el próximo toque del motor, y esto trae los niveles, el flujo de las velas nuevas y el toque pendiente.", "$ref": "replay_session.v1.schema.json#/$defs/flow" }
+    "flow": { "description": "Solo en un examen de flujo (#981): el cursor se para en el próximo toque del motor, y esto trae los niveles, el flujo de las velas nuevas y el toque pendiente.", "$ref": "replay_session.v1.schema.json#/$defs/flow" },
+    "vwap": { "description": "Solo en un examen VWAP (#1089): los niveles y el VWAP de las velas nuevas.", "$ref": "replay_session.v1.schema.json#/$defs/vwap" }
   },
   "$defs": {
     "request": {

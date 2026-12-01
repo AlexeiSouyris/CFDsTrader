@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/replay_vwap_answer.v1.schema.json",
+  "title": "Replay VWAP answer v1",
+  "description": "La marca del estudiante en un examen VWAP de la Academia (#1089, lección 11.8): respuesta de POST /api/v1/academy/replay/{session_id}/vwap (el pedido es $defs/request). Dice que en la vela del cursor (ya cerrada) el setup del fade de la desviación VWAP es válido, de qué lado, y dónde queda el objetivo. Solo en una vela del examen (no del calentamiento) y una vez por vela. No dice si acertó: eso sale en exam_result.v1 al terminar.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["answer_id", "bar_index", "side", "target"],
+  "properties": {
+    "answer_id": { "description": "Número de la marca dentro de la sesión (1, 2, ...).", "type": "integer", "minimum": 1 },
+    "bar_index": { "description": "La vela marcada (el cursor cuando se marcó).", "type": "integer", "minimum": 0 },
+    "side": { "$ref": "#/$defs/side" },
+    "target": { "description": "El objetivo marcado (precio).", "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" }
+  },
+  "$defs": {
+    "side": { "description": "short: el precio se estiró arriba y el fade va hacia abajo; long: se estiró abajo y va hacia arriba.", "enum": ["short", "long"] },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["side", "target"],
+      "properties": {
+        "side": { "$ref": "#/$defs/side" },
+        "target": { "$ref": "academy_catalog.v1.schema.json#/$defs/decimal" }
+      }
+    }
+  }
+}

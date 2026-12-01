@@ -15,6 +15,7 @@ import { useState, type KeyboardEvent } from 'react'
 import { BruniPractice, BruniResult } from '@/components/ui/replay-bruni'
 import { ReplayChart } from '@/components/ui/replay-chart'
 import { FlowPanel } from '@/components/ui/replay-flow'
+import { VwapPanel } from '@/components/ui/replay-vwap'
 import { LessonExamBanner, LessonVerdict } from '@/components/ui/replay-lesson'
 import { MarkForm, SessionLog, StudyTicket, type Picked } from '@/components/ui/replay-tools'
 import { ReplayResult } from '@/components/ui/replay-result'
@@ -28,6 +29,7 @@ import { GatewayError } from '@/lib/paper-api'
 import { cn } from '@/lib/utils'
 import {
   answerFlow,
+  answerVwap,
   barLabel,
   finishReplay,
   fresh,
@@ -39,6 +41,8 @@ import {
   stepReplay,
   withFlow,
   withStep,
+  withVwap,
+  vwapSeries,
   type Live,
 } from '@/lib/replay-api'
 import type {
@@ -47,6 +51,7 @@ import type {
   OrderRequest,
   ReplayKind,
   SessionRequest,
+  VwapAnswerRequest,
 } from '@/lib/replay-contracts'
 import { LEVEL_NAME } from '@/lib/widget-session-flow-api'
 
@@ -111,6 +116,7 @@ export function ReplayView() {
         cursor: st.cursor,
         done: st.done,
         flow: withFlow(live.flow, st),
+        vwap: withVwap(live.vwap, st),
       })
     })
   const mark = (req: MarkRequest) =>
@@ -132,6 +138,13 @@ export function ReplayView() {
       const a = await answerFlow(live.session.session_id, req)
       const flow = live.flow && { ...live.flow, pending_touch: null }
       setLive({ ...live, answers: [...live.answers, a], flow })
+    })
+
+  const markVwap = (req: VwapAnswerRequest) =>
+    live &&
+    run(async () => {
+      const a = await answerVwap(live.session.session_id, req)
+      setLive({ ...live, vwapAnswers: [...live.vwapAnswers, a] })
     })
 
   const finish = () =>
@@ -203,6 +216,8 @@ export function ReplayView() {
   }
 
   const { session: s, bars, cursor, done, marks, orders, flow, answers, result } = live
+  const vwap = live.vwap ?? null
+  const vwapAnswers = live.vwapAnswers ?? []
   const closed = result !== null
   const lessonId = s.lesson_id
   const total = s.warmup_bars + s.exam_bars
@@ -250,7 +265,7 @@ export function ReplayView() {
             onPick={closed ? undefined : setPicked}
             lines={[
               // examen de flujo: los niveles de sesión que ya formó el motor
-              ...(flow?.levels ?? []).map((l) => ({
+              ...(flow?.levels ?? vwap?.levels ?? []).map((l) => ({
                 price: l.price,
                 label: LEVEL_NAME[l.kind],
                 tone: 'order' as const,
@@ -275,6 +290,7 @@ export function ReplayView() {
                 ),
               ),
             ]}
+            series={vwap ? vwapSeries(vwap, bars) : []}
             points={marks.flatMap((m) =>
               m.bar_index === null
                 ? []
@@ -336,7 +352,16 @@ export function ReplayView() {
                 busy={busy}
               />
             )}
-            {flow ? (
+            {vwap ? (
+              <VwapPanel
+                vwap={vwap}
+                cursor={cursor}
+                warmup={s.warmup_bars}
+                answers={vwapAnswers}
+                busy={busy}
+                onAnswer={(r) => void markVwap(r)}
+              />
+            ) : flow ? (
               <FlowPanel
                 flow={flow}
                 cursor={cursor}
@@ -387,6 +412,9 @@ export function ReplayView() {
         {s.kind === 'flow' &&
           r.flow_touches_per_exam !== undefined &&
           ` En el de nivel + flujo: al menos ${r.flow_touches_per_exam} toques del motor y la nota de los toques al umbral de la Academia.`}
+        {s.kind === 'vwap' &&
+          r.vwap_setups_per_exam !== undefined &&
+          ` En el del VWAP: al menos ${r.vwap_setups_per_exam} setups del motor y la nota de las marcas al umbral de la Academia (umbrales provisorios, a confirmar por el dueño).`}
       </p>
     </section>
   )

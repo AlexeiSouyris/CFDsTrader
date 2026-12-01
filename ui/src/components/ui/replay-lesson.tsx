@@ -25,6 +25,7 @@ const WHAT: Record<ExamKind, string> = {
   bruni:
     'juzgar, vela por vela, cada condición de la estrategia de Bruni; el motor corrige tu lectura contra su «Lente Bruni»',
   flow: 'avanzar por un día de sesión y, en cada toque de un nivel que marca el motor, elegir el nivel y juzgar agotamiento y divergencia del flujo estimado; el motor lo compara con sus marcas',
+  vwap: 'avanzar por un día de sesión con el VWAP y sus bandas y, cuando la vela cerrada llega a la banda de 2σ sobre un nivel, marcar el setup y el objetivo VWAP; el motor lo compara con su definición',
 }
 
 const ERRORS: Record<number, string> = {

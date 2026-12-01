@@ -25,11 +25,12 @@
 #   # unit = "pts"           # solo number, opcional
 #
 # Examen de replay (#759): `exam = "replay"` con `replay_kind = "levels"` (marcar niveles),
-# `"pivots"` (marcar pivotes confirmados, #800), `"trades"` (operar con proceso) o `"flow"` (en cada
-# toque de un nivel de sesión, elegir el nivel y juzgar agotamiento y divergencia, #981), sin
+# `"pivots"` (marcar pivotes confirmados, #800), `"trades"` (operar con proceso), `"flow"` (en cada
+# toque de un nivel de sesión, elegir el nivel y juzgar agotamiento y divergencia, #981) o `"vwap"`
+# (marcar el setup del fade de la desviación VWAP y su objetivo, #1089), sin
 # preguntas. Lo califica el motor al terminar la sesión (exam_result.v1) y el intento queda
 # guardado como evento; la lección se aprueba con el proceso aprobado. Lo usan 4.1 (pivots), 4.2
-# (levels), 7.2 (trades) y 11.7 (flow).
+# (levels), 7.2 (trades), 11.7 (flow) y 11.8 (vwap).
 
 [thresholds]
 # Parámetros EDUCATIVOS, no de trading; el dueño los puede cambiar cuando quiera. Mientras no los
@@ -77,6 +78,14 @@ pivots_per_exam = 5
 # verlos reprueba. Aprueba con esa cantidad y la nota de los toques >= quiz_pass_pct. Aprobado por el
 # dueño el 30-11-2026.
 flow_touches_per_exam = 3
+# Examen VWAP (#1089, lección 11.8). PROVISORIOS, A CONFIRMAR POR EL DUEÑO (propuesta del agente
+# del 01-12-2026; educativos, no de trading). Setups del motor como mínimo en la sesión (un día con
+# menos no se sortea; terminar antes de verlos reprueba): la vela toca un nivel de sesión y su
+# máximo llega a VWAP + vwap_band_sigma × σ (o su mínimo a VWAP − k·σ). El objetivo marcado vale si
+# queda a menos de vwap_target_tolerance_atr × ATR(14) del VWAP de esa vela.
+vwap_setups_per_exam = 2
+vwap_band_sigma = "2"
+vwap_target_tolerance_atr = "0.25"
 # Tolerancia de los niveles marcados contra los del motor, en múltiplos del ATR al cursor.
 level_tolerance_atr = "0.25"
 # Mover el precio para que no se reconozca el año: no (cambia los números redondos). Solo false.
@@ -3716,96 +3725,12 @@ id = "11.8"
 title = "Fade de la desviación VWAP"
 objective = "Ordenar en cuatro pasos (régimen, ubicación, confirmación y objetivo) la idea de ir en contra de un precio muy alejado del VWAP, saber qué respalda la evidencia sobre la gamma y qué datos nos faltan."
 doc = "docs/academia/nivel-11-8-fade-desviacion-vwap.md"
-exam = "quiz"
+# Examen calificado de replay (#1089): un día real de los futuros del período de investigación;
+# se marca en la vela del cursor el setup (banda ≥ 2σ + nivel de sesión) y el objetivo VWAP. Los
+# umbrales de [replay] vwap_* son provisorios, a confirmar por el dueño.
+exam = "replay"
+replay_kind = "vwap"
 unlocks = ["tool.vwap"]
-
-[[lessons.questions]]
-id = "11.8.1"
-kind = "number"
-prompt = "Dos velas cerradas de la sesión: precio típico 6.000 con volumen 1.000 y precio típico 6.010 con volumen 3.000. ¿Cuál es el VWAP?"
-answer = "6007.5"
-tolerance = "0.01"
-unit = "pts"
-
-[[lessons.questions]]
-id = "11.8.2"
-kind = "choice"
-prompt = "¿En qué orden va el checklist del fade de la desviación VWAP?"
-options = [
-  { id = "a", text = "Ubicación, régimen, objetivo y confirmación." },
-  { id = "b", text = "Régimen, ubicación, confirmación y objetivo." },
-  { id = "c", text = "Confirmación, objetivo, régimen y ubicación." },
-  { id = "d", text = "El orden no importa si se cumplen todos." },
-]
-answer = "b"
-
-[[lessons.questions]]
-id = "11.8.3"
-kind = "number"
-prompt = "VWAP 6.000 y σ 12 al cierre de la vela. ¿Desde qué precio el máximo de la vela llega a la banda de +2σ?"
-answer = "6024"
-tolerance = "0.01"
-unit = "pts"
-
-[[lessons.questions]]
-id = "11.8.4"
-kind = "choice"
-prompt = "¿Por qué la gamma positiva de los dealers podría ayudar a que el precio vuelva?"
-options = [
-  { id = "a", text = "Porque al cubrirse venden cuando sube y compran cuando baja, en contra del movimiento." },
-  { id = "b", text = "Porque al cubrirse compran cuando sube y venden cuando baja." },
-  { id = "c", text = "Porque la gamma positiva garantiza que el precio toque el VWAP." },
-  { id = "d", text = "Porque los dealers no se cubren cuando tienen gamma positiva." },
-]
-answer = "a"
-
-[[lessons.questions]]
-id = "11.8.5"
-kind = "choice"
-prompt = "¿Qué encontraron Baltussen, Da, Lammers y Martens (2021) sobre la gamma?"
-options = [
-  { id = "a", text = "Que en la banda de 2σ con gamma positiva el precio vuelve al VWAP." },
-  { id = "b", text = "Que el impulso de la última media hora es mucho más fuerte con gamma negativa y desaparece con gamma positiva." },
-  { id = "c", text = "Que la gamma no tiene ninguna relación con el precio." },
-  { id = "d", text = "Que el VWAP predice el cierre del día." },
-]
-answer = "b"
-
-[[lessons.questions]]
-id = "11.8.6"
-kind = "choice"
-prompt = "Con los datos que tiene hoy la app, ¿qué pasos del checklist se pueden medir de verdad?"
-options = [
-  { id = "a", text = "Los cuatro: régimen, ubicación, confirmación y objetivo." },
-  { id = "b", text = "Ninguno." },
-  { id = "c", text = "La ubicación con niveles de sesión y el objetivo; el régimen (GEX) y la confirmación real (trades uno por uno) no." },
-  { id = "d", text = "Solo el régimen." },
-]
-answer = "c"
-
-[[lessons.questions]]
-id = "11.8.7"
-kind = "choice"
-prompt = "Con las velas del CFD de IG, ¿qué muestra la capa del VWAP?"
-options = [
-  { id = "a", text = "Un VWAP calculado con un volumen estimado." },
-  { id = "b", text = "«Sin volumen: VWAP no disponible»: IG no da volumen y no se inventa." },
-  { id = "c", text = "El promedio simple de los cierres." },
-  { id = "d", text = "El VWAP de los futuros sin avisar." },
-]
-answer = "b"
-
-[[lessons.questions]]
-id = "11.8.8"
-kind = "choice"
-prompt = "Un video muestra diez fades perfectos a la banda de 2σ. ¿Qué te dice sobre la estrategia?"
-options = [
-  { id = "a", text = "Que funciona: diez de diez." },
-  { id = "b", text = "Poco: son ejemplos elegidos; hace falta una prueba pre-registrada con todos los casos y los costos." },
-  { id = "c", text = "Que funciona solo con gamma negativa." },
-  { id = "d", text = "Que el stop no hace falta." },
-]
-answer = "b"
 
 [[lessons]]
 id = "12.1"

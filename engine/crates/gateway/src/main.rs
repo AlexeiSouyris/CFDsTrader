@@ -1122,6 +1122,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         SESSION_FLOW,
         &cfds_market_data::ExchangeCalendar::load(&config_dir(), catalog.exchange_map())?,
     )?
+    .with_vwap(VWAP)?
     .with_bruni(
         &academy_cfg,
         RESEARCH,

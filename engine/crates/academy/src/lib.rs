@@ -31,6 +31,7 @@ pub mod progress;
 pub mod quiz;
 pub mod replay;
 pub mod session_flow;
+pub mod vwap_exam;
 pub mod widgets;
 
 pub use catalog::{AcademyConfig, Catalog, ExamKind, QuestionKind, Thresholds};

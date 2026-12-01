@@ -11,6 +11,7 @@
 //! | `POST /api/v1/academy/replay/{id}/judgements` | `replay_judgement.v1#/$defs/request` → `replay_judgement.v1` (#968) |
 //! | `POST /api/v1/academy/replay/{id}/lens` | → `bruni_lens.v1` con las velas hasta el cursor, sin fechas (#968) |
 //! | `POST /api/v1/academy/replay/{id}/flow` | `replay_flow_answer.v1#/$defs/request` → `replay_flow_answer.v1` (examen de flujo, #981) |
+//! | `POST /api/v1/academy/replay/{id}/vwap` | `replay_vwap_answer.v1#/$defs/request` → `replay_vwap_answer.v1` (examen VWAP, #1089) |
 //! | `POST /api/v1/academy/replay/{id}/finish` | → `exam_result.v1` (y la sesión se cierra) |
 //!
 //! Todas son `POST` con los chequeos de escritura del gateway ([`crate::paper::write_guard`]):
@@ -31,6 +32,7 @@ use cfds_academy::replay::{
     ReplaySession, SessionRequest, StepRequest, open_session,
 };
 use cfds_academy::session_flow::SessionFlowDeps;
+use cfds_academy::vwap_exam::{VwapAnswerRequest, open_vwap_session};
 use cfds_academy::{AcademyConfig, EventBody, ExamKind};
 use cfds_backtest::research::program4::SplitMix64;
 use cfds_backtest::{BacktestConfig, Commission, market_terms_from_catalog};
@@ -131,6 +133,8 @@ pub struct ReplayDeps {
     pub session_flow: Option<SessionFlowDeps>,
     /// La «Lente Bruni» de la práctica de sus reglas (#968); sin esto, sus rutas responden 503.
     pub bruni: Option<LensDeps>,
+    /// `config/vwap.toml` del examen VWAP (#1089); sin esto (o sin `session_flow`), responde 503.
+    pub vwap: Option<cfds_indicators::VwapConfig>,
 }
 
 impl ReplayDeps {
@@ -173,6 +177,7 @@ impl ReplayDeps {
             costs,
             session_flow: None,
             bruni: None,
+            vwap: None,
         })
     }
 
@@ -205,6 +210,12 @@ impl ReplayDeps {
             sources: sources.clone(),
             sessions,
         });
+        Ok(self)
+    }
+
+    /// Suma lo del examen VWAP (#1089): `config/vwap.toml`.
+    pub fn with_vwap(mut self, vwap: &str) -> Result<Self, String> {
+        self.vwap = Some(cfds_indicators::VwapConfig::from_toml(vwap)?);
         Ok(self)
     }
 
@@ -378,6 +389,10 @@ pub async fn respond_replay<B: BarStore, S: AcademyStore>(
             Ok(r) => sessions.with(id, |s| s.answer_flow(r).map(|v| json(&v))),
             Err(reply) => return reply,
         },
+        "vwap" => match parse::<VwapAnswerRequest>(req.body, "replay_vwap_answer") {
+            Ok(r) => sessions.with(id, |s| s.answer_vwap(r).map(|v| json(&v))),
+            Err(reply) => return reply,
+        },
         "finish" => {
             let member = routes.member_id.as_str();
             return finish(bars, store, member, sessions, deps, academy, id, now).await;
@@ -530,6 +545,15 @@ async fn open<B: BarStore>(
             );
         };
         open_flow_session(bars, cfg, &deps.split, flow, r.lesson_id, seed, nanos).await
+    } else if r.kind == ReplayKind::Vwap {
+        // el examen VWAP (#1089) sortea igual que el de flujo y además necesita config/vwap.toml
+        let (Some(flow), Some(vwap)) = (deps.session_flow.as_ref(), deps.vwap.as_ref()) else {
+            return text(
+                503,
+                "el examen VWAP no está disponible (sin config/vwap.toml)",
+            );
+        };
+        open_vwap_session(bars, cfg, &deps.split, flow, vwap, r.lesson_id, seed, nanos).await
     } else {
         open_session(bars, cfg, &deps.split, r.kind, r.lesson_id, seed, nanos).await
     };
