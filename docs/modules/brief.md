@@ -19,4 +19,4 @@ resumen: Brief diario 06:00 UTC: hechos de la base con su fuente y resumen en es
 
 ## Estado
 
-- Hechos, generación, validación, guardado y cron (#1122). Ruta del gateway y vista en la UI: #1123.
+- Hechos, generación, validación, guardado y cron (#1122). Ruta `GET /api/v1/brief` del gateway, vista «Brief diario» (cada `[n]` lleva a su dato y a la vista donde se ve) y mosaico en la Sala de Situación (#1123).

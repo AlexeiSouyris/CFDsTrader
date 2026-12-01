@@ -33,6 +33,7 @@ export const CompetitionView = lazyView(() =>
 export const AcademyView = lazyView(() => import('@/views/academy').then((m) => m.AcademyView))
 export const ReplayView = lazyView(() => import('@/views/replay').then((m) => m.ReplayView))
 export const CrisisView = lazyView(() => import('@/views/crisis').then((m) => m.CrisisView))
+export const BriefView = lazyView(() => import('@/views/brief').then((m) => m.BriefView))
 export const WhatIfView = lazyView(() => import('@/views/whatif').then((m) => m.WhatIfView))
 export const SalaView = lazyView(() => import('@/views/sala').then((m) => m.SalaView))
 
@@ -60,6 +61,7 @@ const ALL_VIEWS = [
   ReplayView,
   CrisisView,
   WhatIfView,
+  BriefView,
   SalaView,
 ]
 

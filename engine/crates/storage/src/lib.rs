@@ -25,6 +25,7 @@ mod chart_events;
 mod chokepoints;
 mod composite_alerts;
 mod crisis_inputs;
+mod daily_briefs;
 mod daily_series;
 mod degree_days;
 mod economic_events;

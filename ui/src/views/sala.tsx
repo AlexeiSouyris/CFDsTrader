@@ -1,7 +1,8 @@
 /**
  * Sala de Situación (#1076): una vista de pared con los paneles que ya existen en mosaico. El globo
  * AIS (chico y de solo mirar), los precios de la lista, los relojes, el estado de los pasos
- * estrechos, su índice de tensión (#1119), lo último de noticias y calendario, el VIX y las alertas de TradingView.
+ * estrechos, su índice de tensión (#1119), lo último de noticias y calendario, el VIX, las alertas
+ * de TradingView y el brief diario (#1123).
  *
  * Un panel tiene el foco (más grande) y el foco rota cada N segundos (se elige y se recuerda en este
  * navegador). Teclado: espacio pausa o sigue, flechas cambian el foco y Esc sale (o deja la
@@ -24,6 +25,7 @@ import { dateTimeUtc, decimal, signed } from '@/lib/format'
 import { instrumentName, useLiquidityView } from '@/lib/liquidity-api'
 import { clockText } from '@/lib/market-clocks'
 import { ibkrSummaries, useMarketSummaries } from '@/lib/market-summary'
+import { briefParagraphs, useBrief } from '@/lib/brief-api'
 import { useCalendar, useNews } from '@/lib/news-api'
 import { useTradingViewAlerts } from '@/lib/tradingview-api'
 import { cn } from '@/lib/utils'
@@ -103,6 +105,7 @@ export function SalaView({ onExit }: { onExit?: () => void }) {
     { id: 'noticias', title: 'Noticias y calendario', body: <NewsTile /> },
     { id: 'riesgo', title: 'VIX y US10Y', body: <RiskTile /> },
     { id: 'alertas', title: 'Alertas de TradingView', body: <AlertsTile /> },
+    { id: 'brief', title: 'Brief diario', body: <BriefTile /> },
   ]
   const n = tiles.length
   const step = (k: number) => setFocus((f) => (f + k + n) % n)
@@ -526,6 +529,26 @@ function RiskTile() {
         </dd>
       </div>
     </dl>
+  )
+}
+
+function BriefTile() {
+  const brief = useBrief()
+  if (brief.status === 'loading') return quiet('Pidiendo el brief…')
+  if (brief.status === 'error') return quiet('Sin brief guardado todavía.')
+  const b = brief.data
+  // Las citas [n] se ven en la vista Brief; acá solo el primer párrafo, sin ellas.
+  const first = (briefParagraphs(b.text)[0] ?? '').replace(/\s*\[\d{1,3}\]/g, '')
+  return (
+    <div className="grid gap-1.5">
+      <p className="line-clamp-6 text-[12.5px] leading-snug">{first}</p>
+      <p className="text-[11px] text-muted-foreground">
+        Brief del {b.brief_date} · {b.generator === 'llm' ? 'modelo local' : 'plantilla'} ·{' '}
+        <a href="#brief" className="underline underline-offset-2">
+          ver con sus fuentes
+        </a>
+      </p>
+    </div>
   )
 }
 
