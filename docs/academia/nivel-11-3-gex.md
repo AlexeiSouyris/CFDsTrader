@@ -82,8 +82,11 @@ Un efecto real en los papers puede no alcanzar para pagar el spread.
 
 ## Interactivo
 
-Solo el diagrama de arriba (corto en gamma empuja, largo en gamma frena): sin datos de opciones no
-hay nada que dibujar con números reales.
+El diagrama de arriba (corto en gamma empuja, largo en gamma frena) y el panel **«GEX del SPX:
+niveles estimados de opciones»** de la vista [Liquidez](#liquidez): barras por strike, régimen y
+niveles, también como líneas sobre US500 y ES. Queda vacío hasta que el dueño apruebe la fuente de
+opciones (ADR 0026); mientras tanto dice «sin foto». Cuando tenga datos, es una estimación con los
+mismos supuestos de esta lección.
 
 ## Ejercicio
 

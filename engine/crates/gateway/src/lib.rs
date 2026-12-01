@@ -47,6 +47,7 @@ pub mod crisis_exam;
 pub mod emotions;
 pub mod energy;
 pub mod fund;
+pub mod gex;
 pub mod ibkr;
 pub mod ibkr_live;
 pub mod journal;
@@ -226,6 +227,9 @@ struct RawConfig {
     /// `[tankers]`: lo lee [`tankers::TankersConfig`] (#1049).
     #[allow(dead_code)]
     tankers: toml::Table,
+    /// `[gex]`: lo lee [`gex::GexConfig`] (#1086).
+    #[allow(dead_code)]
+    gex: toml::Table,
     /// `[ops]`: lo lee [`status::StatusConfig`] (#314).
     #[allow(dead_code)]
     ops: toml::Table,

@@ -35,6 +35,8 @@ import { chartBars } from '@/lib/liquidity-bars'
 import type { LiquidityViewData, SourceChoice, ViewTimeframe } from '@/lib/liquidity-contracts'
 import { LENS_INSTRUMENTS, lensMarks, useBruniLens } from '@/lib/bruni-lens'
 import { absorptionMarks, useAbsorption } from '@/lib/absorption'
+import { gexLines, gexMappedFor, useGex } from '@/lib/gex'
+import { GexPanel } from '@/components/ui/gex-panel'
 import { dateTimeUtc } from '@/lib/format'
 
 /**
@@ -266,6 +268,17 @@ export function LiquidityContent({
     lensSource,
     data.as_of,
   )
+  // Niveles GEX del SPX (#1086): el panel siempre; las líneas, solo si el motor llevó los niveles
+  // a este gráfico (instrumento y fuente) y las pide el usuario.
+  const gex = useGex()
+  const [gexOn, setGexOn] = useState(false)
+  const gexMapped =
+    gex.status === 'ok' ? gexMappedFor(gex.data, data.instrument_id, data.source?.id ?? 'ig') : null
+  const gexSnapshotAt = gex.status === 'ok' ? gex.data.snapshot?.retrieved_at : undefined
+  const refLines =
+    gexOn && gexMapped && gexSnapshotAt
+      ? gexLines(gexMapped).map((l) => ({ ...l, from: gexSnapshotAt }))
+      : undefined
   if (data.as_of === null || data.candles.length === 0)
     return (
       <Note title="Sin datos todavía">
@@ -324,6 +337,7 @@ export function LiquidityContent({
             signals={lens.status === 'ok' ? lensMarks(lens.data) : undefined}
             signalsLabel="setup de la lente Bruni (educativo)"
             absorptions={absorption.status === 'ok' ? absorptionMarks(absorption.data) : undefined}
+            refLines={refLines}
             loadOlder={(before) =>
               fetchOlderBars(data.instrument_id, tf, before, data.source?.id ?? 'ig')
             }
@@ -436,6 +450,25 @@ export function LiquidityContent({
           </ToolLock>
         </Card>
       )}
+
+      <Card
+        n={String(6 + Number(lensAvailable) + Number(absorptionAvailable)).padStart(2, '0')}
+        title="GEX del SPX: niveles estimados de opciones"
+      >
+        <div className="grid gap-3">
+          {gexMapped && (
+            <label className="flex items-center gap-2 text-[12.5px]">
+              <input type="checkbox" checked={gexOn} onChange={(e) => setGexOn(e.target.checked)} />
+              Mostrar los niveles en el gráfico ({gexMapped.target}, base {gexMapped.basis})
+            </label>
+          )}
+          {gex.status === 'loading' && <p className="text-[12.5px]">Pidiendo el GEX…</p>}
+          {gex.status === 'error' && (
+            <p className="text-[12.5px]">No se pudo leer el GEX: {gex.message}</p>
+          )}
+          {gex.status === 'ok' && <GexPanel data={gex.data} />}
+        </div>
+      </Card>
     </div>
   )
 }
