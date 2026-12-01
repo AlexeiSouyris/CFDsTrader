@@ -523,6 +523,35 @@ export const ROUTES: MockRoute[] = [
       mapped: [],
     }),
   },
+  // Grados-día de NOAA CPC (#1130): sin datos, como mientras el ADR 0027 no esté aprobado.
+  {
+    path: '/api/v1/degree-days',
+    schema: 'gateway_degree_days.v1.schema.json',
+    body: () => ({
+      as_of: '2026-11-30T20:00:00Z',
+      region: 'CONUS',
+      normals_period: null,
+      source: 'NOAA Climate Prediction Center (datos diarios preliminares)',
+      note: 'Grados-día ponderados por población. Contexto, no una señal.',
+      last_available_at: null,
+      weeks: [],
+      days: [],
+    }),
+  },
+  // Mercados de predicción (#1130): sin fotos, como mientras el ADR 0028 no esté aprobado.
+  {
+    path: '/api/v1/prediction-markets',
+    schema: 'gateway_prediction_markets.v1.schema.json',
+    body: () => ({
+      as_of: '2026-11-30T20:00:00Z',
+      disclaimer: 'Informativo, no es asesoramiento. No son probabilidades «reales».',
+      max_age_hours: 6,
+      max_spread: '0.1',
+      fed: null,
+      treasury: [],
+      events: [],
+    }),
+  },
   // Buques tanque con carga estimada (#1049): cifras inventadas con la forma del contrato.
   {
     path: '/api/v1/tankers',
