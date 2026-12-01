@@ -18,4 +18,4 @@ resumen: Copiloto local de solo lectura: responde sobre lo que muestran los pane
 
 ## Estado
 
-- Servicio, herramientas, filtros y tests con Ollama y gateway falsos (#1124). Ruta del gateway y panel de chat: #1125.
+- Servicio, herramientas, filtros y tests con Ollama y gateway falsos (#1124). Ruta `POST /api/v1/copilot/chat` del gateway (streaming, límite por minuto) y panel «Copiloto» flotante en la UI (fuera de la Sala), con fuentes enlazadas y oraciones «sin verificar» marcadas (#1125).

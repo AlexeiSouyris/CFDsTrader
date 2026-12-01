@@ -301,6 +301,15 @@ origin_max_sog = 1.0
 # Horas al ritmo actual solo si el buque va a esta velocidad o más (nudos).
 min_sog_for_hours = 3.0
 
+# Copiloto local (#1125): POST /api/v1/copilot/chat reenvía al servicio Python (#1124, [copilot]
+# de config/llm.toml) y devuelve su respuesta en streaming. Solo 127.0.0.1.
+[copilot]
+upstream = "127.0.0.1:8791"
+# Preguntas por minuto para todo el gateway (el modelo local responde una por vez).
+rate_per_minute = 6
+max_body_bytes = 16384
+timeout_secs = 240
+
 # Buques tanque con carga estimada (#1049): /api/v1/tankers sirve la foto más nueva de
 # tanker_estimates de los últimos N minutos (Python la escribe cada hora, #1048).
 [tankers]
@@ -338,4 +347,3 @@ days = 28
 [context]
 # Valores del índice de sentimiento que devuelve la historia de un instrumento (los últimos).
 sentiment_history = 400
-

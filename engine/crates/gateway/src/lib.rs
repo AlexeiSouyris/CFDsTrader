@@ -46,6 +46,7 @@ pub mod chokepoint_tension;
 pub mod chokepoints;
 pub mod composite_alerts;
 pub mod context;
+pub mod copilot;
 pub mod crisis_exam;
 pub mod dark_fleet;
 pub mod degree_days;
@@ -274,6 +275,9 @@ struct RawConfig {
     /// `[absorption]`: lo lee [`absorption::AbsorptionViewConfig`] (#916).
     #[allow(dead_code)]
     absorption: toml::Table,
+    /// `[copilot]`: lo lee [`copilot::CopilotConfig`] (#1125).
+    #[allow(dead_code)]
+    copilot: toml::Table,
 }
 
 #[derive(Deserialize)]
