@@ -65,7 +65,15 @@ type Props = {
   label: string
   motion?: 'full' | 'reduced'
   className?: string
+  /**
+   * Id del paso estrecho a centrar (`chokepoint6`), por ejemplo desde el código `ORMUZ` de la
+   * paleta (#1114). Se centra al cambiar el id o al llegar el paso; `seq` vuelve a centrar el mismo.
+   */
+  focus?: { id: string; seq: number } | null
 }
+
+/** Zoom al centrar un paso estrecho: se ve la región, no solo el punto. */
+const GATE_ZOOM = 6
 
 const RAD = Math.PI / 180
 const ZOOM_MIN = 1
@@ -107,6 +115,7 @@ export function AisGlobe({
   label,
   motion,
   className,
+  focus,
 }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const landCv = useRef<HTMLCanvasElement>(null)
@@ -120,7 +129,7 @@ export function AisGlobe({
     redraw: () => void
     zoomBy: (k: number) => void
     reset: () => void
-    focus: (lon: number, lat: number) => void
+    focus: (lon: number, lat: number, zoom?: number) => void
   }>(null)
   const data = useRef({ vessels, ports, chokepoints, tracks, selected, now })
   const select = useRef(onSelect)
@@ -442,9 +451,9 @@ export function AisGlobe({
         view.current = { yaw: -START.lon * RAD, tilt: START.lat * RAD, zoom: 1.25 }
         redraw(true)
       },
-      focus: (lon, lat) => {
+      focus: (lon, lat, zoom = 8) => {
         const v = view.current
-        view.current = { yaw: -lon * RAD, tilt: lat * RAD, zoom: Math.max(v.zoom, 8) }
+        view.current = { yaw: -lon * RAD, tilt: lat * RAD, zoom: Math.max(v.zoom, zoom) }
         redraw(true)
         wantDetail()
       },
@@ -574,6 +583,26 @@ export function AisGlobe({
     const v = selected ? vessels.find((x) => x.mmsi === selected) : null
     if (v) api.current?.focus(v.lon, v.lat)
   }, [selected, vessels])
+
+  // Un paso estrecho pedido (código `ORMUZ` de la paleta, #1114): se centra una vez por pedido,
+  // cuando el paso ya está en la lista. `data-center` deja ver el centro pedido (pruebas y QA).
+  const gateFocused = useRef<string | null>(null)
+  useEffect(() => {
+    if (!focus) return
+    const key = `${focus.id}#${focus.seq}`
+    if (gateFocused.current === key) return
+    const c = chokepoints.find((x) => x.id === focus.id)
+    if (!c) return
+    gateFocused.current = key
+    if (api.current) api.current.focus(c.lon, c.lat, GATE_ZOOM)
+    else
+      view.current = {
+        yaw: -c.lon * RAD,
+        tilt: c.lat * RAD,
+        zoom: Math.max(view.current.zoom, GATE_ZOOM),
+      }
+    if (wrap.current) wrap.current.dataset.center = `${c.lon},${c.lat}`
+  }, [focus, chokepoints])
 
   const btn =
     'grid size-8 place-items-center rounded-md border border-white/15 bg-black/55 text-white/85 backdrop-blur transition-colors hover:bg-black/75 hover:text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'

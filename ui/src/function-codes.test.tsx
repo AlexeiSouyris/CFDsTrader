@@ -1,9 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import App from '@/App'
 import { findCode, FUNCTION_CODES, parseCode } from '@/lib/function-codes'
-import { clearFocusedChart, focusedChart } from '@/lib/terminal-focus'
+import {
+  clearFocusedChart,
+  clearFocusedChokepoint,
+  focusedChart,
+  focusedChokepoint,
+} from '@/lib/terminal-focus'
 
 const CATALOG = ['US100', 'DE40', 'US500']
 
@@ -11,6 +16,7 @@ describe('códigos de función (#1075)', () => {
   afterEach(() => {
     localStorage.clear()
     clearFocusedChart()
+    clearFocusedChokepoint()
     history.replaceState(null, '', '/')
   })
 
@@ -77,6 +83,22 @@ describe('códigos de función (#1075)', () => {
     fireEvent.change(input, { target: { value: 'EST' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(location.hash).toBe('#estudios')
+  })
+
+  it('`ORMUZ` abre Energía con el globo centrado en el estrecho (#1114)', async () => {
+    render(<App initialStage="app" />)
+    fireEvent.keyDown(window, { key: 'k', metaKey: true })
+    const input = screen.getByRole('combobox', { name: 'Buscar' })
+    fireEvent.change(input, { target: { value: 'ORMUZ' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(location.hash).toBe('#energia')
+    await waitFor(() =>
+      expect(document.querySelector('[data-ais-globe]')).toHaveAttribute(
+        'data-center',
+        '56.4,26.6',
+      ),
+    )
+    expect(focusedChokepoint()).toBeNull()
   })
 
   it('`GP DE40` abre Gráficos con DE40', () => {

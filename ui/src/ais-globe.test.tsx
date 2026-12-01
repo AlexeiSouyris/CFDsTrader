@@ -29,6 +29,9 @@ import {
 } from '@/lib/ais-contracts'
 import type { GatewayChokepoints } from '@/lib/chokepoints-contracts'
 import { clearRemoteCache } from '@/lib/liquidity-api'
+import { act } from 'react'
+import { clearFocusedChokepoint, focusChokepoint } from '@/lib/terminal-focus'
+import { AisGlobe } from '@/components/ui/ais-globe/ais-globe'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -392,6 +395,41 @@ function gateway(over: Record<string, () => Response> = {}) {
 }
 
 describe('EnergyRoutes con el globo AIS', () => {
+  it('la prop focus centra el globo en el paso, y espera a que el paso llegue (#1114)', () => {
+    const gate = { id: 'chokepoint1', name: 'Canal de Suez', lon: 32.4, lat: 30.4 }
+    const props = {
+      vessels: [],
+      ports: [],
+      tracks: new Map(),
+      selected: null,
+      onSelect: () => {},
+      now: 0,
+      label: 'globo',
+      motion: 'reduced' as const,
+      focus: { id: 'chokepoint1', seq: 0 },
+    }
+    const { container, rerender } = render(<AisGlobe {...props} chokepoints={[]} />)
+    const globe = container.querySelector('[data-ais-globe]')!
+    expect(globe).not.toHaveAttribute('data-center') // sin el paso, no se inventa un centro
+    rerender(<AisGlobe {...props} chokepoints={[{ ...gate, state: 'normal' }]} />)
+    expect(globe).toHaveAttribute('data-center', '32.4,30.4')
+  })
+
+  it('con Energía abierta, el código de la paleta mueve el globo a otro paso (#1114)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('x', { status: 503 })) as unknown as typeof fetch,
+    )
+    render(<EnergyRoutes motion="reduced" />)
+    const globe = document.querySelector('[data-ais-globe]')!
+    expect(globe).not.toHaveAttribute('data-center')
+    act(() => focusChokepoint('chokepoint5'))
+    expect(globe).toHaveAttribute('data-center', '101.4,2.6')
+    act(() => focusChokepoint('chokepoint6'))
+    expect(globe).toHaveAttribute('data-center', '56.4,26.6')
+    clearFocusedChokepoint()
+  })
+
   it('sin gateway: los pasos en su lugar, sin cifras ni buques inventados', async () => {
     vi.stubGlobal(
       'fetch',
