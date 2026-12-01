@@ -1,8 +1,8 @@
 # 0024 – Lista OFAC SDN para marcar buques sancionados
 
-- **Estado:** propuesta — pendiente de aprobación del dueño
+- **Estado:** aprobada
 - **Fecha:** 2026-12-01
-- **Aprobada por:** (pendiente; mientras el dueño construya solo, la aprueba el dueño. Ver `CLAUDE.md`, modo de un solo constructor). **Nada de este ADR habilita dinero real ni órdenes reales.**
+- **Aprobada por:** el dueño (Alexei), 01-12-2026: «Apruebo el ADR 0024» (tarjeta, 01-12-2026). Modo de un solo constructor (`CLAUDE.md`). **Nada de este ADR habilita dinero real ni órdenes reales.**
 - **Issue:** #1047. Código: #1048 (ingesta), #1049 (gateway y panel). Épica de ideas: #1031.
 - **Relacionados:** [ADR 0022](0022-buques-de-energia-ais.md) (AIS de AISStream, de donde salen IMO y MMSI), [ADR 0021](0021-eia-energia-semanal.md) (EIA).
 
@@ -34,7 +34,7 @@ Se elige **Tanker Tracker**: usa nuestra misma fuente AIS, sus cálculos son chi
 | Hora de publicación | Se usa `Last-Modified` de la respuesta como `available_at` (§5b: la marca vale desde que la lista estuvo publicada, no desde antes) |
 | Términos | Es una publicación del gobierno federal de EE. UU. **Los términos legales los revisa el dueño**; acá no se da nada por aprobado |
 
-## Decisión (propuesta)
+## Decisión
 
 1. Leer la lista SDN una vez por día desde la URL de arriba, solo en la máquina de datos, y guardar **solo las filas de buques** (nombre, programas, tipo, IMO, MMSI, `available_at`, `retrieved_at`). No se guarda el archivo entero.
 2. Cruzar con los buques del AIS (ADR 0022): primero por **IMO**; por **MMSI** solo cuando ninguno de los dos lados tiene IMO que lo contradiga (los MMSI se reasignan; los IMO no).

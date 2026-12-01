@@ -30,12 +30,11 @@ version = 1
 log_floor = "0.01"
 
 [pass]
-# PROPUESTA, a confirmar por el dueño (#1040): aprueba con todas las preguntas respondidas y un
-# Brier medio mejor o igual que el de repartir parejo (brier_skill >= 0). Mientras no lo confirme,
-# la UI lo muestra como provisorio.
+# Aprobado por el dueño el 01-12-2026 («Mejor que 50/50 (propuesta)», #1040): aprueba con todas las
+# preguntas respondidas y un Brier medio mejor o igual que el de repartir parejo (brier_skill >= 0).
 min_brier_skill = "0"
 require_all_answered = true
-provisional = true
+provisional = false
 
 # ---------------------------------------------------------------------------------------------
 [[events]]
