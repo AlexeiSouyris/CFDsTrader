@@ -22,10 +22,12 @@ use cfds_core::InstrumentId;
 use cfds_ibkr::Trip;
 use cfds_ibkr::live::{BarUpdate, LiveBar, LiveTimeframe};
 use cfds_ibkr::live_feed::{FeedStatus, LiveSink, QuoteInfo};
-use chrono::{DateTime, SecondsFormat, Utc};
+use chrono::{DateTime, Utc};
 use hyper::body::{Bytes, Frame};
 use serde::Serialize;
 use tokio::sync::{mpsc, watch};
+
+use crate::utc_secs;
 
 pub const LIVE: &str = "/api/v1/ibkr/live";
 
@@ -145,19 +147,15 @@ impl LiveHub {
             contract: quote.contract.clone(),
             forming: is_forming,
             bar: bar.map(bar_out),
-            generated_at: now.to_rfc3339_opts(SecondsFormat::Secs, true),
+            generated_at: utc_secs(now),
         }
     }
 }
 
-fn utc(t: DateTime<Utc>) -> String {
-    t.to_rfc3339_opts(SecondsFormat::Secs, true)
-}
-
 fn bar_out(b: &LiveBar) -> LiveBarOut {
     LiveBarOut {
-        start: utc(b.start),
-        end: utc(b.end()),
+        start: utc_secs(b.start),
+        end: utc_secs(b.end()),
         open: b.open.to_string(),
         high: b.high.to_string(),
         low: b.low.to_string(),

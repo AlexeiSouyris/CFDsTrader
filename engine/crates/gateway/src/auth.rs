@@ -19,13 +19,13 @@
 //!   `tailscale serve`).
 
 use cfds_auth::{Auth, AuthError, AuthStore, EnrollFinish, Gate, LoginRequest, Status};
-use chrono::{DateTime, SecondsFormat, Utc};
+use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use serde_json::json;
 
-use crate::Reply;
 use crate::paper::{HttpIn, token_guard, write_guard};
 use crate::tradingview::RateLimiter;
+use crate::{Reply, text, utc_secs};
 
 /// Prefijo de las rutas del ingreso.
 pub const AUTH_PREFIX: &str = "/api/v1/auth/";
@@ -52,17 +52,9 @@ pub fn is_exempt(path: &str) -> bool {
 /// `GET /api/v1/health`.
 pub fn respond_health(method: &str) -> Reply {
     if method == "GET" || method == "HEAD" {
-        text_reply(200, "ok")
+        text(200, "ok")
     } else {
-        text_reply(405, "método no permitido")
-    }
-}
-
-fn text_reply(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
+        text(405, "método no permitido")
     }
 }
 
@@ -72,10 +64,6 @@ fn json_reply(status: u16, value: &serde_json::Value) -> Reply {
         content_type: "application/json",
         body: value.to_string(),
     }
-}
-
-fn utc(t: DateTime<Utc>) -> String {
-    t.to_rfc3339_opts(SecondsFormat::Secs, true)
 }
 
 /// El cuerpo `auth_error.v1`.
@@ -187,10 +175,10 @@ fn auth_error(e: AuthError) -> AuthReply {
                         "Demasiados intentos fallidos. Probá de nuevo después de las {} UTC.",
                         until.format("%H:%M")
                     ),
-                    "locked_until": utc(until),
+                    "locked_until": utc_secs(until),
                 }),
             ),
-            Some(format!("ingreso bloqueado hasta {}", utc(until))),
+            Some(format!("ingreso bloqueado hasta {}", utc_secs(until))),
         ),
         AuthError::NotEnrolled => (
             error(
@@ -244,7 +232,7 @@ fn status_json(s: &Status, login_available: bool) -> serde_json::Value {
         "enrolled": s.enrolled,
         "required": s.required,
         "signed_in": s.session_expires_at.is_some(),
-        "session_expires_at": s.session_expires_at.map(utc),
+        "session_expires_at": s.session_expires_at.map(utc_secs),
         "login_available": login_available,
     })
 }
@@ -289,11 +277,11 @@ pub async fn respond_auth<S: AuthStore>(
         "status" | "login" | "enroll/start" | "enroll/finish" | "logout" | "logout_all"
     );
     if !known {
-        return text_reply(404, "no encontrado").into();
+        return text(404, "no encontrado").into();
     }
     let want = if route == "status" { "GET" } else { "POST" };
     if req.method != want {
-        return text_reply(405, "método no permitido").into();
+        return text(405, "método no permitido").into();
     }
     if route == "status" {
         return match auth.status(cookie, now).await {
@@ -380,7 +368,7 @@ pub async fn respond_auth<S: AuthStore>(
                     match auth.login(&r, now).await {
                         Ok(s) => with_session(
                             &s.token,
-                            json!({ "signed_in": true, "session_expires_at": utc(s.expires_at) }),
+                            json!({ "signed_in": true, "session_expires_at": utc_secs(s.expires_at) }),
                         ),
                         Err(e) => auth_error(e),
                     }
@@ -420,7 +408,7 @@ pub async fn respond_auth<S: AuthStore>(
                             &d.session.token,
                             json!({
                                 "recovery_codes": d.recovery_codes,
-                                "session_expires_at": utc(d.session.expires_at),
+                                "session_expires_at": utc_secs(d.session.expires_at),
                             }),
                         ),
                         Err(e) => auth_error(e),

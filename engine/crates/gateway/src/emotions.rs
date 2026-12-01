@@ -15,7 +15,7 @@ use cfds_core::{EmotionalState, InstrumentId};
 use cfds_storage::PgStore;
 use chrono::{DateTime, Utc};
 
-use crate::Reply;
+use crate::{Reply, text};
 
 const PATH: &str = "/api/v1/emotions";
 
@@ -38,14 +38,6 @@ impl EmotionStore for PgStore {
 /// `true` si la ruta es de este módulo.
 pub fn is_emotions_route(path: &str) -> bool {
     path == PATH
-}
-
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
 }
 
 /// Atiende `GET /api/v1/emotions`. Solo `GET`.

@@ -15,10 +15,10 @@ use std::future::Future;
 
 use cfds_core::{EconomicEvent, NewsInterpretation};
 use cfds_storage::{NewsItemRow, OfficialReleaseRow, PgStore};
-use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::Reply;
+use crate::{Reply, text, utc};
 
 const NEWS: &str = "/api/v1/news";
 const CALENDAR: &str = "/api/v1/calendar";
@@ -156,10 +156,6 @@ impl NewsSource for PgStore {
     }
 }
 
-fn utc(t: DateTime<Utc>) -> String {
-    t.to_rfc3339_opts(SecondsFormat::AutoSi, true)
-}
-
 /// Una noticia como `contracts/news_item.v1`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct NewsItemOut {
@@ -274,26 +270,8 @@ fn valid_feed(s: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
-fn json<T: Serialize>(v: &T) -> Reply {
-    match serde_json::to_string(v) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: no se pudieron serializar las noticias: {e}");
-            text(500, "error interno")
-        }
-    }
+fn json<T: serde::Serialize>(v: &T) -> Reply {
+    crate::json(v, "no se pudieron serializar las noticias")
 }
 
 fn internal(e: String) -> Reply {

@@ -17,7 +17,7 @@ use cfds_storage::PgStore;
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
 
-use crate::Reply;
+use crate::{Reply, text};
 
 /// `[context]` de `config/gateway.toml`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -94,26 +94,8 @@ pub fn is_context_route(path: &str) -> bool {
     matches!(path, "/api/v1/sentiment" | "/api/v1/analogs")
 }
 
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
 fn json<T: serde::Serialize>(v: &T) -> Reply {
-    match serde_json::to_string(v) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: no se pudo serializar el contexto: {e}");
-            text(500, "error interno")
-        }
-    }
+    crate::json(v, "no se pudo serializar el contexto")
 }
 
 fn internal(e: String) -> Reply {

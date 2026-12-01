@@ -29,7 +29,7 @@ use rust_decimal::Decimal;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::{Reply, param};
+use crate::{Reply, param, text};
 
 const WEBHOOK: &str = "/api/v1/tradingview/webhook";
 const ALERTS: &str = "/api/v1/tradingview/alerts";
@@ -208,26 +208,8 @@ pub fn is_tradingview_route(path: &str) -> bool {
     path == WEBHOOK || path == ALERTS
 }
 
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
 fn json<T: serde::Serialize>(v: &T) -> Reply {
-    match serde_json::to_string(v) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: tradingview: no se pudo serializar: {e}");
-            text(500, "error interno")
-        }
-    }
+    crate::json(v, "tradingview: no se pudo serializar")
 }
 
 /// El cuerpo de `tradingview_webhook.v1`.

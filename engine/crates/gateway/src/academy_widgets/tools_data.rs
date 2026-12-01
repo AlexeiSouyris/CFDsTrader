@@ -30,7 +30,7 @@ use chrono::{DateTime, Duration, NaiveDate, Utc};
 use rust_decimal::Decimal;
 use serde::Serialize;
 
-use crate::{Reply, param};
+use crate::{Reply, param, text};
 
 const PREFIX: &str = "/api/v1/academy/tools/";
 const ROUTES: [&str; 6] = [
@@ -235,14 +235,6 @@ impl DailyStore for PgStore {
             .await
             .map_err(|e| e.to_string())?;
         Ok((ind, ter))
-    }
-}
-
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
     }
 }
 

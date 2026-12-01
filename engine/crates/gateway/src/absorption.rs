@@ -32,7 +32,7 @@ use cfds_storage::{CandleFeed, IbkrFeed, PgStore};
 use chrono::{DateTime, Days, NaiveDate, SecondsFormat, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::{Reply, param, parse_before};
+use crate::{Reply, param, parse_before, text};
 
 pub const PATH: &str = "/api/v1/absorption";
 
@@ -140,14 +140,6 @@ struct View<'a> {
     provisional: bool,
     params: Params,
     events: &'a [Absorption],
-}
-
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
 }
 
 /// El nombre de un tipo en su contrato (`snake_case` de serde).

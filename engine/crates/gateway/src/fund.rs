@@ -13,7 +13,7 @@ use std::future::Future;
 use cfds_fund::pg::PgFund;
 use cfds_fund::{FundConfig, Record, summary};
 
-use crate::Reply;
+use crate::{Reply, text};
 
 const SUMMARY: &str = "/api/v1/fund";
 const MOVEMENTS: &str = "/api/v1/fund/movements";
@@ -34,26 +34,8 @@ pub fn is_fund_route(path: &str) -> bool {
     matches!(path, SUMMARY | MOVEMENTS)
 }
 
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
 fn json<T: serde::Serialize>(v: &T) -> Reply {
-    match serde_json::to_string(v) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: no se pudo serializar el fondo: {e}");
-            text(500, "error interno")
-        }
-    }
+    crate::json(v, "no se pudo serializar el fondo")
 }
 
 /// Atiende las rutas del fondo. Solo `GET`. Un historial inválido es un error interno: no se

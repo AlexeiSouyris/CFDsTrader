@@ -14,7 +14,7 @@ use std::future::Future;
 use cfds_journal::pg::PgJournal;
 use serde_json::Value;
 
-use crate::Reply;
+use crate::{Reply, text, valid_instrument};
 
 const EXPERIMENTS: &str = "/api/v1/ml/experiments";
 
@@ -41,24 +41,6 @@ impl MlExperimentSource for PgJournal {
 /// `true` si la ruta es de este módulo.
 pub fn is_ml_route(path: &str) -> bool {
     path == EXPERIMENTS
-}
-
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
-/// Mismo formato que `instrument_id` en `ml_experiment_entry.v1`.
-fn valid_instrument(s: &str) -> bool {
-    (1..=32).contains(&s.len())
-        && s.bytes()
-            .next()
-            .is_some_and(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
-        && s.bytes()
-            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b"._-".contains(&b))
 }
 
 /// `Ok(None)` sin parámetros; `Ok(Some(id))` con `instrument=<id>` válido y nada más.

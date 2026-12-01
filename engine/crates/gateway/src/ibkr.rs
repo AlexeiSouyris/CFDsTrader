@@ -23,10 +23,10 @@ use cfds_ibkr::load::complete_prefix_by;
 use cfds_market_data::SessionOffsets;
 use cfds_market_data::session_day::{change, change_pct, session_date, session_start};
 use cfds_storage::{IbkrBarRow, IbkrSeries, PgStore};
-use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::Reply;
+use crate::{Reply, text, utc, utc_secs};
 
 const BARS: &str = "/api/v1/ibkr/bars";
 const WATCHLIST: &str = "/api/v1/ibkr/watchlist";
@@ -201,10 +201,6 @@ fn series(row: &IbkrBarRow) -> IbkrSeries<'_> {
     }
 }
 
-fn utc(t: DateTime<Utc>) -> String {
-    t.to_rfc3339_opts(SecondsFormat::AutoSi, true)
-}
-
 /// Una vela como `contracts/ibkr_bar.v1`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BarOut {
@@ -225,7 +221,7 @@ pub struct BarOut {
 impl From<IbkrBarRow> for BarOut {
     fn from(r: IbkrBarRow) -> Self {
         Self {
-            start: r.start.to_rfc3339_opts(SecondsFormat::Secs, true),
+            start: utc_secs(r.start),
             open: r.open.to_string(),
             high: r.high.to_string(),
             low: r.low.to_string(),
@@ -335,26 +331,8 @@ pub fn is_ibkr_route(path: &str) -> bool {
     matches!(path, BARS | WATCHLIST)
 }
 
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
-fn json<T: Serialize>(v: &T) -> Reply {
-    match serde_json::to_string(v) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: no se pudieron serializar las velas de IBKR: {e}");
-            text(500, "error interno")
-        }
-    }
+fn json<T: serde::Serialize>(v: &T) -> Reply {
+    crate::json(v, "no se pudieron serializar las velas de IBKR")
 }
 
 fn internal(e: String) -> Reply {

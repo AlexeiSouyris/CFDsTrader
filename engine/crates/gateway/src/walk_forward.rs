@@ -14,7 +14,7 @@ use std::future::Future;
 use cfds_journal::WalkForwardReport;
 use cfds_journal::pg::PgJournal;
 
-use crate::Reply;
+use crate::{Reply, text, valid_instrument};
 
 const LATEST: &str = "/api/v1/walk_forward";
 const BY_ID: &str = "/api/v1/walk_forward/";
@@ -49,36 +49,8 @@ pub fn is_walk_forward_route(path: &str) -> bool {
     path == LATEST || path.starts_with(BY_ID)
 }
 
-fn text(status: u16, body: &str) -> Reply {
-    Reply {
-        status,
-        content_type: "text/plain; charset=utf-8",
-        body: body.to_owned(),
-    }
-}
-
 fn json<T: serde::Serialize>(v: &T) -> Reply {
-    match serde_json::to_string(v) {
-        Ok(body) => Reply {
-            status: 200,
-            content_type: "application/json",
-            body,
-        },
-        Err(e) => {
-            eprintln!("gateway: no se pudo serializar el walk-forward: {e}");
-            text(500, "error interno")
-        }
-    }
-}
-
-/// Mismo formato que `instrument_id` en los contratos.
-fn valid_instrument(s: &str) -> bool {
-    (1..=32).contains(&s.len())
-        && s.bytes()
-            .next()
-            .is_some_and(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
-        && s.bytes()
-            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b"._-".contains(&b))
+    crate::json(v, "no se pudo serializar el walk-forward")
 }
 
 /// Mismo formato que `report_id` en `walk_forward_report.v1`.
