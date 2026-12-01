@@ -137,6 +137,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`paper_comparison.v1`](paper_comparison.v1.schema.json) | Paper comparison v1 | Comparación de paper trading (registro del broker simulado) contra el backtest del mismo período, sobre las mismas velas cerradas y la misma config (fase 8, #3… |
 | [`pine_export.v1`](pine_export.v1.schema.json) | Pine export v1 | Respuesta de GET /api/v1/pine del gateway (#944) |
 | [`position.v1`](position.v1.schema.json) | Position v1 | Una posición abierta del broker simulado (fase 7, #278), valuada al cierre de la última vela (as_of) |
+| [`prediction_market_quote.v1`](prediction_market_quote.v1.schema.json) | Prediction market quote v1 | Foto de un mercado binario (Sí/No) de Kalshi o Polymarket tal como lo publica su API pública, a la hora de nuestra lectura (ADR 0028, #1129) |
 | [`prop_rules.v1`](prop_rules.v1.schema.json) | Prop firm rules v1 | Reglas de una cuenta fondeada (docs/design/2026-11-academia.md §6.1, #802) |
 | [`prop_sim_request.v1`](prop_sim_request.v1.schema.json) | Prop firm simulation request v1 | Pedido del simulador de cuentas fondeadas (docs/design/2026-11-academia.md §6.2, #802 y #803) |
 | [`prop_sim_result.v1`](prop_sim_result.v1.schema.json) | Prop firm simulation result v1 | Resultado del simulador de cuentas fondeadas (docs/design/2026-11-academia.md §6.2, #802 y #803) |
@@ -417,6 +418,17 @@ Entre el gateway (`cfds_gateway::auth`, con la lógica en `cfds-auth`) y la UI. 
 - Los escribe Python (`python -m cfds_intel.degree_days`, solo con `CFDS_DATA_MACHINE=1`). **Apagado** (`config/degree_days.toml`, `enabled = false`) hasta que el dueño apruebe el ADR 0027.
 - **Anti look-ahead:** `available_at` = hora de nuestra lectura (NOAA no documenta la de publicación). Un `CHECK` impide que sea anterior a las 08:00 UTC del día siguiente a `date`.
 - Tabla de **solo agregar** (`infra/migrations/0070_degree_days.sql`, trigger): si NOAA cambia un día (datos preliminares), va otra fila con otra `available_at`.
+
+### Mercados de predicción (ADR 0028 en propuesta, #1129)
+
+| Contrato | Tabla | Contenido |
+|---|---|---|
+| `prediction_market_quote.v1` | `prediction_market_quotes` | Foto de un mercado binario de Kalshi o Polymarket: `venue`, `market_id`, `event_id`, `event_title`, `question`, `label`, `tag`, regla de strike (Kalshi), `close_time`, `yes_bid`, `yes_ask`, `last_price` (strings decimales de 0 a 1), `volume`, `open_interest`, `source_updated_at` y `retrieved_at`. |
+
+- Los escribe Python (`python -m cfds_intel.prediction_markets`, solo con `CFDS_DATA_MACHINE=1`). **Apagado** (`config/prediction_markets.toml`) hasta que el dueño apruebe el ADR 0028. Solo datos públicos, nunca se opera.
+- **Anti look-ahead:** la foto vale desde `retrieved_at` (hora de nuestra lectura); nunca se rellena el pasado.
+- Tabla de **solo agregar** (`infra/migrations/0071_prediction_markets.sql`, trigger); solo la retención (`SET LOCAL cfds.pm_retention = 'on'`, filas de más de 30 días) borra.
+- La probabilidad implícita la calcula el gateway. Informativo, no asesoramiento.
 
 ### Pasos estrechos de energía (ADR 0022, #995)
 
