@@ -50,6 +50,7 @@ import {
   type ChartMode,
 } from '@/components/ui/chart-measure'
 import { DrawingInput, DrawingShapes } from '@/components/ui/chart-drawings'
+import { ChartEventsMenu, ChartEventsStrip } from '@/components/ui/chart-events'
 import { ChartFollower } from '@/components/ui/chart-follower'
 import { ChartNavBar, ViewportLive } from '@/components/ui/chart-nav-bar'
 import { matchRange, useChartNav, useViewport, type HistoryState } from '@/components/ui/chart-nav'
@@ -88,6 +89,12 @@ import { useChartTools } from '@/lib/use-chart-tools'
 import { useCoarsePointer } from '@/lib/use-coarse-pointer'
 import { useElementWidth } from '@/lib/use-element-width'
 import { useToolLock } from '@/lib/academy-locks'
+import {
+  groupByBar,
+  useChartEvents,
+  useEventKinds,
+  type ChartEventsQuery,
+} from '@/lib/chart-events'
 import { cn } from '@/lib/utils'
 import { mergeBars, type ChartBar, type ChartTimeframe } from '@/lib/liquidity-bars'
 import type { OlderPage } from '@/lib/liquidity-api'
@@ -282,6 +289,7 @@ export function LiquidityChart({
   onDrawToolChange,
   syncCursor,
   ohlc = false,
+  events,
   className,
 }: {
   instrument: string
@@ -362,6 +370,11 @@ export function LiquidityChart({
   syncCursor?: CursorSync
   /** OHLC de la vela bajo el cursor en la cabecera (#581, Terminal); sin esto, como siempre */
   ohlc?: boolean
+  /**
+   * Línea de tiempo de eventos (#1034): de qué instrumento, timeframe y fuente de velas pedirlos
+   * al motor. Sin esto (o con un timeframe que el motor no mide), no hay marcas ni menú.
+   */
+  events?: Omit<ChartEventsQuery, 'from' | 'to'>
   className?: string
 }) {
   const ranges = RANGES[timeframe]
@@ -538,6 +551,21 @@ export function LiquidityChart({
   const [picked, setPicked] = useState<string | null>(null)
   const selected = drawings.some((d) => d.id === picked) ? picked : null
   const startMs = useMemo(() => all.map((bar) => Date.parse(bar.start)), [all])
+
+  // Línea de tiempo de eventos (#1034): del inicio de la primera vela al cierre de la última cerrada
+  const [eventKinds, toggleEventKind] = useEventKinds()
+  const eventsRemote = useChartEvents(
+    events && closedN > 0
+      ? { ...events, from: all[0].start, to: new Date(ends[closedN - 1]).toISOString() }
+      : null,
+  )
+  const eventGroups = useMemo(
+    () =>
+      eventsRemote.status === 'ok' && Array.isArray(eventsRemote.data?.events)
+        ? groupByBar(eventsRemote.data.events, startMs, ends, eventKinds)
+        : [],
+    [eventsRemote, startMs, ends, eventKinds],
+  )
   const anchorX = (p: Anchor, m: { start: number; slot: number }) =>
     (posAt(startMs, ends, Date.parse(p.t)) - m.start) * m.slot
   const focusChart = () => svgRef.current?.focus({ preventScroll: true })
@@ -715,6 +743,9 @@ export function LiquidityChart({
         available={layers !== null}
         locks={toolLocks}
       />
+      {events && (
+        <ChartEventsMenu kinds={eventKinds} onToggle={toggleEventKind} remote={eventsRemote} />
+      )}
     </div>
   )
 
@@ -1475,6 +1506,7 @@ export function LiquidityChart({
             />
           )}
         </svg>
+        {events && <ChartEventsStrip vp={vp} groups={eventGroups} plotW={plotW} top={top} />}
         {/* arriba a la izquierda, uno debajo del otro: la etiqueta de la vela en formación y el
             botón de borrar el dibujo elegido (antes se pisaban, #580) */}
         {(forming || selected) && (
