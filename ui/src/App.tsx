@@ -43,6 +43,7 @@ import {
   ProposalsView,
   ReplayView,
   CrisisView,
+  WhatIfView,
   ResearchView,
   StudiesView,
   TerminalView,
@@ -324,6 +325,7 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
                   {view === 'academia' && <AcademyView />}
                   {view === 'replay' && <ReplayView />}
                   {view === 'crisis' && <CrisisView />}
+                  {view === 'ysi' && <WhatIfView />}
                   {view === 'glosario' && <GlossaryView />}
                   {view === NOT_FOUND && <NotFound onHome={() => select(HOME_VIEW)} />}
                 </div>

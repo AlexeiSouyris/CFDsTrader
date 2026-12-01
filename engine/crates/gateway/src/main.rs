@@ -99,6 +99,7 @@ use cfds_gateway::ui::{
 };
 use cfds_gateway::vessels::{VesselsConfig, is_vessels_route, respond_vessels};
 use cfds_gateway::walk_forward::{is_walk_forward_route, respond_walk_forward};
+use cfds_gateway::whatif::{is_whatif_route, respond_whatif};
 use cfds_gateway::{GatewayConfig, PgSource, Reply, ViewAnalysis, read_only_url, respond};
 use cfds_ibkr::IbkrConfig;
 use cfds_ibkr::live_feed::FeedStatus;
@@ -455,6 +456,31 @@ async fn replay_reply(state: &State, req: Request<Incoming>) -> Reply {
     .await
 }
 
+/// ¿Y si…? (#1041): el riesgo es el de `config/risk.toml` (el mismo del Laboratorio).
+async fn whatif_reply(state: &State, req: Request<Incoming>) -> Reply {
+    let max = state.paper_cfg.max_body_bytes;
+    let (method, path, token, content_type, body) = match read_request(state, req, max).await {
+        Ok(r) => r,
+        Err(reply) => return reply,
+    };
+    respond_whatif(
+        &state.source.store,
+        state.paper.as_ref(),
+        &state.lab.risk,
+        state.token.as_deref(),
+        max,
+        HttpIn {
+            method: &method,
+            path: &path,
+            token: token.as_deref(),
+            content_type: content_type.as_deref(),
+            body: &body,
+        },
+        chrono::Utc::now(),
+    )
+    .await
+}
+
 /// Exámenes de crisis (#1040).
 async fn crisis_reply(state: &State, req: Request<Incoming>) -> Reply {
     let max = state.crisis_deps.max_body_bytes;
@@ -795,6 +821,8 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
         replay_reply(&state, req).await
     } else if is_crisis_route(req.uri().path()) {
         crisis_reply(&state, req).await
+    } else if is_whatif_route(req.uri().path()) {
+        whatif_reply(&state, req).await
     } else if cfds_gateway::absorption::is_absorption_route(req.uri().path()) {
         let store = cfds_gateway::absorption::PgAbsorption {
             store: &state.source.store,

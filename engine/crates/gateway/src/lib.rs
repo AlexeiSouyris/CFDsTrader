@@ -68,6 +68,7 @@ pub mod tradingview;
 pub mod ui;
 pub mod vessels;
 pub mod walk_forward;
+pub mod whatif;
 
 use std::future::Future;
 use std::net::SocketAddr;

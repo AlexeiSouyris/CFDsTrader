@@ -33,7 +33,7 @@ describe('todas las vistas a dos toques (#618)', () => {
       within(learn)
         .getAllByRole('link')
         .map((a) => a.textContent),
-    ).toEqual(['Academia', 'Replay', 'Examen de crisis', 'Glosario'])
+    ).toEqual(['Academia', 'Replay', 'Examen de crisis', '¿Y si…?', 'Glosario'])
     fireEvent.click(within(dialog).getByRole('link', { name: 'Panel' }))
     expect(location.hash).toBe('#panel')
     expect(screen.getByRole('heading', { level: 1, name: 'Panel' })).toBeInTheDocument()

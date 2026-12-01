@@ -4,6 +4,7 @@
 
 pub mod config;
 pub mod drill;
+pub mod stress;
 
 use cfds_core::InstrumentId;
 use cfds_market_data::InstrumentSpec;

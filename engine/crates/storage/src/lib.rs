@@ -49,6 +49,7 @@ mod tankers;
 pub mod test_db;
 mod tradingview_alerts;
 mod vessels;
+mod whatif_reports;
 
 pub use ais::{AisStaticRow, AisTrackRow, AisVesselRow, ChokepointAisStatusRow};
 pub use chart_events::{EiaReleaseRow, GdeltBatchCount};

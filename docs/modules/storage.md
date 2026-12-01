@@ -14,6 +14,7 @@ resumen: Esquema y migraciones de PostgreSQL, escritura idempotente y publicaci�
 - escritura idempotente de velas
 - publicación de velas cerradas en Redis Streams
 - lecturas de los exámenes de crisis (`crisis_inputs.rs`, #1040): diarias de los futuros (`futures_bars_1d`), VIX y Tesoro por hora de publicación, primer dato de cada fuente
+- lectura del último informe de ¿Y si…? (`whatif_reports.rs`, #1041)
 - lectura de los cierres publicados del VIX (`vix_closes`, #491)
 - lectura de las interpretaciones de noticias del stream `news_interpretations.v1` sin perder ni repetir entre reinicios (`NewsInterpretationConsumer`, #197)
 - eventos de los trabajos del laboratorio en Redis Streams (`LabStream`, #775): `lab_jobs.v1.<job_id>`, una entrada por `lab_job_event.v1` con ID `<seq>-0` (sin duplicados), vencimiento con `EXPIRE`; lo publica el `lab_worker` y el gateway lo lee con `XREAD BLOCK` para el SSE. PostgreSQL (`lab_job_events`) es la fuente de verdad
