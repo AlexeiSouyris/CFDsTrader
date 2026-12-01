@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/prediction_market_quote.v1.schema.json",
+  "title": "Prediction market quote v1",
+  "description": "Foto de un mercado binario (Sí/No) de Kalshi o Polymarket tal como lo publica su API pública, a la hora de nuestra lectura (ADR 0028, #1129). Una fila de prediction_market_quotes. Los precios van de 0 a 1 (dólares por contrato que paga 1); la probabilidad implícita la calcula el gateway. Solo se agrega (con retención). Lo escribe Python (cfds_intel.prediction_markets); es informativo, no entra al puntaje y no es asesoramiento.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "venue", "market_id", "event_id", "event_title", "question", "label", "tag",
+    "strike_type", "floor_strike", "cap_strike", "close_time",
+    "yes_bid", "yes_ask", "last_price", "volume", "open_interest",
+    "source_updated_at", "retrieved_at"
+  ],
+  "properties": {
+    "venue": { "enum": ["kalshi", "polymarket"] },
+    "market_id": {
+      "description": "Kalshi: ticker del mercado (KXFED-26DEC-T4.25). Polymarket: id del mercado.",
+      "type": "string", "minLength": 1, "maxLength": 200
+    },
+    "event_id": {
+      "description": "Kalshi: event_ticker. Polymarket: slug del evento.",
+      "type": "string", "minLength": 1, "maxLength": 300
+    },
+    "event_title": { "type": "string", "maxLength": 500 },
+    "question": { "type": "string", "minLength": 1, "maxLength": 1000 },
+    "label": {
+      "description": "Kalshi: yes_sub_title. Polymarket: groupItemTitle.",
+      "type": ["string", "null"], "maxLength": 300
+    },
+    "tag": {
+      "description": "Kalshi: la serie de config (KXFED). Polymarket: el slug de la etiqueta de config.",
+      "type": "string", "pattern": "^[A-Za-z0-9_-]{1,60}$"
+    },
+    "strike_type": {
+      "description": "Solo Kalshi: greater, less, between, etc. (tal como viene).",
+      "type": ["string", "null"], "maxLength": 40
+    },
+    "floor_strike": { "$ref": "#/$defs/decimal_or_null" },
+    "cap_strike": { "$ref": "#/$defs/decimal_or_null" },
+    "close_time": { "$ref": "#/$defs/time_or_null" },
+    "yes_bid": { "$ref": "#/$defs/price" },
+    "yes_ask": { "$ref": "#/$defs/price" },
+    "last_price": { "$ref": "#/$defs/price" },
+    "volume": { "$ref": "#/$defs/decimal_or_null" },
+    "open_interest": { "$ref": "#/$defs/decimal_or_null" },
+    "source_updated_at": { "$ref": "#/$defs/time_or_null" },
+    "retrieved_at": {
+      "description": "Hora (UTC) en que terminó nuestra lectura de esa plataforma: la foto vale desde ahí (CLAUDE.md §5b).",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  },
+  "$defs": {
+    "price": {
+      "description": "Precio del Sí, de 0 a 1, como string decimal exacto; null si la API no lo trae.",
+      "type": ["string", "null"],
+      "pattern": "^(0(\\.\\d+)?|1(\\.0+)?)$"
+    },
+    "decimal_or_null": {
+      "type": ["string", "null"],
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    },
+    "time_or_null": {
+      "type": ["string", "null"],
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    }
+  }
+}

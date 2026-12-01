@@ -90,6 +90,7 @@ Todos los mensajes entre capas están definidos en `contracts/`.
 | [models](modules/models.md) | `intelligence/cfds_intel/models` | Python | Modelos PyTorch de predicción y su entrenamiento (ML v1, solo informativo). | en curso (#399) |
 | [news](modules/news.md) | `intelligence/cfds_intel/news` | Python | Ingesta de noticias en tiempo real, resumen e interpretación (positivo/negativo, impacto). | hecho |
 | [phase4b](modules/phase4b.md) | `intelligence/cfds_intel/phase4b` | Python | Reporte de aprobación de la fase 4b: cada capa contra no usarla, sin fuga entre períodos. | en curso (#221) |
+| [prediction_markets](modules/prediction_markets.md) | `intelligence/cfds_intel/prediction_markets` | Python | Fotos horarias de mercados binarios públicos de Kalshi (serie KXFED) y Polymarket (etiquetas), solo lectura e informativas. | en curso (#1129), apagado hasta aprobar el ADR 0028 |
 | [rates](modules/rates.md) | `intelligence/cfds_intel/rates` | Python | Tipos de referencia diarios de la financiación nocturna (€STR, EFFR, SOFR) y tipo de cambio EUR/USD. | hecho |
 | [sentiment](modules/sentiment.md) | `intelligence/cfds_intel/sentiment` | Python | Fuentes de sentimiento con su hora de publicación real (ADR 0004): COT e índice de sentimiento. | hecho |
 | [tankers](modules/tankers.md) | `intelligence/cfds_intel/tankers` | Python | Buques tanque del AIS: carga estimada por calado, posible almacenamiento flotante y cruce con la lista SDN de OFAC (apagado hasta el ADR 0024). | en curso (#1048) |
