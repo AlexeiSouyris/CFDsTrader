@@ -14,6 +14,7 @@ import { chartBars, type ChartBar } from '@/lib/liquidity-bars'
 import type {
   GatewayInstruments,
   LiquidityViewData,
+  SessionVwap,
   SourceChoice,
   ViewSource,
   ViewTimeframe,
@@ -47,7 +48,7 @@ export const fetchLiquidityView = (
   )
 
 /** Una página de velas más viejas con su bloque `analysis` (índices de `bars`), si lo trae. */
-export type OlderPage = { bars: ChartBar[]; analysis?: ChartAnalysis }
+export type OlderPage = { bars: ChartBar[]; analysis?: ChartAnalysis; vwap?: SessionVwap }
 
 /**
  * Velas cerradas antes de `before` (#401), para el gráfico que se desplaza al pasado, con las
@@ -62,6 +63,7 @@ export const fetchOlderBars = (
   fetchLiquidityView(instrument, timeframe, undefined, source, before).then((data) => ({
     bars: chartBars(data),
     analysis: data.analysis,
+    vwap: data.vwap,
   }))
 
 export type Remote<T> =

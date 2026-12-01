@@ -188,6 +188,25 @@ export type LiquidityViewData = {
    * velas de IG; los índices se refieren a `candles`
    */
   analysis?: ChartAnalysis
+  /**
+   * opcional en el contrato (#1087): VWAP de sesión con bandas (`session_vwap.v1`), en 15m y 1h;
+   * con `status` 'ok', un punto por vela de `candles`
+   */
+  vwap?: SessionVwap
+}
+
+/** Un punto de `session_vwap.v1`: VWAP, σ y las bandas VWAP ± k·σ de cada k de `bands`. */
+export type VwapPoint = { vwap: string; sd: string; upper: string[]; lower: string[] }
+
+/** `session_vwap.v1` (#1087): lo calcula el motor; la UI solo lo dibuja. */
+export type SessionVwap = {
+  exchange: string | null
+  anchor: 'session_open'
+  price: 'hlc3'
+  bands: string[]
+  min_bars: number
+  status: 'ok' | 'no_volume' | 'no_session'
+  points: (VwapPoint | null)[]
 }
 
 /** `instrument.v1` */

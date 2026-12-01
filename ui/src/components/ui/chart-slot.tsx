@@ -105,6 +105,7 @@ export function SlotChart({
       imbalance={view?.imbalance ?? []}
       signals={slot.source === 'ejemplo' ? CHART_SIGNALS : []}
       analysis={view?.analysis}
+      vwap={view?.vwap}
       loadOlder={slot.loadOlder}
       height={height}
       ruler={ruler}

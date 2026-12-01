@@ -320,6 +320,7 @@ export function LiquidityContent({
             fvgs={data.fvgs}
             imbalance={data.imbalance}
             analysis={data.analysis}
+            vwap={data.vwap}
             signals={lens.status === 'ok' ? lensMarks(lens.data) : undefined}
             signalsLabel="setup de la lente Bruni (educativo)"
             absorptions={absorption.status === 'ok' ? absorptionMarks(absorption.data) : undefined}
