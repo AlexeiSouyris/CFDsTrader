@@ -50,6 +50,7 @@ import { useDismiss } from '@/lib/floating'
 import { FUNCTION_CODES, parseCode, type CodeAction } from '@/lib/function-codes'
 import {
   focusChart,
+  focusChokepoint,
   focusContext,
   focusInstrument,
   focusTimeframe,
@@ -1106,6 +1107,8 @@ function CommandPalette({
         window.setTimeout(() => jumpToEl(headingStarting('Barrido de variantes')), 50)
         return
       case 'chokepoint': {
+        // el globo se centra en el paso (#1114) y la tabla baja hasta su fila
+        focusChokepoint(a.id)
         onSelect('energia')
         const re = new RegExp(a.match, 'i')
         window.setTimeout(

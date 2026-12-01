@@ -62,7 +62,7 @@ export const FUNCTION_CODES: readonly FunctionCode[] = [
     code,
     usage: code,
     title: `Globo en ${c.name}`,
-    help: `Abre Energía con el globo de buques en ${c.name}: su estado según el AIS y sus tránsitos. Contexto, no señal.`,
+    help: `Abre Energía con el globo de buques centrado en ${c.name}: su estado según el AIS y sus tránsitos. Contexto, no señal.`,
     arg: 'none',
     action: () => ({ kind: 'chokepoint', ...c }),
   })),

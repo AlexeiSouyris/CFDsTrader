@@ -20,6 +20,7 @@ import type { AisVessel, ChokepointState, GatewayAisTrack } from '@/lib/ais-cont
 import { useChokepoints } from '@/lib/chokepoints-api'
 import type { ChokepointData, GatewayChokepoints } from '@/lib/chokepoints-contracts'
 import { dateTimeUtc, dateUtc, decimal } from '@/lib/format'
+import { CHOKEPOINT_EVENT, clearFocusedChokepoint, focusedChokepoint } from '@/lib/terminal-focus'
 import { cn } from '@/lib/utils'
 
 const FILTER_KEY = 'cfds.energy.ais.filters'
@@ -143,6 +144,21 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
   const [selected, setSelected] = useState<string | null>(null)
   const [tracks, setTracks] = useState<Map<string, GatewayAisTrack>>(() => new Map())
   const [trackErrors, setTrackErrors] = useState<ReadonlySet<string>>(() => new Set())
+  // Paso pedido por la paleta (`ORMUZ`…, #1114): pendiente al montar o evento si ya estaba abierta.
+  const [gateFocus, setGateFocus] = useState<{ id: string; seq: number } | null>(() => {
+    const id = focusedChokepoint()
+    return id ? { id, seq: 0 } : null
+  })
+  useEffect(() => {
+    clearFocusedChokepoint()
+    const on = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail
+      clearFocusedChokepoint()
+      setGateFocus((f) => ({ id, seq: (f?.seq ?? 0) + 1 }))
+    }
+    window.addEventListener(CHOKEPOINT_EVENT, on)
+    return () => window.removeEventListener(CHOKEPOINT_EVENT, on)
+  }, [])
 
   const all = useMemo(() => (ships.status === 'ok' ? ships.data.vessels : []), [ships])
   const vessels = useMemo(() => all.filter((v) => enabled.has(filterOf(v))), [all, enabled])
@@ -344,6 +360,7 @@ export function EnergyRoutes({ motion }: { motion?: 'full' | 'reduced' }) {
             onSelect={setSelected}
             now={now}
             motion={motion}
+            focus={gateFocus}
             label="Globo con los buques AIS por categoría, los puertos y los pasos estrechos coloreados por su estado"
             className="max-h-[44rem]"
           />

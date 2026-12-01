@@ -83,3 +83,23 @@ export const focusedContext = (): string | null => pendingContext
 export function clearFocusedContext() {
   pendingContext = null
 }
+
+/**
+ * El paso estrecho que la paleta pide centrar en el globo AIS de Energía (`ORMUZ`, `SUEZ`…,
+ * #1114): mismo patrón que el gráfico (pendiente al montar o evento si Energía ya está abierta).
+ * Es el id de `/api/v1/ais/status` (`chokepoint6`).
+ */
+export const CHOKEPOINT_EVENT = 'cfdstrader:focus-chokepoint'
+
+let pendingChokepoint: string | null = null
+
+export function focusChokepoint(id: string) {
+  pendingChokepoint = id
+  window.dispatchEvent(new CustomEvent<string>(CHOKEPOINT_EVENT, { detail: id }))
+}
+
+export const focusedChokepoint = (): string | null => pendingChokepoint
+
+export function clearFocusedChokepoint() {
+  pendingChokepoint = null
+}
