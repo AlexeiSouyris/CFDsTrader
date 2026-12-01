@@ -32,6 +32,8 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`academy_tool_r.v1`](academy_tool_r.v1.schema.json) | Academy tool R v1 | El conversor puntos ↔ dinero ↔ R de la lección 7.1 de la Academia (#925) |
 | [`academy_tool_streak.v1`](academy_tool_streak.v1.schema.json) | Academy tool streak v1 | El simulador de una mala racha de la lección 7.4 de la Academia (#925) |
 | [`academy_tool_trend.v1`](academy_tool_trend.v1.schema.json) | Academy tool trend v1 | La prueba R016 para la lección 10.5 de la Academia (#925) |
+| [`ais_position.v1`](ais_position.v1.schema.json) | AIS position v1 | Una posición de un buque de carga o tanque (tipos AIS entre ship_type_min y ship_type_max de config/chokepoints.toml) dentro del radio de un paso estrecho o de… |
+| [`ais_vessel_static.v1`](ais_vessel_static.v1.schema.json) | AIS vessel static v1 | Los datos estáticos declarados de un buque (ShipStaticData de AISStream.io) y la categoría que le da Python (cfds_intel.chokepoints.classify, umbrales de [ais.… |
 | [`analog_report.v1`](analog_report.v1.schema.json) | Analog report v1 | Análogos históricos de la última ventana de un índice (spec §13, #148, #294) |
 | [`auth_enroll.v1`](auth_enroll.v1.schema.json) | Auth enroll v1 | El alta de la cuenta del dueño desde la UI (#960), en dos pedidos con el código de un solo uso que imprime auth_enroll en el Mac mini |
 | [`auth_error.v1`](auth_error.v1.schema.json) | Auth error v1 | El cuerpo JSON de un rechazo del ingreso (#960) |
@@ -51,6 +53,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`change_vote.v1`](change_vote.v1.schema.json) | Change vote v1 | El voto de un miembro sobre una propuesta de cambio (change_proposal.v1, fase 8b, #327) |
 | [`change_vote_status.v1`](change_vote_status.v1.schema.json) | Change vote status v1 | Estado de una propuesta de cambio (change_proposal.v1) en un momento, contando sus votos (change_vote.v1) con las reglas de config/votes.toml (spec §1.2) |
 | [`chart_export.v1`](chart_export.v1.schema.json) | Chart export v1 | Lo que el motor exporta para la verificación visual y la comparación con una referencia (ROADMAP 3b, #81) |
+| [`chokepoint_ais_status.v1`](chokepoint_ais_status.v1.schema.json) | Chokepoint AIS status v1 | El estado de un paso estrecho según el AIS en vivo, calculado por Python (cfds_intel.chokepoints.status, [ais.status] de config/chokepoints.toml, #1032) |
 | [`chokepoint_conflict_count.v1`](chokepoint_conflict_count.v1.schema.json) | Chokepoint conflict count v1 | Cuántos eventos de conflicto de GDELT (tabla gdelt_events, ADR 0020) hubo cerca de un paso estrecho en una ventana de días, calculado por Python (ADR 0022 §1,… |
 | [`chokepoint_transit_day.v1`](chokepoint_transit_day.v1.schema.json) | Chokepoint transit day v1 | Un día de tránsitos por un paso estrecho según IMF PortWatch (Daily_Chokepoints_Data), tal como lo leyó la ingesta (ADR 0022 §3 y §4, #995) |
 | [`cloud_sync_run.v1`](cloud_sync_run.v1.schema.json) | Cloud sync run v1 | Una fila de auditoría de la sincronización de un solo sentido Mac mini → Supabase (ADR 0019 fase 3b, #962) |
@@ -142,7 +145,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`treasury_yield.v1`](treasury_yield.v1.schema.json) | Treasury yield v1 | Un rendimiento diario de la curva par del Tesoro de EE |
 | [`variance_sim_report.v1`](variance_sim_report.v1.schema.json) | Variance simulation report v1 | Informe del simulador de varianza (docs/design/2026-11-laboratorio.md §4.2, #801) |
 | [`variance_sim_request.v1`](variance_sim_request.v1.schema.json) | Variance simulation request v1 | Pedido del simulador de varianza (docs/design/2026-11-laboratorio.md §4.2, #801) |
-| [`vessel_position.v1`](vessel_position.v1.schema.json) | Vessel position v1 | Una posición de un buque tanque (tipo AIS 80 a 89) dentro del radio de un paso estrecho, leída de AISStream.io (ADR 0022 §1, §3 y §5, fase 2, #1000, #1016) |
+| [`vessel_position.v1`](vessel_position.v1.schema.json) | Vessel position v1 | Congelado desde #1032 |
 | [`vix_daily.v1`](vix_daily.v1.schema.json) | VIX daily v1 | Un día del Cboe Volatility Index (VIX) |
 | [`walk_forward_report.v1`](walk_forward_report.v1.schema.json) | Walk-forward report v1 | Evaluación de la Fase 5 (ROADMAP, #298) de un instrumento |
 <!-- indice-de-contratos:fin -->
@@ -387,7 +390,10 @@ Entre el gateway (`cfds_gateway::auth`, con la lógica en `cfds-auth`) y la UI. 
 | `chokepoint_transit_day.v1` | `chokepoint_transit_days` | Un día de IMF PortWatch por paso: `chokepoint_id` (`portid`), `portname`, `date`, `n_tanker`, `n_total`, `capacity_tanker` (toneladas métricas), `available_at` (primera vez que nuestra descarga vio esa versión) y `source_url`. |
 | `chokepoint_conflict_count.v1` | `chokepoint_conflict_counts` | Eventos de conflicto de GDELT en los países ribereños de un paso en los últimos `window_days`: `computed_at`, `countries` (FIPS), `quad_classes` y `n_events`. |
 | `gateway_chokepoints.v1` | `GET /api/v1/chokepoints` | Los pasos de `config/chokepoints.toml` con sus últimos días de PortWatch y su último conteo de GDELT, para el globo de la pestaña Energía. |
-| `vessel_position.v1` | `vessel_positions` | Una posición de un buque tanque (tipo AIS 80 a 89) dentro del radio de un paso, de AISStream (fase 2): `mmsi`, `imo`, `name`, `ship_type`, `chokepoint_id`, `lat`, `lon`, `sog`, `cog`, `draught`, `destination` y `available_at` (hora de recepción). Se guarda desde el permiso de AISStream (ADR 0022), con retención y tope de disco de `config/chokepoints.toml`. |
+| `ais_position.v1` | `ais_positions` | Una posición de un buque de carga o tanque en el radio de un paso o en una ruta clave (#1032): `mmsi`, `ship_type`, `zone_id`, `chokepoint_id`, `lat`, `lon`, `sog`, `cog`, `heading`, `nav_status`, `available_at`. Retención y submuestreo de `config/chokepoints.toml`. |
+| `ais_vessel_static.v1` | `ais_vessel_statics` | Datos estáticos declarados (nombre, IMO, eslora, manga, calado, destino, ETA con año inferido) y la categoría estimada con su confianza y su base (#1032). Una fila nueva solo cuando algo cambia. |
+| `chokepoint_ais_status.v1` | `chokepoint_ais_status` | Estado de cada paso según el AIS en vivo frente a su propia línea base: `normal`, `reducido`, `casi_cerrado` o `sin_datos`, con la incertidumbre (`share_as_low`) y la frescura de la fuente (#1032). |
+| `vessel_position.v1` | `vessel_positions` | **Congelado desde #1032** (sus filas pasaron a `ais_positions`). Una posición de un buque tanque (tipo AIS 80 a 89) dentro del radio de un paso, de AISStream (fase 2): `mmsi`, `imo`, `name`, `ship_type`, `chokepoint_id`, `lat`, `lon`, `sog`, `cog`, `draught`, `destination` y `available_at` (hora de recepción). Se guarda desde el permiso de AISStream (ADR 0022), con retención y tope de disco de `config/chokepoints.toml`. |
 | `gateway_vessels.v1` | `GET /api/v1/vessels` | La última posición de cada buque tanque en los últimos minutos, para el globo. |
 
 - Los escribe Python (`cfds_intel.chokepoints`); el gateway solo lee. La UI no calcula nada.

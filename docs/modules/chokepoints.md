@@ -3,7 +3,7 @@ modulo: chokepoints
 ruta: `intelligence/cfds_intel/chokepoints`
 lenguaje: Python
 estado: en curso (#996)
-resumen: Buques tanque por día (IMF PortWatch) y eventos de conflicto cerca (GDELT) en los pasos estrechos de energía (ADR 0022), sin mirar el futuro.
+resumen: Buques tanque por día (IMF PortWatch), conflicto cerca (GDELT) y buques AIS en vivo por categoría con el estado de cada paso (ADR 0022), sin mirar el futuro.
 ---
 
 # chokepoints
@@ -15,7 +15,8 @@ resumen: Buques tanque por día (IMF PortWatch) y eventos de conflicto cerca (GD
 - Si PortWatch responde un error o una fila rara (paso o nombre que no coincide, cifra negativa o faltante), no guarda nada y sale con 1.
 - Conteo de eventos de conflicto de GDELT por paso (`python -m cfds_intel.chokepoints conflict`): eventos de `gdelt_events` con `quad_class` de la config y `available_at` en los últimos `window_days`, cuyo país del hecho está entre los ribereños del paso. Guarda en `chokepoint_conflict_counts` (`chokepoint_conflict_count.v1`). "Cerca" es por país, no por radio: `gdelt_events` no tiene coordenadas.
 - Fase 2 (#1000, #1016): `python -m cfds_intel.chokepoints ais --serve`, servicio launchd `com.cfdstrader.ais` (`infra/scripts/install_ais_service.sh`), WebSocket a AISStream.io desde el servidor. Se queda con buques tanque (tipo AIS 80 a 89, de `ShipStaticData`) dentro de `radius_km` de cada paso, como mucho una posición por buque cada `sample_minutes`, y guarda cada `flush_secs` en `vessel_positions` (`vessel_position.v1`, migración 0063, solo agregar). Retención `retention_days` (único borrado permitido, con llave) y tope `max_table_mb` (pasado el tope deja de guardar y avisa). Se reconecta solo con espera creciente. Sin `AISSTREAM_API_KEY` no se conecta. `ais --seconds N` es una prueba que no guarda.
-- **No** calcula promedios ni cambios. Es contexto: no suma al puntaje. Cita: "International Monetary Fund, PortWatch, Daily Chokepoint Transit Calls and Trade Volume Estimates".
+- #1032: el servicio guarda también cargueros (tipos `ship_type_min` a `ship_type_max`, hoy 70 a 89) y las rutas clave `[[ais.lane]]`, en `ais_positions` (`ais_position.v1`, migración 0064; `vessel_positions` queda congelada). Datos estáticos con categoría estimada (`classify.py`: tipo AIS, después eslora/manga y el nombre solo para desempatar, con confianza) en `ais_vessel_statics`. Submuestreo pasados `downsample_after_days`. Cada `[ais.status] every_minutes` calcula el estado de cada paso (`status.py`: buques en movimiento en la ventana frente a la mediana de los días anteriores con la fuente andando) en `chokepoint_ais_status`, también con la fuente caída («sin datos», con desde cuándo).
+- **No** calcula promedios ni cambios de PortWatch. Es contexto: no suma al puntaje. Cita: "International Monetary Fund, PortWatch, Daily Chokepoint Transit Calls and Trade Volume Estimates".
 
 ## Estado
 

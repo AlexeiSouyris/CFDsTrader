@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/chokepoint_ais_status.v1.schema.json",
+  "title": "Chokepoint AIS status v1",
+  "description": "El estado de un paso estrecho según el AIS en vivo, calculado por Python (cfds_intel.chokepoints.status, [ais.status] de config/chokepoints.toml, #1032): buques distintos en movimiento dentro del radio del paso en las últimas window_hours frente a la misma ventana de los días anteriores con la fuente andando. Tabla chokepoint_ais_status, solo agregar, una fila por paso cada every_minutes. Es contexto con incertidumbre, no una señal ni una certeza: el AIS tiene huecos y no ve buques con el equipo apagado.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "chokepoint_id",
+    "computed_at",
+    "window_hours",
+    "n_recent",
+    "baseline_windows",
+    "baseline_median",
+    "baseline_min",
+    "baseline_max",
+    "share_as_low",
+    "ratio",
+    "coverage",
+    "state",
+    "reason",
+    "feed_last_message_at",
+    "feed_down_since"
+  ],
+  "properties": {
+    "chokepoint_id": {
+      "type": "string",
+      "pattern": "^chokepoint[0-9]{1,3}$"
+    },
+    "computed_at": {
+      "description": "Hora UTC del cálculo; solo usa posiciones recibidas hasta entonces.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+    },
+    "window_hours": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 24
+    },
+    "n_recent": {
+      "description": "Buques distintos con sog ≥ min_moving_knots en la ventana actual.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "baseline_windows": {
+      "description": "Ventanas de referencia válidas (con cobertura ≥ coverage_min).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "baseline_median": {
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "baseline_min": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "baseline_max": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "share_as_low": {
+      "description": "Parte de las ventanas de referencia con n ≤ n_recent: cuán raro es lo de ahora.",
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ratio": {
+      "description": "n_recent / baseline_median; null sin línea base o con la fuente caída.",
+      "oneOf": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "coverage": {
+      "description": "Parte de las horas de la ventana actual con algún dato de la fuente.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "reducido",
+        "casi_cerrado",
+        "sin_datos"
+      ]
+    },
+    "reason": {
+      "description": "Por qué es sin_datos (fuente caída, huecos, línea base insuficiente, muestra chica); null en los otros estados.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "feed_last_message_at": {
+      "description": "Último mensaje recibido de AISStream por el servicio.",
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "feed_down_since": {
+      "description": "Desde cuándo el servicio no logra conectarse (null si está conectado).",
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  }
+}
