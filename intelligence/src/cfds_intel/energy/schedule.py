@@ -16,6 +16,7 @@ from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
 
 from cfds_intel.energy.config import EiaConfig, ReportRule
+from cfds_intel.utc import utc_z
 
 FRIDAY = 4
 #: Hora de las publicaciones fuera de calendario del WNGSR (Revision Policy, ADR 0021).
@@ -48,10 +49,6 @@ class Release:
             "time_rule": self.time_rule,
             "source_url": self.source_url,
         }
-
-
-def utc_z(t: datetime) -> str:
-    return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def eastern(day: date, at: time, tz: ZoneInfo) -> datetime:

@@ -2,10 +2,11 @@
 ya leídas y el inicio del fuera de muestra de cada una."""
 
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
+from cfds_intel.analogs.contract import aware_utc_z
 from cfds_intel.analogs.whatif.config import WhatIfConfig
 from cfds_intel.analogs.whatif.episodes import Obs, TBar, find_episodes, reaction, summarize
 
@@ -17,12 +18,6 @@ def _dec(d: Decimal) -> str:
     """Decimal con hasta 4 decimales, sin exponente ni ceros de más."""
     text = format(d.quantize(PLACES).normalize(), "f")
     return "0" if text in ("-0", "0") else text
-
-
-def _utc(t: datetime) -> str:
-    if t.tzinfo is None:
-        raise ValueError("hora sin zona horaria")
-    return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def build_report(
@@ -80,7 +75,11 @@ def build_report(
                 "label": shock.label,
                 "series_id": ref.series_id,
                 "episodes": [
-                    {"day": e.day.isoformat(), "known_at": _utc(e.known), "value": _dec(e.value)}
+                    {
+                        "day": e.day.isoformat(),
+                        "known_at": aware_utc_z(e.known),
+                        "value": _dec(e.value),
+                    }
                     for e in episodes
                 ],
                 "targets": targets,
@@ -88,11 +87,13 @@ def build_report(
         )
     return {
         "config_version": cfg.version,
-        "computed_at": _utc(computed_at),
+        "computed_at": aware_utc_z(computed_at),
         "horizons": list(cfg.horizons),
         "percentiles": list(cfg.percentiles),
         "min_episodes": cfg.min_episodes,
         "min_gap_sessions": cfg.min_gap_sessions,
-        "out_of_sample": [{"series_id": k, "start": _utc(v)} for k, v in sorted(oos.items())],
+        "out_of_sample": [
+            {"series_id": k, "start": aware_utc_z(v)} for k, v in sorted(oos.items())
+        ],
         "shocks": shocks,
     }

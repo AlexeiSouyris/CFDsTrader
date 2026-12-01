@@ -2,12 +2,13 @@
 ya los calculó `search.analyze` (no se recalcula nada acá)."""
 
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal
 
 from cfds_intel.analogs.config import AnalogsConfig
 from cfds_intel.analogs.search import AnalogReport, Bar, Summary
+from cfds_intel.utc import utc_z
 
 Source = Literal["ig", "futures"]
 
@@ -18,10 +19,11 @@ def _dec(d: Decimal) -> str:
     return "0" if text in ("-0", "0") else text
 
 
-def _utc(t: datetime) -> str:
+def aware_utc_z(t: datetime) -> str:
+    """`utc_z`, pero una hora sin zona es un error (no se supone la local)."""
     if t.tzinfo is None:
         raise ValueError("hora sin zona horaria")
-    return t.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return utc_z(t)
 
 
 def _group(name: str, s: Summary) -> dict[str, Any]:
@@ -57,8 +59,8 @@ def to_contract(
         "instrument_id": report.instrument,
         "source": source,
         "window_end_day": report.day.isoformat(),
-        "as_of": _utc(end_bar.end),
-        "computed_at": _utc(computed_at),
+        "as_of": aware_utc_z(end_bar.end),
+        "computed_at": aware_utc_z(computed_at),
         "window": cfg.window,
         "min_neighbors": cfg.min_neighbors,
         "context": {"vol": report.context.vol, "rates": report.context.rates},

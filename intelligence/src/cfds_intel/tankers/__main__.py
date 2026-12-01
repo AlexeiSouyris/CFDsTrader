@@ -9,7 +9,7 @@ CFDS_DATA_MACHINE=1 DATABASE_URL=... uv run python -m cfds_intel.tankers sanctio
   `max_report_age_hours`, marca el posible almacenamiento flotante, cruza con la última lista de
   sanciones guardada y agrega una fila por buque a `tanker_estimates`. Después aplica la retención.
 - `sanctions`: para el cron, una vez por día. Baja la lista SDN de OFAC y guarda sus buques en
-  `sanctioned_vessels`. **Apagado** mientras `[sanctions] enabled = false` (ADR 0024 sin aprobar):
+  `sanctioned_vessels` (ADR 0024, aprobado). **Apagado** si `[sanctions] enabled = false`:
   dice que está apagado, no pide nada y sale con 0.
 
 Solo guarda en la máquina de datos (`CFDS_DATA_MACHINE=1`). Si algo falla, no guarda y sale con 1.
@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[4]
 CONFIG = ROOT / "config" / "tankers.toml"
 USAGE = "uso: python -m cfds_intel.tankers {snapshot | sanctions}"
 
-OFF = "tankers sanctions: apagado ([sanctions] enabled = false, ADR 0024 sin aprobar)"
+OFF = "tankers sanctions: apagado ([sanctions] enabled = false)"
 
 Connect = Callable[[], psycopg.Connection]
 Fetch = Callable[[SanctionsConfig], tuple[str, datetime]]

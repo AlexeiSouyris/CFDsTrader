@@ -36,6 +36,7 @@ from cfds_intel.databento.config import (
     SymbolConfig,
     effective_start,
 )
+from cfds_intel.utc import utc_z
 
 SOURCE = "databento"
 _SCALE = Decimal(1_000_000_000)
@@ -95,7 +96,7 @@ class Bar:
             "symbol": self.symbol,
             "instrument_id": self.instrument_id,
             "contract_id": self.contract_id,
-            "start": self.start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "start": utc_z(self.start),
             "open": str(self.open),
             "high": str(self.high),
             "low": str(self.low),

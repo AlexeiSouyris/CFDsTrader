@@ -1,4 +1,4 @@
-"""Buques de la lista SDN de OFAC y su cruce con el AIS (ADR 0024, propuesta; #1048).
+"""Buques de la lista SDN de OFAC y su cruce con el AIS (ADR 0024, aprobado; #1048).
 
 Adaptado de `server/sanctions.ts` de Tanker Tracker (MIT; ver THIRD_PARTY_NOTICES.md).
 
@@ -103,7 +103,7 @@ def fetch_sdn(cfg: SanctionsConfig) -> tuple[str, datetime]:
     """Baja la lista. Devuelve el texto y la hora de publicación (`Last-Modified`, o la hora de
     lectura si no viene). Nunca se llama con `enabled = false`."""
     if not cfg.enabled:
-        raise SanctionsError("sanctions.enabled = false: ADR 0024 sin aprobar")
+        raise SanctionsError("sanctions.enabled = false: la lista está apagada")
     if not cfg.url.startswith("https://"):
         raise InsecureUrlError(f"solo https: {cfg.url!r}")
     req = urllib.request.Request(cfg.url, headers={"User-Agent": cfg.user_agent})  # noqa: S310 (solo https, validado arriba)

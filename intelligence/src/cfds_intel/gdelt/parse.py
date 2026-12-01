@@ -18,6 +18,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 
 from cfds_intel.gdelt.config import GdeltConfig
+from cfds_intel.utc import utc_z
 
 FILE_KINDS = ("export", "gkg")
 _SUFFIX = {"export": "export.CSV.zip", "gkg": "gkg.csv.zip"}
@@ -168,9 +169,9 @@ class GdeltEvent:
     def to_contract(self) -> dict[str, object]:
         return {
             "global_event_id": self.global_event_id,
-            "batch_at": utc(self.batch_at),
-            "available_at": utc(self.available_at),
-            "retrieved_at": utc(self.retrieved_at),
+            "batch_at": utc_z(self.batch_at),
+            "available_at": utc_z(self.available_at),
+            "retrieved_at": utc_z(self.retrieved_at),
             "event_date": self.event_date.isoformat(),
             "event_code": self.event_code,
             "event_base_code": self.event_base_code,
@@ -213,9 +214,9 @@ class GdeltArticle:
     def to_contract(self) -> dict[str, object]:
         return {
             "gkg_record_id": self.gkg_record_id,
-            "batch_at": utc(self.batch_at),
-            "available_at": utc(self.available_at),
-            "retrieved_at": utc(self.retrieved_at),
+            "batch_at": utc_z(self.batch_at),
+            "available_at": utc_z(self.available_at),
+            "retrieved_at": utc_z(self.retrieved_at),
             "source_domain": self.source_domain,
             "url": self.url,
             "title": self.title,
@@ -228,10 +229,6 @@ class GdeltArticle:
             "tone_polarity": dec_str(self.tone_polarity),
             "word_count": self.word_count,
         }
-
-
-def utc(ts: datetime) -> str:
-    return ts.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 @dataclass(frozen=True)
