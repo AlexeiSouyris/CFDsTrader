@@ -96,3 +96,55 @@ async fn latest_conflict_count_until_now() {
     let got = s.chokepoint_latest_conflict(&ids, at(d, 2)).await.unwrap();
     assert_eq!(got[0].n_events, 7);
 }
+
+async fn cell(s: &PgStore, d: NaiveDate, lat: f64, hours: f32, read: DateTime<Utc>) {
+    sqlx::query(
+        "INSERT INTO chokepoint_presence_days
+            (zone_id, chokepoint_id, date, lat, lon, hours, vessels, vessel_types, dataset,
+             available_at)
+         VALUES ($1, $1, $2, $3, 56.4, $4, 2, 'cargo', 'public-global-presence:v3.0', $5)",
+    )
+    .bind(ID)
+    .bind(d)
+    .bind(lat)
+    .bind(hours)
+    .bind(read)
+    .execute(s.pool())
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+#[ignore = "necesita PostgreSQL: DATABASE_URL"]
+async fn presence_last_day_last_version_until_now() {
+    let s = store().await;
+    let d1 = base();
+    let d2 = d1 + TimeDelta::days(1);
+    cell(&s, d1, 26.5, 10.0, at(d2, 80)).await;
+    cell(&s, d2, 26.5, 4.0, at(d2, 100)).await;
+    // Versión nueva de d2 (GFW completó el día): dos celdas.
+    cell(&s, d2, 26.5, 6.0, at(d2, 120)).await;
+    cell(&s, d2, 26.6, 1.0, at(d2, 120)).await;
+    let ids = vec![ID.to_string()];
+
+    let early = s
+        .chokepoint_presence_latest(&ids, at(d2, 90))
+        .await
+        .unwrap();
+    assert_eq!(early.len(), 1);
+    assert_eq!((early[0].date, early[0].hours), (d1, 10.0));
+
+    let mid = s
+        .chokepoint_presence_latest(&ids, at(d2, 110))
+        .await
+        .unwrap();
+    assert_eq!(mid.len(), 1);
+    assert_eq!((mid[0].date, mid[0].hours), (d2, 4.0));
+
+    let late = s
+        .chokepoint_presence_latest(&ids, at(d2, 130))
+        .await
+        .unwrap();
+    let v: Vec<(f64, f32)> = late.iter().map(|r| (r.lat, r.hours)).collect();
+    assert_eq!(v, vec![(26.5, 6.0), (26.6, 1.0)]);
+}

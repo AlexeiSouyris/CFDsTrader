@@ -3,21 +3,31 @@
 //! | Ruta | Contrato |
 //! |---|---|
 //! | `GET /api/v1/chokepoints` | `gateway_chokepoints.v1` |
+//! | `GET /api/v1/chokepoints/presence` | `gateway_chokepoint_presence.v1` |
 //!
 //! Lee `chokepoint_transit_days` (IMF PortWatch) y `chokepoint_conflict_counts` (GDELT), que
 //! escribe Python (`cfds_intel.chokepoints`). Sin mirar el futuro: de cada día sale la última
 //! versión disponible hasta la hora del pedido, y el último conteo calculado hasta esa hora. Las
 //! cifras van tal cual: el gateway no calcula promedios ni cambios. No es una señal.
+//!
+//! La presencia de Global Fishing Watch (ADR 0025 §1, #1107) sale de `chokepoint_presence_days`:
+//! las celdas del último día con datos de cada paso, en su última versión hasta la hora del
+//! pedido. Solo suma el total por paso y el máximo para la escala de color.
 
 use std::future::Future;
 
-use cfds_storage::{ConflictCountRow, PgStore, TransitDayRow};
+use cfds_storage::{ConflictCountRow, PgStore, PresenceCellRow, TransitDayRow};
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::Reply;
 
 const CHOKEPOINTS: &str = "/api/v1/chokepoints";
+const PRESENCE: &str = "/api/v1/chokepoints/presence";
+const GFW_CITATION: &str = "Powered by Global Fishing Watch";
+const GFW_URL: &str = "https://globalfishingwatch.org";
+const GFW_LICENSE: &str = "CC BY-NC 4.0";
+const GFW_DELAY: &str = "atraso de 3 a 4 días";
 const TRANSITS: &str = "International Monetary Fund, PortWatch, Daily Chokepoint Transit Calls and Trade Volume Estimates";
 const CONFLICT: &str = "The GDELT Project";
 
@@ -35,6 +45,8 @@ pub struct Chokepoint {
 pub struct ChokepointsConfig {
     /// Días de PortWatch que devuelve cada paso.
     pub days: u32,
+    /// Lado de una celda de presencia de GFW, en grados (LOW = 0,1).
+    pub presence_cell_deg: f64,
     pub chokepoints: Vec<Chokepoint>,
 }
 
@@ -48,17 +60,21 @@ impl ChokepointsConfig {
         #[serde(deny_unknown_fields)]
         struct RawSection {
             days: u32,
+            presence_cell_deg: f64,
         }
         #[derive(Deserialize)]
         struct RawList {
             chokepoint: Vec<Chokepoint>,
         }
-        let days = toml::from_str::<RawGateway>(gateway)
+        let raw = toml::from_str::<RawGateway>(gateway)
             .map_err(|e| e.to_string())?
-            .chokepoints
-            .days;
+            .chokepoints;
+        let days = raw.days;
         if !(1..=366).contains(&days) {
             return Err("chokepoints.days tiene que estar entre 1 y 366".into());
+        }
+        if !(raw.presence_cell_deg > 0.0 && raw.presence_cell_deg <= 1.0) {
+            return Err("chokepoints.presence_cell_deg tiene que estar en (0, 1]".into());
         }
         let list = toml::from_str::<RawList>(chokepoints)
             .map_err(|e| format!("config/chokepoints.toml: {e}"))?
@@ -73,6 +89,7 @@ impl ChokepointsConfig {
         }
         Ok(Self {
             days,
+            presence_cell_deg: raw.presence_cell_deg,
             chokepoints: list,
         })
     }
@@ -96,6 +113,12 @@ pub trait ChokepointsSource: Sync {
         ids: &[String],
         at: DateTime<Utc>,
     ) -> impl Future<Output = Result<Vec<ConflictCountRow>, String>> + Send;
+
+    fn latest_presence(
+        &self,
+        ids: &[String],
+        at: DateTime<Utc>,
+    ) -> impl Future<Output = Result<Vec<PresenceCellRow>, String>> + Send;
 }
 
 impl ChokepointsSource for PgStore {
@@ -119,11 +142,21 @@ impl ChokepointsSource for PgStore {
             .await
             .map_err(|e| e.to_string())
     }
+
+    async fn latest_presence(
+        &self,
+        ids: &[String],
+        at: DateTime<Utc>,
+    ) -> Result<Vec<PresenceCellRow>, String> {
+        self.chokepoint_presence_latest(ids, at)
+            .await
+            .map_err(|e| e.to_string())
+    }
 }
 
 /// `true` si la ruta es de este módulo.
 pub fn is_chokepoints_route(path: &str) -> bool {
-    path == CHOKEPOINTS
+    path == CHOKEPOINTS || path == PRESENCE
 }
 
 #[derive(Debug, Serialize)]
@@ -165,6 +198,42 @@ struct ConflictOut {
     n_events: i32,
 }
 
+#[derive(Debug, Serialize)]
+struct PresenceBody {
+    as_of: String,
+    source: PresenceSource,
+    cell_deg: f64,
+    hours_max: f64,
+    chokepoints: Vec<PresenceOut>,
+}
+
+#[derive(Debug, Serialize)]
+struct PresenceSource {
+    citation: &'static str,
+    url: &'static str,
+    license: &'static str,
+    delay: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+struct PresenceOut {
+    chokepoint_id: String,
+    name: String,
+    date: Option<String>,
+    available_at: Option<String>,
+    dataset: Option<String>,
+    hours_total: f64,
+    cells: Vec<CellOut>,
+}
+
+#[derive(Debug, Serialize)]
+struct CellOut {
+    lat: f64,
+    lon: f64,
+    hours: f64,
+    vessels: i32,
+}
+
 fn utc(t: DateTime<Utc>) -> String {
     t.to_rfc3339_opts(SecondsFormat::Secs, true)
 }
@@ -190,6 +259,9 @@ pub async fn respond_chokepoints<S: ChokepointsSource>(
     }
     if method != "GET" {
         return text(405, "solo GET: los pasos estrechos son de solo lectura");
+    }
+    if path == PRESENCE {
+        return presence(source, cfg, now).await;
     }
     let ids = cfg.ids();
     let (days, conflict) = match (
@@ -260,6 +332,81 @@ pub async fn respond_chokepoints<S: ChokepointsSource>(
     }
 }
 
+/// Las celdas del último día de cada paso, sin nada disponible después de `now`.
+async fn presence<S: ChokepointsSource>(
+    source: &S,
+    cfg: &ChokepointsConfig,
+    now: DateTime<Utc>,
+) -> Reply {
+    let rows = match source.latest_presence(&cfg.ids(), now).await {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("gateway: presencia GFW: {e}");
+            return text(500, "error interno");
+        }
+    };
+    let mut hours_max = 0.0_f64;
+    let chokepoints = cfg
+        .chokepoints
+        .iter()
+        .map(|c| {
+            let mine: Vec<&PresenceCellRow> = rows
+                .iter()
+                .filter(|r| r.zone_id == c.id && r.available_at <= now)
+                .collect();
+            // Por si la fuente devolviera más de un día o versión: el último día, su última versión.
+            let last = mine.iter().map(|r| (r.date, r.available_at)).max();
+            let cells: Vec<CellOut> = mine
+                .iter()
+                .filter(|r| Some((r.date, r.available_at)) == last)
+                .map(|r| CellOut {
+                    lat: r.lat,
+                    lon: r.lon,
+                    hours: f64::from(r.hours),
+                    vessels: r.vessels,
+                })
+                .collect();
+            let hours_total: f64 = cells.iter().map(|x| x.hours).sum();
+            for x in &cells {
+                hours_max = hours_max.max(x.hours);
+            }
+            let first = mine.iter().find(|r| Some((r.date, r.available_at)) == last);
+            PresenceOut {
+                chokepoint_id: c.id.clone(),
+                name: c.name.clone(),
+                date: last.map(|(d, _)| d.to_string()),
+                available_at: last.map(|(_, a)| utc(a)),
+                dataset: first.map(|r| r.dataset.clone()),
+                hours_total,
+                cells,
+            }
+        })
+        .collect();
+    let body = PresenceBody {
+        as_of: utc(now),
+        source: PresenceSource {
+            citation: GFW_CITATION,
+            url: GFW_URL,
+            license: GFW_LICENSE,
+            delay: GFW_DELAY,
+        },
+        cell_deg: cfg.presence_cell_deg,
+        hours_max,
+        chokepoints,
+    };
+    match serde_json::to_string(&body) {
+        Ok(body) => Reply {
+            status: 200,
+            content_type: "application/json",
+            body,
+        },
+        Err(e) => {
+            eprintln!("gateway: presencia GFW: no se pudo serializar: {e}");
+            text(500, "error interno")
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -268,11 +415,14 @@ mod tests {
     const GATEWAY: &str = include_str!("../../../../config/gateway.toml");
     const LIST: &str = include_str!("../../../../config/chokepoints.toml");
     const CONTRACT: &str = include_str!("../../../../contracts/gateway_chokepoints.v1.schema.json");
+    const PRESENCE_CONTRACT: &str =
+        include_str!("../../../../contracts/gateway_chokepoint_presence.v1.schema.json");
 
     struct Fake {
         days: Vec<TransitDayRow>,
         conflict: Vec<ConflictCountRow>,
         fail: bool,
+        presence: Vec<PresenceCellRow>,
     }
 
     impl ChokepointsSource for Fake {
@@ -303,6 +453,23 @@ mod tests {
                 .conflict
                 .iter()
                 .filter(|r| ids.contains(&r.chokepoint_id))
+                .cloned()
+                .collect())
+        }
+
+        async fn latest_presence(
+            &self,
+            ids: &[String],
+            _at: DateTime<Utc>,
+        ) -> Result<Vec<PresenceCellRow>, String> {
+            if self.fail {
+                return Err("sin base".into());
+            }
+            // Devuelve todo, incluido lo del futuro: la ruta tiene que filtrarlo igual.
+            Ok(self
+                .presence
+                .iter()
+                .filter(|r| ids.contains(&r.zone_id))
                 .cloned()
                 .collect())
         }
@@ -342,9 +509,24 @@ mod tests {
         assert_eq!(c.chokepoints[0].id, "chokepoint6");
         assert_eq!(c.chokepoints[0].name, "Estrecho de Ormuz");
         assert!(c.chokepoints.len() >= 8);
-        assert!(ChokepointsConfig::from_toml("[chokepoints]\ndays = 0\n", LIST).is_err());
-        assert!(ChokepointsConfig::from_toml("[chokepoints]\ndays = 7\nx = 1\n", LIST).is_err());
-        assert!(ChokepointsConfig::from_toml("[chokepoints]\ndays = 7\n", "").is_err());
+        assert!(
+            ChokepointsConfig::from_toml(
+                "[chokepoints]\ndays = 0\npresence_cell_deg = 0.1\n",
+                LIST
+            )
+            .is_err()
+        );
+        assert!(
+            ChokepointsConfig::from_toml(
+                "[chokepoints]\ndays = 7\npresence_cell_deg = 0.1\nx = 1\n",
+                LIST
+            )
+            .is_err()
+        );
+        assert!(
+            ChokepointsConfig::from_toml("[chokepoints]\ndays = 7\npresence_cell_deg = 0.1\n", "")
+                .is_err()
+        );
     }
 
     #[tokio::test]
@@ -361,6 +543,7 @@ mod tests {
                 n_events: 12,
             }],
             fail: false,
+            presence: vec![],
         };
         let v = get(&src, now).await;
         assert_eq!(v["as_of"], "2026-11-30T18:00:00Z");
@@ -397,6 +580,7 @@ mod tests {
                 },
             ],
             fail: false,
+            presence: vec![],
         };
         let v = get(&src, now).await;
         assert_eq!(v["chokepoints"][0]["days"], serde_json::json!([]));
@@ -416,6 +600,7 @@ mod tests {
                 days,
                 conflict: vec![],
                 fail: false,
+                presence: vec![],
             },
             now,
         )
@@ -433,6 +618,7 @@ mod tests {
             days: vec![],
             conflict: vec![],
             fail: false,
+            presence: vec![],
         };
         let c = cfg();
         assert_eq!(
@@ -451,6 +637,7 @@ mod tests {
             days: vec![],
             conflict: vec![],
             fail: true,
+            presence: vec![],
         };
         assert_eq!(
             respond_chokepoints(&bad, &c, "GET", CHOKEPOINTS, now)
@@ -459,5 +646,105 @@ mod tests {
             500
         );
         assert!(is_chokepoints_route(CHOKEPOINTS));
+    }
+
+    fn pcell(d: NaiveDate, lat: f64, hours: f32, at: DateTime<Utc>) -> PresenceCellRow {
+        PresenceCellRow {
+            zone_id: "chokepoint6".into(),
+            date: d,
+            lat,
+            lon: 56.4,
+            hours,
+            vessels: 3,
+            dataset: "public-global-presence:v3.0".into(),
+            available_at: at,
+        }
+    }
+
+    async fn get_presence(src: &Fake, now: DateTime<Utc>) -> serde_json::Value {
+        let r = respond_chokepoints(src, &cfg(), "GET", PRESENCE, now).await;
+        assert_eq!(r.status, 200);
+        let v: serde_json::Value = serde_json::from_str(&r.body).unwrap();
+        let schema =
+            jsonschema::validator_for(&serde_json::from_str(PRESENCE_CONTRACT).unwrap()).unwrap();
+        let errors: Vec<String> = schema.iter_errors(&v).map(|e| e.to_string()).collect();
+        assert!(
+            errors.is_empty(),
+            "no valida contra gateway_chokepoint_presence.v1: {errors:?}"
+        );
+        v
+    }
+
+    #[tokio::test]
+    async fn presence_last_day_with_attribution_and_nothing_from_the_future() {
+        let now = Utc.with_ymd_and_hms(2026, 12, 20, 6, 0, 0).unwrap();
+        let d = NaiveDate::from_ymd_opt(2026, 12, 16).unwrap();
+        let src = Fake {
+            days: vec![],
+            conflict: vec![],
+            fail: false,
+            presence: vec![
+                pcell(
+                    d - TimeDelta::days(1),
+                    26.5,
+                    99.0,
+                    now - TimeDelta::hours(30),
+                ),
+                pcell(d, 26.5, 6.0, now - TimeDelta::hours(2)),
+                pcell(d, 26.6, 1.5, now - TimeDelta::hours(2)),
+                // Del futuro: no sale.
+                pcell(
+                    d + TimeDelta::days(1),
+                    26.5,
+                    50.0,
+                    now + TimeDelta::minutes(1),
+                ),
+            ],
+        };
+        let v = get_presence(&src, now).await;
+        assert_eq!(v["source"]["citation"], GFW_CITATION);
+        assert_eq!(v["source"]["url"], GFW_URL);
+        assert_eq!(v["cell_deg"], 0.1);
+        assert_eq!(v["hours_max"], 6.0);
+        let list = v["chokepoints"].as_array().unwrap();
+        assert_eq!(list.len(), cfg().chokepoints.len());
+        assert_eq!(list[0]["date"], "2026-12-16");
+        assert_eq!(list[0]["available_at"], "2026-12-20T04:00:00Z");
+        assert_eq!(list[0]["hours_total"], 7.5);
+        assert_eq!(list[0]["cells"].as_array().unwrap().len(), 2);
+        assert_eq!(list[1]["date"], serde_json::Value::Null);
+        assert_eq!(list[1]["cells"], serde_json::json!([]));
+    }
+
+    #[tokio::test]
+    async fn presence_500_on_db_error_and_get_only() {
+        let now = Utc::now();
+        let bad = Fake {
+            days: vec![],
+            conflict: vec![],
+            fail: true,
+            presence: vec![],
+        };
+        let c = cfg();
+        assert_eq!(
+            respond_chokepoints(&bad, &c, "GET", PRESENCE, now)
+                .await
+                .status,
+            500
+        );
+        assert_eq!(
+            respond_chokepoints(&bad, &c, "POST", PRESENCE, now)
+                .await
+                .status,
+            405
+        );
+        assert!(is_chokepoints_route(PRESENCE));
+        assert!(
+            ChokepointsConfig::from_toml(
+                "[chokepoints]\ndays = 7\npresence_cell_deg = 0.0\n",
+                LIST
+            )
+            .is_err()
+        );
     }
 }

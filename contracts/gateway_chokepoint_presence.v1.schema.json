@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/gateway_chokepoint_presence.v1.schema.json",
+  "title": "Gateway chokepoint presence v1",
+  "description": "Respuesta de GET /api/v1/chokepoints/presence del gateway (ADR 0025 §1, #1107): la presencia de buques de Global Fishing Watch («AIS vessel presence») por celda en la caja de cada paso estrecho, del último día disponible, para la capa de calor del globo de Energía. Solo lectura. Sale solo lo disponible hasta la hora del pedido (available_at ≤ as_of); de cada día, la última versión. GFW publica con 72 a 96 horas de atraso: es contexto atrasado, no una señal. Las horas y los buques son de GFW tal cual; el gateway solo suma el total por paso y el máximo para la escala. Licencia CC BY-NC 4.0: la UI muestra la atribución con su enlace.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["as_of", "source", "cell_deg", "hours_max", "chokepoints"],
+  "$defs": {
+    "utc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+    "day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+  },
+  "properties": {
+    "as_of": { "description": "Hora del pedido, en UTC.", "$ref": "#/$defs/utc" },
+    "source": {
+      "description": "Atribución que la UI muestra tal cual, con el enlace.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["citation", "url", "license", "delay"],
+      "properties": {
+        "citation": { "const": "Powered by Global Fishing Watch" },
+        "url": { "const": "https://globalfishingwatch.org" },
+        "license": { "const": "CC BY-NC 4.0" },
+        "delay": { "const": "atraso de 3 a 4 días" }
+      }
+    },
+    "cell_deg": { "description": "Lado de cada celda, en grados ([presence] cell_deg de config/gateway.toml; GFW LOW = 0,1).", "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+    "hours_max": { "description": "Máximo de horas de una celda entre todos los pasos (para la escala de color). 0 si no hay celdas.", "type": "number", "minimum": 0 },
+    "chokepoints": {
+      "description": "Una entrada por paso de config/chokepoints.toml, en ese orden, aunque no tenga datos.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["chokepoint_id", "name", "date", "available_at", "dataset", "hours_total", "cells"],
+        "properties": {
+          "chokepoint_id": { "type": "string", "pattern": "^chokepoint[0-9]{1,3}$" },
+          "name": { "description": "Nombre en español (config/chokepoints.toml).", "type": "string", "minLength": 1 },
+          "date": { "description": "Último día con datos (UTC); null si no hay.", "oneOf": [{ "$ref": "#/$defs/day" }, { "type": "null" }] },
+          "available_at": { "description": "Cuándo lo leyó nuestra ingesta; null si no hay.", "oneOf": [{ "$ref": "#/$defs/utc" }, { "type": "null" }] },
+          "dataset": { "description": "Conjunto y versión de GFW; null si no hay.", "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 100 }, { "type": "null" }] },
+          "hours_total": { "description": "Suma de las horas de presencia de todas las celdas del paso ese día.", "type": "number", "minimum": 0 },
+          "cells": {
+            "description": "Celdas con presencia ese día. Vacío si no hay.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["lat", "lon", "hours", "vessels"],
+              "properties": {
+                "lat": { "description": "Centro de la celda.", "type": "number", "minimum": -90, "maximum": 90 },
+                "lon": { "description": "Centro de la celda.", "type": "number", "minimum": -180, "maximum": 180 },
+                "hours": { "type": "number", "minimum": 0 },
+                "vessels": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

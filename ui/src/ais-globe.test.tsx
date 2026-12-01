@@ -517,6 +517,49 @@ describe('EnergyRoutes con el globo AIS', () => {
     )
   })
 
+  it('presencia GFW: apagada no se pide; prendida muestra atraso y atribución con enlace', async () => {
+    const presence = {
+      as_of: '2026-12-20T06:00:00Z',
+      source: {
+        citation: 'Powered by Global Fishing Watch',
+        url: 'https://globalfishingwatch.org',
+        license: 'CC BY-NC 4.0',
+        delay: 'atraso de 3 a 4 días',
+      },
+      cell_deg: 0.1,
+      hours_max: 6,
+      chokepoints: [
+        {
+          chokepoint_id: 'chokepoint6',
+          name: 'Estrecho de Ormuz',
+          date: '2026-12-16',
+          available_at: '2026-12-20T04:00:00Z',
+          dataset: 'public-global-presence:v3.0',
+          hours_total: 7.5,
+          cells: [
+            { lat: 26.5, lon: 56.4, hours: 6, vessels: 3 },
+            { lat: 26.6, lon: 56.4, hours: 1.5, vessels: 1 },
+          ],
+        },
+      ],
+    }
+    const fetch = gateway({
+      '/api/v1/chokepoints/presence': () => new Response(JSON.stringify(presence), { status: 200 }),
+    })
+    render(<EnergyRoutes motion="reduced" />)
+    await screen.findByText('3 buques marcados en el globo de 3 recibidos.')
+    const asked = () =>
+      fetch.mock.calls.some(([u]) => String(u).startsWith('/api/v1/chokepoints/presence'))
+    expect(asked()).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: /Presencia GFW, atraso 3–4 días/ }))
+    const link = await screen.findByRole('link', { name: 'Powered by Global Fishing Watch' })
+    expect(link).toHaveAttribute('href', 'https://globalfishingwatch.org')
+    expect(link.closest('p')).toHaveTextContent(/atraso de 3 a 4 días/)
+    expect(link.closest('p')).toHaveTextContent(/no una señal/)
+    expect(asked()).toBe(true)
+    expect(localStorage.getItem('cfds.energy.ais.gfw-presence')).toBe('true')
+  })
+
   it('una respuesta que no es el contrato cuenta como sin conexión', async () => {
     vi.stubGlobal(
       'fetch',

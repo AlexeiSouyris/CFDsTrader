@@ -278,6 +278,9 @@ weeks = 12
 [chokepoints]
 # Días de IMF PortWatch que devuelve cada paso (los últimos).
 days = 28
+# Lado de una celda de presencia de Global Fishing Watch, en grados: el de `[gfw]
+# spatial_resolution` de config/chokepoints.toml (LOW = 0,1). /api/v1/chokepoints/presence (#1107).
+presence_cell_deg = 0.1
 
 # Buques tanque cerca de los pasos estrechos (ADR 0022 fase 2, #1016): /api/v1/vessels.
 [vessels]
