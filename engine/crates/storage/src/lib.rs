@@ -24,6 +24,7 @@ mod ais;
 mod chart_events;
 mod chokepoints;
 mod crisis_inputs;
+mod daily_series;
 mod economic_events;
 mod eia_values;
 mod emotional_states;

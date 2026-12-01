@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/gateway_correlation.v1.schema.json",
+  "title": "Gateway correlation v1",
+  "description": "Respuesta de GET /api/v1/analytics/correlation del gateway (#1039, épica #1031): correlación de Pearson móvil de los cambios diarios entre cada par de series de [correlation] en config/analytics.toml (índices, crudo, oro, VIX, bono a 10 años), en cada ventana, con marcas de quiebre de régimen. Solo barras cerradas o publicadas hasta as_of; sin repintado. Lo calcula el motor (cfds-analytics); la UI solo muestra. Descriptivo, no es una señal. Solo lectura.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["as_of", "label", "windows", "break_threshold", "break_lookback", "series", "pairs"],
+  "$defs": {
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "decimal": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" }
+  },
+  "properties": {
+    "as_of": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+    "label": { "const": "descriptivo, no es una señal" },
+    "windows": {
+      "description": "Ventanas en días con dato en las dos series, de la más corta a la más larga.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "integer", "minimum": 3 }
+    },
+    "break_threshold": { "description": "Quiebre: |ρ ventana corta − ρ ventana larga| ≥ este valor.", "$ref": "#/$defs/decimal" },
+    "break_lookback": { "description": "Días comunes hacia atrás donde se buscan quiebres.", "type": "integer", "minimum": 1 },
+    "series": {
+      "description": "Las series de la config, en ese orden.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "last_date"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "last_date": {
+            "description": "Último día con cambio diario; null = sin datos (se marca, no se inventa).",
+            "oneOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }]
+          }
+        }
+      }
+    },
+    "pairs": {
+      "description": "Cada par (a, b) con a antes que b en series.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["a", "b", "date", "values", "in_break", "breaks"],
+        "properties": {
+          "a": { "type": "string", "minLength": 1 },
+          "b": { "type": "string", "minLength": 1 },
+          "date": {
+            "description": "Último día con dato en las dos series.",
+            "oneOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }]
+          },
+          "values": {
+            "description": "ρ en cada ventana (orden de windows), de −1 a 1, a esa fecha; null si no alcanzan los días o una serie no varía.",
+            "type": "array",
+            "items": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] }
+          },
+          "in_break": { "description": "El último día cumple la regla de quiebre.", "type": "boolean" },
+          "breaks": {
+            "description": "Días en que empezó un quiebre dentro de break_lookback.",
+            "type": "array",
+            "items": { "$ref": "#/$defs/date" }
+          }
+        }
+      }
+    }
+  }
+}

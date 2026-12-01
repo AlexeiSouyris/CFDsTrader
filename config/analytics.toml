@@ -46,3 +46,71 @@ fomc_method_version = "word_diff.v1"
 fomc_novelty_threshold = "0.2"
 # Minutos que el gateway guarda la respuesta (los datos son anteriores al fuera de muestra).
 cache_minutes = 60
+
+# Correlación móvil (#1039): GET /api/v1/analytics/correlation. Pearson de los cambios diarios
+# entre cada par de series, con lo cerrado o publicado hasta la hora del pedido.
+[correlation]
+# Ventanas en días con dato en las dos series, de la más corta a la más larga.
+windows = [20, 60, 250]
+# Quiebre de régimen: |ρ de la ventana más corta − ρ de la más larga| ≥ umbral.
+break_threshold = "0.5"
+# Días (con dato común) hacia atrás en los que se buscan quiebres.
+break_lookback = 60
+decimals = 2
+# Días de calendario que se leen hacia atrás (alcanza para 250 días hábiles más break_lookback).
+load_days = 500
+# Minutos que el gateway guarda la respuesta.
+cache_minutes = 10
+
+# Cada serie: id propio, nombre para la UI, tabla (daily_candles, futures_daily = futures_bars_1d,
+# vix_daily, treasury_yields), clave (instrumento o plazo; vacía para el VIX) y qué cambio:
+# return (retorno simple) o change (diferencia, para rendimientos en %). Una serie sin datos se
+# muestra marcada "sin datos", no se inventa.
+[[correlation.series]]
+id = "US500"
+label = "S&P 500 (futuro)"
+source = "daily_candles"
+key = "US500.FUT"
+kind = "return"
+
+[[correlation.series]]
+id = "US100"
+label = "Nasdaq 100 (futuro)"
+source = "daily_candles"
+key = "US100.FUT"
+kind = "return"
+
+[[correlation.series]]
+id = "DE40"
+label = "DAX 40"
+source = "daily_candles"
+key = "DE40"
+kind = "return"
+
+[[correlation.series]]
+id = "CL"
+label = "Crudo WTI (futuro)"
+source = "futures_daily"
+key = "CL"
+kind = "return"
+
+[[correlation.series]]
+id = "XAU"
+label = "Oro (futuro)"
+source = "daily_candles"
+key = "XAUUSD.FUT"
+kind = "return"
+
+[[correlation.series]]
+id = "VIX"
+label = "VIX"
+source = "vix_daily"
+key = ""
+kind = "return"
+
+[[correlation.series]]
+id = "US10Y"
+label = "Rendimiento del Tesoro a 10 años"
+source = "treasury_yields"
+key = "10Y"
+kind = "change"
