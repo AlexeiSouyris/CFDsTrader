@@ -272,8 +272,7 @@ impl PgStore {
                 events
                     .iter()
                     .find(|r| r.0 == name)
-                    .map(|r| json!({ "at": utc(r.2), "bars": r.3 }))
-                    .unwrap_or(Value::Null)
+                    .map_or(Value::Null, |r| json!({ "at": utc(r.2), "bars": r.3 }))
             };
             let reactions: Vec<Value> = reaction_bars
                 .iter()

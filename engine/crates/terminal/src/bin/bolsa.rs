@@ -103,8 +103,9 @@ impl App {
                     // `check_against` ya verificó que cada instrumento está en config/ibkr.toml.
                     offset: ibkr
                         .instrument(id)
-                        .map(|spec| cfg.session_offset(spec.kind))
-                        .unwrap_or(cfg.other_session_offset),
+                        .map_or(cfg.other_session_offset, |spec| {
+                            cfg.session_offset(spec.kind)
+                        }),
                 })
                 .collect(),
             address: format!("{}:{}", ibkr.host, ibkr.port),
@@ -251,7 +252,7 @@ async fn fetch(
 fn alerter() -> Result<Alerter<ReqwestPost>, String> {
     let alert_cfg =
         AlertConfig::from_toml(ALERTS).map_err(|e| format!("config/alerts.toml: {e}"))?;
-    let http = ReqwestPost::new(alert_cfg.telegram_timeout).map_err(|e| e.to_string())?;
+    let http = ReqwestPost::new(alert_cfg.telegram_timeout)?;
     let telegram = TelegramSink::from_env(&alert_cfg, http, |n| std::env::var(n).ok());
     Ok(Alerter::new(
         alert_cfg,
@@ -346,8 +347,7 @@ fn activity(app: &App, busy: bool, now: DateTime<Utc>, p: &Periods) -> String {
     let wait = app
         .sched
         .ready_at(p)
-        .map(|t| (t - now).num_seconds().max(0))
-        .unwrap_or(0);
+        .map_or(0, |t| (t - now).num_seconds().max(0));
     format!(
         "próximo pedido en {wait} s (máx. {}/10 min)",
         app.cfg.max_requests_per_10_min()
@@ -529,7 +529,7 @@ async fn main() -> ExitCode {
              entre pedidos (máx. {} pedidos/10 min; piso {MIN_GAP_SECS} s)",
             cfg.instruments
                 .iter()
-                .map(|i| i.as_str())
+                .map(cfds_core::InstrumentId::as_str)
                 .collect::<Vec<_>>()
                 .join(", "),
             ibkr.host,

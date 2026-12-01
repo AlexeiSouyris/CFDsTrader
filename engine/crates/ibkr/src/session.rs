@@ -339,7 +339,9 @@ impl<A: IbkrApi> ReadOnlySession<A> {
 
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
         // Un pánico con el lock tomado no deja el estado a medias (solo se asignan campos).
-        self.state.lock().unwrap_or_else(|p| p.into_inner())
+        self.state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     fn active_trip(&self) -> Option<Trip> {

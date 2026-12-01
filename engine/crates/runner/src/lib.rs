@@ -122,11 +122,10 @@ pub fn strategy_from_toml(
     strategy: &str,
 ) -> Result<Configs, String> {
     Ok(Configs {
-        patterns: cfds_patterns::PatternsConfig::from_toml(patterns).map_err(|e| e.to_string())?,
-        liquidity: cfds_liquidity::LiquidityConfig::from_toml(liquidity)
-            .map_err(|e| e.to_string())?,
-        trend: cfds_indicators::TrendConfig::from_toml(indicators).map_err(|e| e.to_string())?,
-        strategy: cfds_strategy::StrategyConfig::from_toml(strategy).map_err(|e| e.to_string())?,
+        patterns: cfds_patterns::PatternsConfig::from_toml(patterns)?,
+        liquidity: cfds_liquidity::LiquidityConfig::from_toml(liquidity)?,
+        trend: cfds_indicators::TrendConfig::from_toml(indicators)?,
+        strategy: cfds_strategy::StrategyConfig::from_toml(strategy)?,
     })
 }
 
@@ -202,13 +201,6 @@ pub struct Feed<'a> {
     pub h1: &'a [Candle],
 }
 
-fn order_side(s: Side) -> OrderSide {
-    match s {
-        Side::Long => OrderSide::Long,
-        Side::Short => OrderSide::Short,
-    }
-}
-
 impl Runner {
     pub fn new(cfg: RunnerConfig, strategy: Configs, validation: ValidationConfig) -> Self {
         Self {
@@ -275,8 +267,8 @@ impl Runner {
         errors.sort();
         errors.dedup();
         let decisions = decision_flags(&a.candles, &[&a, &b]);
-        let m15 = a.candles.clone();
-        let h1 = b.candles.clone();
+        let m15 = a.candles;
+        let h1 = b.candles;
         let st = self.state.entry(id.clone()).or_default();
 
         // Huecos y errores de datos nuevos: kill switch y alerta (spec §12).
@@ -408,7 +400,7 @@ impl Runner {
             order_id,
             mode: PaperMode::Paper,
             instrument_id: id,
-            side: order_side(signal.side),
+            side: OrderSide::from(signal.side),
             stop: signal.stop,
             tp1: None,
             // La propuesta del diario (#333): mismo id para la misma decisión.

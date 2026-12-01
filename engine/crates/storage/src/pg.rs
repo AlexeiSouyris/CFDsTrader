@@ -687,7 +687,7 @@ impl PgStore {
         for r in rows {
             let window = i32::try_from(r.realized_vol_window).unwrap_or(i32::MAX);
             let years = i32::try_from(r.history_years).unwrap_or(i32::MAX);
-            let tercile = r.tercile.map(|t| t.as_str());
+            let tercile = r.tercile.map(cfds_core::VolTercile::as_str);
             let inserted = sqlx::query(
                 "INSERT INTO daily_vol_terciles (instrument_id, day, published_at,
                      realized_vol_window, history_years, tercile)
