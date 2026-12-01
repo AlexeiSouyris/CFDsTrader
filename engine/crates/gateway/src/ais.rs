@@ -436,7 +436,7 @@ async fn track<S: AisSource>(
         (Some((port, _)), Some(l)) => geo.estimate_route((l.lat, l.lon), port).map(|route| {
             let nm = length_nm(&route);
             Predicted {
-                basis: "estimada: carriles de config/sea_lanes.toml hasta el destino declarado",
+                basis: "estimada: por agua (tierra de Natural Earth 1:10m) siguiendo los carriles de config/sea_lanes.toml hasta el destino declarado",
                 points: route.into_iter().map(|(a, b)| [a, b]).collect(),
                 distance_nm: r1(nm),
                 hours_at_current_sog: l

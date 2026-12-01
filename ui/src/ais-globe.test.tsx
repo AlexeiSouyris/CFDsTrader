@@ -1,18 +1,23 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { decodeArcs, ring } from '@/components/ui/ais-globe/land-mask'
+import { decodeArcs, ring, splitOnLand } from '@/components/ui/ais-globe/land-mask'
+import {
+  drawLand,
+  projectV,
+  screenHeading,
+  unproject,
+  unrotate,
+} from '@/components/ui/ais-globe/render'
 import {
   CATEGORY_STYLE,
-  GATE_MODEL,
-  PORT_MODEL,
+  HULL,
   STATE_STYLE,
+  hullPoints,
   mix,
   shade,
-  shipModel,
   vesselHeading,
-} from '@/components/ui/ais-globe/models'
-import { drawLand, projectV, unproject, unrotate } from '@/components/ui/ais-globe/render'
+} from '@/components/ui/ais-globe/styles'
 import { EnergyRoutes } from '@/components/ui/energy-routes'
 import { rotate, toVec } from '@/components/ui/route-globe-utils/globe'
 import {
@@ -38,7 +43,7 @@ beforeEach(() => {
   }
 })
 
-describe('geometría y modelos del globo AIS', () => {
+describe('geometría, estilos y superficie del globo AIS', () => {
   it('unrotate deshace rotate y unproject es la inversa de la proyección', () => {
     const v = toVec(56.4, 26.6)
     const r = rotate(v, 0.7, -0.3)
@@ -53,30 +58,17 @@ describe('geometría y modelos del globo AIS', () => {
     expect(unproject(0, 0, view)).toBeNull()
   })
 
-  it('cada categoría tiene modelo, color y nombre; las normales son unitarias', () => {
+  it('cada categoría tiene color apagado y nombre; el crudo sigue en rojo', () => {
     for (const c of CATEGORIES) {
-      const m = shipModel(c)
-      expect(m.faces.length).toBeGreaterThan(6)
       expect(CATEGORY_STYLE[c].color).toMatch(/^#[0-9a-f]{6}$/)
-      for (const f of m.faces) {
-        expect(Math.hypot(...f.n)).toBeCloseTo(1, 6)
-        for (const i of f.idx) expect(m.verts[i]).toBeDefined()
-      }
-      // Eslora 1: de -0.5 a 0.5 en x.
-      const xs = m.verts.map((v) => v[0])
-      expect(Math.min(...xs)).toBeCloseTo(-0.5, 2)
-      expect(Math.max(...xs)).toBeCloseTo(0.5, 2)
+      expect(CATEGORY_STYLE[c].label.length).toBeGreaterThan(2)
     }
-    expect(shipModel(null).faces.length).toBeGreaterThan(0)
-    expect(PORT_MODEL.faces.length).toBeGreaterThan(0)
-    expect(GATE_MODEL.faces.length).toBeGreaterThan(0)
-    expect(CATEGORY_STYLE.tanker_crude.color).toBe('#ff2a2a')
-    expect(shipModel('gas_lng')).not.toBe(shipModel('tanker_crude'))
-  })
-
-  it('las caras de un casco apuntan hacia afuera (la cubierta hacia arriba)', () => {
-    const deck = shipModel('tanker').faces.find((f) => f.tone === 'deck')!
-    expect(deck.n[2]).toBeGreaterThan(0.99)
+    expect(CATEGORY_STYLE.tanker_crude.color).toBe('#e03131')
+    // Casco: eslora 1 de -0.5 a 0.5, proa en +x.
+    const xs = HULL.map((p) => p[0])
+    expect(Math.min(...xs)).toBe(-0.5)
+    expect(Math.max(...xs)).toBe(0.5)
+    expect(hullPoints(14).split(' ')).toHaveLength(HULL.length)
   })
 
   it('colores: mezcla y sombra', () => {
@@ -89,6 +81,21 @@ describe('geometría y modelos del globo AIS', () => {
     expect(vesselHeading(vessel({ heading: 10, cog: 20 }))).toBe(10)
     expect(vesselHeading(vessel({ heading: null, cog: 20 }))).toBe(20)
     expect(vesselHeading(vessel({ heading: null, cog: null }))).toBeNull()
+  })
+
+  it('el rumbo en pantalla: norte hacia arriba y este a la derecha en el centro', () => {
+    const view = {
+      cx: 200,
+      cy: 200,
+      r: 150,
+      yaw: -56.4 * (Math.PI / 180),
+      tilt: 26.6 * (Math.PI / 180),
+    }
+    const n = screenHeading(56.4, 26.6, 0, view)
+    expect(n.x).toBeCloseTo(200, 6)
+    expect(n.y).toBeCloseTo(200, 6)
+    expect(n.dy).toBeCloseTo(-1, 3)
+    expect(screenHeading(56.4, 26.6, 90, view).dx).toBeCloseTo(1, 3)
   })
 
   it('decodifica arcos de TopoJSON cuantizados y arma anillos con arcos al revés', () => {
@@ -124,13 +131,80 @@ describe('geometría y modelos del globo AIS', () => {
     ])
   })
 
-  it('la tierra se pinta en celdas nítidas en píxeles del dispositivo, nada fuera del disco', () => {
-    const img = { data: new Uint8ClampedArray(40 * 40 * 4), width: 40, height: 40 }
-    const all = { sample: () => 1, hd: true }
-    drawLand(img, { cx: 10, cy: 10, r: 8, yaw: 0, tilt: 0 }, 2, all, 2)
-    const px = (x: number, y: number) => img.data[(y * 40 + x) * 4 + 3]
-    expect(px(20, 20)).toBe(255) // centro del disco
-    expect(px(0, 0)).toBe(0) // esquina, fuera del disco
+  it('la superficie: nada fuera del disco, y el buque en agua cae sobre píxeles de agua', () => {
+    // Tierra al este de 57° (como la costa de Irán en el estrecho de Ormuz), agua al oeste.
+    const east = (lon: number) => (lon > 57 ? 1 : 0)
+    const mask = { sample: east, shelf: east, hd: true, bbox: null }
+    const view = { cx: 50, cy: 50, r: 2000, yaw: -57 * (Math.PI / 180), tilt: 26 * (Math.PI / 180) }
+    const img = { data: new Uint8ClampedArray(100 * 100 * 4), width: 100, height: 100 }
+    drawLand(img, view, 1, mask, 1)
+    const px = (x: number, y: number) => {
+      const i = (Math.round(y) * 100 + Math.round(x)) * 4
+      return [img.data[i], img.data[i + 1], img.data[i + 2], img.data[i + 3]]
+    }
+    const water = projectV(toVec(56.8, 26), view)
+    const land = projectV(toVec(57.2, 26), view)
+    const [wr, , wb, wa] = px(water.x, water.y)
+    const [lr, , lb] = px(land.x, land.y)
+    expect(wa).toBe(255)
+    expect(wb).toBeGreaterThan(wr) // agua: azul
+    expect(lr).toBeGreaterThan(lb) // tierra: tono arena
+    const small = { data: new Uint8ClampedArray(40 * 40 * 4), width: 40, height: 40 }
+    drawLand(small, { cx: 10, cy: 10, r: 8, yaw: 0, tilt: 0 }, 2, mask, 1)
+    expect(small.data[(20 * 40 + 20) * 4 + 3]).toBe(255) // centro del disco
+    expect(small.data[3]).toBe(0) // esquina, fuera del disco
+  })
+
+  it('el trayecto guardado se corta donde un tramo cruza tierra, no se une a ciegas', () => {
+    const land = (lon: number, lat: number) => (lon > 56 && lon < 57 && lat > 26 ? 1 : 0)
+    const parts = splitOnLand(
+      [
+        [25.5, 55.0],
+        [25.6, 55.5],
+        [26.5, 55.8], // el siguiente tramo pasa por tierra (hueco en los datos)
+        [26.5, 57.5],
+        [26.0, 57.8],
+      ],
+      land,
+    )
+    expect(parts).toEqual([
+      [
+        [25.5, 55.0],
+        [25.6, 55.5],
+        [26.5, 55.8],
+      ],
+      [
+        [26.5, 57.5],
+        [26.0, 57.8],
+      ],
+    ])
+    // Un punto en el muelle (en tierra) no corta el tramo que llega a él.
+    const dock = (lon: number) => (lon > 55.99 ? 1 : 0)
+    expect(
+      splitOnLand(
+        [
+          [25, 55.5],
+          [25, 56],
+        ],
+        dock,
+      ),
+    ).toHaveLength(1)
+  })
+
+  it('el código de la terminal nunca importa fixtures de e2e (buques DEMO solo en tests)', () => {
+    const files = import.meta.glob(
+      ['./**/*.ts', './**/*.tsx', '!./**/*.test.ts', '!./**/*.test.tsx'],
+      {
+        query: '?raw',
+        import: 'default',
+        eager: true,
+      },
+    ) as Record<string, string>
+    expect(Object.keys(files).length).toBeGreaterThan(50)
+    const bad = Object.entries(files)
+      .filter(([, src]) => /e2e\/fixtures|DEMO (VLCC|SUEZMAX)/.test(src))
+      .map(([f]) => f)
+    expect(bad).toEqual([])
   })
 })
 

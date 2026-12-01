@@ -61,6 +61,7 @@ pub mod ops_store;
 pub mod paper;
 pub mod paper_runner;
 pub mod pine;
+pub mod sea_route;
 pub mod series_cache;
 pub mod status;
 pub mod tankers;

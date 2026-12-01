@@ -31,3 +31,26 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Natural Earth (vía world-atlas)
+
+- Origen: https://www.naturalearthdata.com (tierra 1:10m y 1:50m), empaquetada en TopoJSON por `world-atlas@2.0.2` (https://github.com/topojson/world-atlas), dependencia fija de `ui/`.
+- Qué se usa (#1035, #1077): la UI dibuja la tierra del globo AIS con `land-50m.json` y `land-10m.json`; `tools/land_mask.py` genera desde `land-10m.json` la máscara de tierra `config/geo/land_mask.bin` con la que el gateway calcula las rutas estimadas por agua.
+- Licencia de los datos: Natural Earth es de dominio público («Natural Earth. Free vector and raster map data @ naturalearthdata.com»).
+- Licencia del paquete `world-atlas`:
+
+```text
+Copyright 2013-2019 Michael Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+```

@@ -9,7 +9,16 @@ import type { AisVessel, GatewayAisStatus, GatewayAisTrack } from '@/lib/ais-con
 import { ageText, dateTimeUtc, decimal } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-import { CATEGORY_STYLE, FILTERS, STATE_STYLE, UNCLASSIFIED, styleOf, type Filter } from './models'
+import {
+  CATEGORY_STYLE,
+  FILTERS,
+  STATE_STYLE,
+  UNCLASSIFIED,
+  hullPoints,
+  mix,
+  styleOf,
+  type Filter,
+} from './styles'
 
 const num = (n: number, d = 0) => decimal(n.toFixed(d))
 
@@ -66,11 +75,20 @@ export function Legend({
                     : 'border-transparent text-muted-foreground/60 line-through',
                 )}
               >
-                <span
+                <svg
                   aria-hidden
-                  className="size-2.5 rounded-[3px]"
-                  style={{ background: s.color, opacity: on ? 1 : 0.35 }}
-                />
+                  viewBox="0 0 14 14"
+                  className="size-3.5 -rotate-45"
+                  style={{ opacity: on ? 1 : 0.35 }}
+                >
+                  <polygon
+                    points={hullPoints(14)}
+                    fill={s.color}
+                    stroke={mix(s.color, '#0b0f14', 0.6)}
+                    strokeWidth={0.8}
+                    strokeLinejoin="round"
+                  />
+                </svg>
                 {s.short}
                 <span className="text-muted-foreground tabular-nums">{counts[f]}</span>
               </button>
