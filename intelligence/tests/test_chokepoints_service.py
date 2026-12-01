@@ -70,7 +70,7 @@ class Sink:
         self.statics += statics
         return len(rows)
 
-    def status(self, now: datetime, feed: Feed) -> None:
+    def status(self, now: datetime, feed: Feed, source: str = "aisstream") -> None:
         return None
 
 

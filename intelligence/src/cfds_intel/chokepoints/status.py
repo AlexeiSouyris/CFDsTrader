@@ -43,6 +43,7 @@ class ChokepointStatus:
     reason: str | None
     feed_last_message_at: datetime | None
     feed_down_since: datetime | None
+    source: str = "aisstream"
 
 
 def coverage(covered_hours: set[int], day: int, window_hours: int) -> float:
@@ -61,9 +62,12 @@ def compute(
     hits: Mapping[int, Iterable[tuple[int, str]]],
     covered_hours: set[int],
     feed: Feed,
+    source: str = "aisstream",
 ) -> ChokepointStatus:
     """`hits` es {día: [(hora hacia atrás, mmsi), ...]} solo
-    de este paso, con buques en movimiento; `covered_hours` = horas hacia atrás con datos."""
+    de este paso, con buques en movimiento; `covered_hours` = horas hacia atrás con datos.
+    Las dos cosas salen solo de `source` (ADR 0025): con una fuente nueva, las ventanas de
+    referencia de la fuente vieja no tienen cobertura y la línea base se rehace sola."""
     w = cfg.window_hours
 
     def count(day: int) -> int:
@@ -97,6 +101,7 @@ def compute(
             reason=reason,
             feed_last_message_at=feed.last_message_at,
             feed_down_since=feed.down_since,
+            source=source,
         )
 
     last = feed.last_message_at

@@ -85,8 +85,29 @@ class ClassifyConfig:
     bulk_words: tuple[str, ...]
 
 
+SOURCES = ("aisstream", "datalastic", "myshiptracking", "none")
+"""Fuentes de posiciones en vivo (ADR 0025): `[ais] source` elige una; `none` apaga el servicio."""
+REST_SOURCES = ("datalastic", "myshiptracking")
+
+
+@dataclass(frozen=True)
+class RestSourceConfig:
+    """Una fuente REST paga por buque devuelto (ADR 0025 §3). Apagada sin clave en el .env."""
+
+    name: str
+    base_url: str
+    poll_minutes: int
+    max_credits_per_day: int
+    credits_per_vessel: int
+    max_age_minutes: int
+    timeout_secs: int
+    include_lanes: bool
+    extended: bool
+
+
 @dataclass(frozen=True)
 class AisConfig:
+    source: str
     url: str
     radius_km: float
     sample_minutes: int
@@ -105,9 +126,17 @@ class AisConfig:
     status: StatusConfig
     classify: ClassifyConfig
     lanes: tuple[Lane, ...]
+    rest: dict[str, RestSourceConfig]
+    credits_file: str
 
     def radius_of(self, c: "Chokepoint") -> float:
         return c.radius_km if c.radius_km is not None else self.radius_km
+
+    def stale_minutes_of(self, source: str) -> int:
+        """Sin datos en tantos minutos, la fuente se da por caída. Una fuente REST manda datos
+        solo en cada consulta: se le dan dos vueltas de `poll_minutes`."""
+        r = self.rest.get(source)
+        return max(self.stale_minutes, 2 * r.poll_minutes) if r else self.stale_minutes
 
 
 @dataclass(frozen=True)
@@ -225,7 +254,13 @@ def _ais(a: object) -> AisConfig:
     rmax = _int(a.get("reconnect_max_secs"), "ais.reconnect_max_secs", 1, 86400)
     if rmin > rmax:
         raise ChokepointConfigError("ais.reconnect_min_secs > ais.reconnect_max_secs")
+    source = a.get("source")
+    if source not in SOURCES:
+        raise ChokepointConfigError(f"ais.source tiene que ser uno de {', '.join(SOURCES)}")
+    stale = _int(a.get("stale_minutes"), "ais.stale_minutes", 1, 1440)
+    rest = {n: _rest(a.get(n), n) for n in REST_SOURCES}
     return AisConfig(
+        source=source,
         url=url,
         radius_km=_num(a.get("radius_km"), "ais.radius_km", 1, 500),
         sample_minutes=_int(a.get("sample_minutes"), "ais.sample_minutes", 1, 1440),
@@ -242,10 +277,38 @@ def _ais(a: object) -> AisConfig:
             a.get("downsample_after_days"), "ais.downsample_after_days", 1, 3650
         ),
         downsample_minutes=_int(a.get("downsample_minutes"), "ais.downsample_minutes", 1, 1440),
-        stale_minutes=_int(a.get("stale_minutes"), "ais.stale_minutes", 1, 1440),
+        stale_minutes=stale,
         status=_status(a.get("status")),
         classify=_classify(a.get("classify")),
         lanes=_lanes(a.get("lane")),
+        rest=rest,
+        credits_file=_str(a.get("credits_file"), "ais.credits_file"),
+    )
+
+
+def _rest(r: object, name: str) -> RestSourceConfig:
+    if not isinstance(r, dict):
+        raise ChokepointConfigError(f"falta [ais.{name}]")
+    url = _str(r.get("base_url"), f"ais.{name}.base_url")
+    if not url.startswith("https://") or not url.endswith("/"):
+        raise ChokepointConfigError(f"ais.{name}.base_url: https:// y con / al final")
+    lanes, extended = r.get("include_lanes"), r.get("extended")
+    if not isinstance(lanes, bool) or not isinstance(extended, bool):
+        raise ChokepointConfigError(f"ais.{name}: include_lanes y extended son true o false")
+    return RestSourceConfig(
+        name=name,
+        base_url=url,
+        poll_minutes=_int(r.get("poll_minutes"), f"ais.{name}.poll_minutes", 1, 1440),
+        max_credits_per_day=_int(
+            r.get("max_credits_per_day"), f"ais.{name}.max_credits_per_day", 0, 10_000_000
+        ),
+        credits_per_vessel=_int(
+            r.get("credits_per_vessel"), f"ais.{name}.credits_per_vessel", 1, 10
+        ),
+        max_age_minutes=_int(r.get("max_age_minutes"), f"ais.{name}.max_age_minutes", 1, 1440),
+        timeout_secs=_int(r.get("timeout_secs"), f"ais.{name}.timeout_secs", 1, 600),
+        include_lanes=lanes,
+        extended=extended,
     )
 
 

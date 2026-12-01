@@ -156,6 +156,15 @@
           "type": "null"
         }
       ]
+    },
+    "source": {
+      "description": "Fuente con la que se calculó el estado y su línea base (ADR 0025, #1105): la línea base usa solo posiciones de esta fuente. Opcional: lo calculado antes de la columna es de AISStream.",
+      "type": "string",
+      "enum": [
+        "aisstream",
+        "datalastic",
+        "myshiptracking"
+      ]
     }
   }
 }

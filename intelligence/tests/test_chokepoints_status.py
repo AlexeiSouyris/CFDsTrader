@@ -60,6 +60,17 @@ def test_huecos_y_linea_base_corta() -> None:
     assert (r.state, r.reason, r.baseline_windows) == ("sin_datos", "línea base insuficiente", 0)
 
 
+def test_fuente_nueva_rehace_la_linea_base() -> None:
+    """ADR 0025: tras cambiar de fuente, las entradas salen solo de la nueva (sin historia), así
+    que el estado queda «línea base insuficiente» hasta juntar `min_baseline_windows` días."""
+    only_now = set(range(S.window_hours))
+    r = compute(S, STALE, "chokepoint6", NOW, base(0), only_now, LIVE, "datalastic")
+    assert (r.source, r.state, r.reason) == ("datalastic", "sin_datos", "línea base insuficiente")
+    days = set(range(24 * (S.min_baseline_windows + 1)))
+    r = compute(S, STALE, "chokepoint6", NOW, base(20), days, LIVE, "datalastic")
+    assert r.baseline_windows == S.min_baseline_windows and r.state != "sin_datos"
+
+
 def test_muestra_chica() -> None:
     r = compute(S, STALE, "chokepoint6", NOW, base(0, n_ref=1), ALL_HOURS, LIVE)
     assert (r.state, r.reason) == ("sin_datos", "muestra chica")

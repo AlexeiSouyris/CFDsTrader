@@ -19,7 +19,12 @@ CFDS_DATA_MACHINE=1 AISSTREAM_API_KEY=... DATABASE_URL=... uv run python -m cfds
   el radio de cada paso y muestra cuántos buques tanque distintos vio por paso, sin guardar nada.
   Sin `AISSTREAM_API_KEY` no se conecta: dice que está apagado y sale con 0.
 - `ais --serve` (#1016): corre siempre (launchd `com.cfdstrader.ais`), se reconecta solo y guarda
-  en `vessel_positions` con retención y tope de disco de `config/chokepoints.toml`.
+  en `ais_positions` con retención y tope de disco de `config/chokepoints.toml`.
+- Fuente (ADR 0025, #1105): la de `[ais] source` ("aisstream", "datalastic", "myshiptracking" o
+  "none"), o la de `--source` para una doble corrida (guarda sin calcular el estado de los pasos).
+  Cada fuente pide su clave (`AISSTREAM_API_KEY`, `DATALASTIC_API_KEY`,
+  `MYSHIPTRACKING_API_KEY`); sin ella dice que está apagada y sale con 0. Con una fuente paga,
+  `ais` sin `--serve` hace una vuelta de prueba sin guardar (gasta créditos, con el tope del día).
 
 Sin pedir nada con clave. Solo guarda en la máquina de datos (`CFDS_DATA_MACHINE=1`). Si
 PortWatch falla o responde algo raro, no guarda nada y sale con 1. Fuentes: International
@@ -36,12 +41,13 @@ from pathlib import Path
 
 import psycopg
 
-from cfds_intel.chokepoints.ais import AisError, redact, run
+from cfds_intel.chokepoints.ais import AisError, Tracker, redact, run
 from cfds_intel.chokepoints.ais import Connect as AisConnect
-from cfds_intel.chokepoints.config import ChokepointsConfig, load_config
+from cfds_intel.chokepoints.config import SOURCES, ChokepointsConfig, load_config
 from cfds_intel.chokepoints.conflict import count_conflict, insert_counts
 from cfds_intel.chokepoints.portwatch import Opener, PortWatchError, fetch_days
-from cfds_intel.chokepoints.service import DbSink, serve
+from cfds_intel.chokepoints.rest import CreditLedger, RestError, credits_path, poll_once
+from cfds_intel.chokepoints.service import DbSink, serve, serve_rest
 from cfds_intel.chokepoints.store import insert_days, latest_figures, plan_rows
 from cfds_intel.net import https_get
 
@@ -49,7 +55,7 @@ ROOT = Path(__file__).resolve().parents[4]
 CONFIG = ROOT / "config" / "chokepoints.toml"
 USAGE = (
     "uso: python -m cfds_intel.chokepoints "
-    "{portwatch [--backfill] | conflict | ais [--seconds N | --serve]}"
+    "{portwatch [--backfill] | conflict | ais [--seconds N | --serve] [--source FUENTE]}"
 )
 
 Connect = Callable[[], psycopg.Connection]
@@ -139,7 +145,7 @@ def main(
         )
         return 2
     if args[0] == "ais":
-        return _main_ais(args, env, ws_connect)
+        return _main_ais(args, env, ws_connect, opener=opener)
     try:
         cfg = load_config(CONFIG.read_text())
         with connect() as conn:
@@ -151,40 +157,100 @@ def main(
         return 1
 
 
+KEYS = {
+    "aisstream": "AISSTREAM_API_KEY",
+    "datalastic": "DATALASTIC_API_KEY",
+    "myshiptracking": "MYSHIPTRACKING_API_KEY",
+}
+
+
+def _source_arg(args: list[str]) -> tuple[list[str], str | None] | None:
+    """Saca `--source X` de los argumentos. None si está mal escrito."""
+    if "--source" not in args:
+        return args, None
+    i = args.index("--source")
+    if i + 1 >= len(args) or args[i + 1] not in SOURCES:
+        return None
+    return args[:i] + args[i + 2 :], args[i + 1]
+
+
+def cmd_ais_rest(
+    cfg: ChokepointsConfig, source: str, key: str, opener: Opener, now: datetime
+) -> int:
+    """Una vuelta de prueba por las zonas de una fuente paga, sin guardar (gasta créditos, con el
+    mismo tope del día que el servicio)."""
+    tracker = Tracker(cfg, source=source)
+    ledger = CreditLedger.load(credits_path(cfg))
+    rep = poll_once(cfg, source, key, opener, tracker, ledger, now, print)
+    names = {c.id: c.name for c in cfg.chokepoints} | {ln.id: ln.name for ln in cfg.ais.lanes}
+    counts = ", ".join(f"{names[k]} {v}" for k, v in tracker.summary().items() if v)
+    print(
+        f"ais {source} (una vuelta, no se guardó nada): {rep.zones} zonas, {rep.skipped} "
+        f"saltadas por el tope, {rep.vessels} buques cobrados ({rep.credits} créditos, "
+        f"{ledger.spent(source, now.date())} en el día); carga y tanque por zona: {counts or '-'}"
+    )
+    return 0
+
+
 def _main_ais(
     args: list[str],
     env: dict[str, str],
     ws_connect: AisConnect,
     db_connect: Connect = lambda: psycopg.connect(os.environ["DATABASE_URL"], autocommit=True),
+    opener: Opener = https_get,
 ) -> int:
-    key = env.get("AISSTREAM_API_KEY", "").strip() or None
+    parsed = _source_arg(args)
+    if parsed is None:
+        print(USAGE, file=sys.stderr)
+        return 2
+    args, override = parsed
+    key: str | None = None
     try:
         cfg = load_config(CONFIG.read_text())
-        if args == ["ais", "--serve"]:
-            if key is None:
-                print("ais: apagado, falta AISSTREAM_API_KEY en el .env (ADR 0022, fase 2)")
-                return 0
-            sink = DbSink(cfg, db_connect, lambda m: print(m, flush=True))
-            asyncio.run(
-                serve(
-                    cfg,
-                    key,
-                    ws_connect,
-                    sink,
-                    lambda: datetime.now(UTC),
-                    log=lambda m: print(m, flush=True),
-                )
-            )
+        source = override or cfg.ais.source
+        primary = source == cfg.ais.source
+        if source == "none":
+            print("ais: apagado, la fuente es none ([ais] source, ADR 0025)")
             return 0
-        seconds = _seconds(args, cfg.ais.max_run_secs)
-        if seconds is None:
+        key = env.get(KEYS[source], "").strip() or None
+        serve_mode = args == ["ais", "--serve"]
+        seconds = None if serve_mode else _seconds(args, cfg.ais.max_run_secs)
+        if not serve_mode and seconds is None:
             print(USAGE, file=sys.stderr)
             return 2
         if key is None:
-            print("ais: apagado, falta AISSTREAM_API_KEY en el .env (ADR 0022, fase 2)")
+            print(f"ais: apagado, falta {KEYS[source]} en el .env (ADR 0025)")
             return 0
-        return cmd_ais(cfg, key, seconds, ws_connect)
-    except (AisError, OSError, ValueError) as e:
+        log = lambda m: print(m, flush=True)  # noqa: E731
+        if serve_mode and source == "aisstream":
+            sink = DbSink(cfg, db_connect, log)
+            asyncio.run(
+                serve(
+                    cfg, key, ws_connect, sink, lambda: datetime.now(UTC), log=log, primary=primary
+                )
+            )
+            return 0
+        if serve_mode:
+            sink = DbSink(cfg, db_connect, log)
+            ledger = CreditLedger.load(credits_path(cfg))
+            asyncio.run(
+                serve_rest(
+                    cfg,
+                    source,
+                    key,
+                    opener,
+                    sink,
+                    ledger,
+                    lambda: datetime.now(UTC),
+                    log=log,
+                    primary=primary,
+                )
+            )
+            return 0
+        if source == "aisstream" and seconds is not None:
+            return cmd_ais(cfg, key, seconds, ws_connect)
+        return cmd_ais_rest(cfg, source, key, opener, datetime.now(UTC))
+    except (AisError, RestError, OSError, ValueError) as e:
         print(f"⚠️  chokepoints ais: {redact(str(e), key)}", file=sys.stderr)
         return 1
 
