@@ -14,6 +14,7 @@ import {
   GraduationCap,
   History,
   Siren,
+  Shuffle,
   House,
   LayoutDashboard,
   LayoutGrid,
@@ -64,6 +65,14 @@ export const VIEWS: ShellView[] = [
     icon: Siren,
     description:
       'Reviví un evento real con lo que se sabía en cada momento y repartí probabilidades. Se mide la calibración, no el resultado.',
+  },
+  {
+    id: 'ysi',
+    label: '¿Y si…?',
+    short: '¿Y si…?',
+    icon: Shuffle,
+    description:
+      'Elegí un shock y mirá cómo reaccionaron los mercados en episodios pasados, y qué les pasaría a tus posiciones paper. Casos históricos, no un pronóstico.',
   },
   {
     id: 'glosario',
@@ -214,6 +223,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { id: 'academia', children: [] },
       { id: 'replay', children: [] },
       { id: 'crisis', children: [] },
+      { id: 'ysi', children: [] },
       { id: 'glosario', children: [] },
     ],
   },

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/whatif_impact.v1.schema.json",
+  "title": "What-if impact v1",
+  "description": "Qué les pasaría a las posiciones PAPER abiertas si se repitieran las reacciones históricas de un shock (#1041): respuesta de POST /api/v1/whatif/impact (pedido $defs/request). Lo calcula el motor (cfds_risk::stress) con el último whatif_report.v1 y config/risk.toml: P/L por percentil, cruce del stop, margen y pérdida diaria máxima. Solo lectura: no envía ni cambia órdenes. Los totales suman cada posición en el mismo percentil; no es la distribución conjunta de la cartera. Episodios pasados, no un pronóstico ni un consejo.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["shock_id", "label", "horizon", "report_computed_at", "as_of", "equity", "max_daily_loss_pct", "daily_loss_used_pct", "positions", "totals"],
+  "properties": {
+    "shock_id": { "type": "string" },
+    "label": { "type": "string" },
+    "horizon": { "type": "integer", "minimum": 0 },
+    "report_computed_at": { "type": "string", "format": "date-time" },
+    "as_of": { "description": "Cierre con el que se valuó la cuenta paper.", "type": "string", "format": "date-time" },
+    "equity": { "$ref": "#/$defs/decimal" },
+    "max_daily_loss_pct": { "$ref": "#/$defs/decimal" },
+    "daily_loss_used_pct": { "$ref": "#/$defs/decimal" },
+    "positions": { "type": "array", "items": { "$ref": "#/$defs/position" } },
+    "totals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["p", "pl_change", "pl_change_with_stops", "daily_loss_after_pct", "breaches_daily_loss", "margin"],
+        "properties": {
+          "p": { "type": "integer", "minimum": 1, "maximum": 99 },
+          "pl_change": { "description": "Suma sin stops (un gap puede saltarlos).", "$ref": "#/$defs/decimal" },
+          "pl_change_with_stops": { "description": "Suma con cada stop cruzado ejecutado en su precio.", "$ref": "#/$defs/decimal" },
+          "daily_loss_after_pct": { "$ref": "#/$defs/decimal" },
+          "breaches_daily_loss": { "type": "boolean" },
+          "margin": { "$ref": "#/$defs/decimal" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "decimal": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" },
+    "position": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position_id", "instrument_id", "side", "size", "last", "stop", "stop_distance_pct", "n", "insufficient", "scenarios"],
+      "properties": {
+        "position_id": { "type": "string" },
+        "instrument_id": { "type": "string" },
+        "side": { "enum": ["long", "short"] },
+        "size": { "$ref": "#/$defs/decimal" },
+        "last": { "$ref": "#/$defs/decimal" },
+        "stop": { "$ref": "#/$defs/decimal" },
+        "stop_distance_pct": { "$ref": "#/$defs/decimal" },
+        "n": { "description": "Episodios del instrumento; null si el informe no tiene su reacción.", "oneOf": [{ "type": "integer", "minimum": 0 }, { "type": "null" }] },
+        "insufficient": { "type": "boolean" },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["p", "move_pct", "price", "pl_change", "stop_crossed", "pl_change_at_stop", "margin"],
+            "properties": {
+              "p": { "type": "integer", "minimum": 1, "maximum": 99 },
+              "move_pct": { "$ref": "#/$defs/decimal" },
+              "price": { "$ref": "#/$defs/decimal" },
+              "pl_change": { "$ref": "#/$defs/decimal" },
+              "stop_crossed": { "type": "boolean" },
+              "pl_change_at_stop": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+              "margin": { "$ref": "#/$defs/decimal" }
+            }
+          }
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shock_id", "horizon"],
+      "properties": {
+        "shock_id": { "type": "string" },
+        "horizon": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

@@ -30,7 +30,7 @@ describe('los grupos del menú (#992)', () => {
   it('siguen el orden que eligió el dueño', () => {
     expect(NAV_GROUPS.map((g) => [g.title ?? null, g.items.map((i) => i.id)])).toEqual([
       [null, ['inicio']],
-      ['Aprender', ['academia', 'replay', 'crisis', 'glosario']],
+      ['Aprender', ['academia', 'replay', 'crisis', 'ysi', 'glosario']],
       ['Operar (simulación)', ['terminal', 'graficos', 'operaciones', 'competencia']],
       ['Analizar', ['backtest', 'laboratorio', 'investigacion', 'liquidez', 'estudios']],
       ['Mercado', ['noticias', 'energia', 'fondo']],
