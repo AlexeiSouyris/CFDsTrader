@@ -325,6 +325,15 @@ label = "ES"
 instrument_id = "US500"
 source = "futures"
 
+# Grados-día de NOAA CPC (#1130, ADR 0027 en propuesta): /api/v1/degree-days, solo lectura. Suma por
+# semana de sábado a viernes (la de la EIA) contra la normal.
+[degree_days]
+# CONUS o una división del censo (1 a 9), como en config/degree_days.toml.
+region = "CONUS"
+# Semanas que devuelve (la última es la en curso) y días sueltos.
+weeks = 12
+days = 28
+
 # Contexto de mercado del Panel (#294): /api/v1/sentiment y /api/v1/analogs, solo lectura.
 [context]
 # Valores del índice de sentimiento que devuelve la historia de un instrumento (los últimos).

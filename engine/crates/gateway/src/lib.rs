@@ -46,6 +46,7 @@ pub mod chokepoints;
 pub mod context;
 pub mod crisis_exam;
 pub mod dark_fleet;
+pub mod degree_days;
 pub mod emotions;
 pub mod energy;
 pub mod fund;
@@ -232,6 +233,9 @@ struct RawConfig {
     /// `[gex]`: lo lee [`gex::GexConfig`] (#1086).
     #[allow(dead_code)]
     gex: toml::Table,
+    /// `[degree_days]`: lo lee [`degree_days::DegreeDaysConfig`] (#1130).
+    #[allow(dead_code)]
+    degree_days: toml::Table,
     /// `[ops]`: lo lee [`status::StatusConfig`] (#314).
     #[allow(dead_code)]
     ops: toml::Table,

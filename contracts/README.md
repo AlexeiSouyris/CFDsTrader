@@ -89,6 +89,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`gateway_chokepoints.v1`](gateway_chokepoints.v1.schema.json) | Gateway chokepoints v1 | Respuesta de GET /api/v1/chokepoints del gateway (ADR 0022, #998) |
 | [`gateway_correlation.v1`](gateway_correlation.v1.schema.json) | Gateway correlation v1 | Respuesta de GET /api/v1/analytics/correlation del gateway (#1039, épica #1031) |
 | [`gateway_dark_fleet.v1`](gateway_dark_fleet.v1.schema.json) | Gateway dark fleet v1 | Respuesta de GET /api/v1/ais/dark-fleet del gateway (#1120) |
+| [`gateway_degree_days.v1`](gateway_degree_days.v1.schema.json) | Gateway degree days v1 | Respuesta de GET /api/v1/degree-days del gateway (ADR 0027, #1130) |
 | [`gateway_energy.v1`](gateway_energy.v1.schema.json) | Gateway energy v1 | Respuesta de GET /api/v1/energy del gateway (#882) |
 | [`gateway_event_study.v1`](gateway_event_study.v1.schema.json) | Gateway event study v1 | Respuesta de GET /api/v1/analytics/event-study del gateway (#1038, épica #1031) |
 | [`gateway_gex.v1`](gateway_gex.v1.schema.json) | Gateway GEX v1 | Respuesta de GET /api/v1/gex (#1086) |
@@ -448,6 +449,7 @@ Entre el gateway (`cfds_gateway::auth`, con la lógica en `cfds-auth`) y la UI. 
 | `gateway_vessels.v1` | `GET /api/v1/vessels` | La última posición de cada buque tanque en los últimos minutos, para el globo. |
 | `gateway_tankers.v1` | `GET /api/v1/tankers` | La foto más nueva de buques tanque con carga estimada, posible almacenamiento flotante y coincidencias con OFAC SDN (#1049). |
 | `gateway_gex.v1` | `GET /api/v1/gex` | La foto de GEX del SPX más nueva (ADR 0026, propuesta) y sus niveles llevados a US500/ES con la base estimada; solo desde `retrieved_at` (#1086). |
+| `gateway_degree_days.v1` | `GET /api/v1/degree-days` | Grados-día de NOAA CPC de `[degree_days] region` por semana de sábado a viernes y por día, contra la normal; solo valores con `available_at ≤ as_of` (ADR 0027 en propuesta, #1130). |
 
 - Los escribe Python (`cfds_intel.chokepoints`); el gateway solo lee. La UI no calcula nada.
 - **Anti look-ahead:** un día de PortWatch vale desde `available_at`, nunca desde `date` (se publica los martes con atraso). Una revisión es una fila nueva; la vieja no se toca.

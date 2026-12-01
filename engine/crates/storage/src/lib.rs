@@ -25,6 +25,7 @@ mod chart_events;
 mod chokepoints;
 mod crisis_inputs;
 mod daily_series;
+mod degree_days;
 mod economic_events;
 mod eia_values;
 mod emotional_states;
@@ -57,6 +58,7 @@ pub use ais::{AisBoxFixRow, AisStaticRow, AisTrackRow, AisVesselRow, ChokepointA
 pub use chart_events::{EiaReleaseRow, GdeltBatchCount};
 pub use chokepoints::{ConflictCountRow, HourlyValueRow, PresenceCellRow, TransitDayRow};
 pub use crisis_inputs::{DailyBarRow, PublishedSource, PublishedValue};
+pub use degree_days::DegreeDayRow;
 pub use eia_values::EiaValueRow;
 pub use futures_candles::{CandleFeed, IbkrFeed};
 pub use gex::GexRow;
