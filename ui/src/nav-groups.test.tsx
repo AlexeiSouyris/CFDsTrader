@@ -32,7 +32,7 @@ describe('los grupos del menú (#992)', () => {
       [null, ['inicio']],
       ['Aprender', ['academia', 'replay', 'glosario']],
       ['Operar (simulación)', ['terminal', 'graficos', 'operaciones', 'competencia']],
-      ['Analizar', ['backtest', 'laboratorio', 'investigacion', 'liquidez']],
+      ['Analizar', ['backtest', 'laboratorio', 'investigacion', 'liquidez', 'estudios']],
       ['Mercado', ['noticias', 'energia', 'fondo']],
     ])
     expect(sectionOf('multigrafico')).toBe('graficos')

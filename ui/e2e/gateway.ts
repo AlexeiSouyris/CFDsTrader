@@ -19,6 +19,7 @@ import academyCatalog from './fixtures/academy-catalog.json' with { type: 'json'
 import academyLessonDoc from './fixtures/academy-lesson-doc.json' with { type: 'json' }
 import academyProgress from './fixtures/academy-progress.json' with { type: 'json' }
 import analogs from './fixtures/analogs.json' with { type: 'json' }
+import analyticsSeasonality from './fixtures/analytics-seasonality.json' with { type: 'json' }
 import backtestRuns from './fixtures/backtest-runs.json' with { type: 'json' }
 import calendar from './fixtures/calendar.json' with { type: 'json' }
 import emotions from './fixtures/emotions.json' with { type: 'json' }
@@ -403,6 +404,12 @@ export const ROUTES: MockRoute[] = [
         },
       ],
     }),
+  },
+  // Estudios (#1037): estacionalidad inventada con la forma del contrato (no son datos reales)
+  {
+    path: '/api/v1/analytics/seasonality',
+    schema: 'gateway_seasonality.v1.schema.json',
+    body: () => analyticsSeasonality,
   },
   // Buques tanque (ADR 0022 fase 2, #1016): posiciones inventadas con la forma del contrato.
   {

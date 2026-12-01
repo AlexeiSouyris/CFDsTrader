@@ -41,6 +41,7 @@ use cfds_gateway::academy_widgets::{
     self, AcademyDataDeps, PgReleases, WidgetRoute, respond_academy_data, respond_academy_tools,
     respond_widgets,
 };
+use cfds_gateway::analytics::{AnalyticsConfig, is_analytics_route, respond_analytics};
 use cfds_gateway::auth::{
     AuthIn, HEALTH, MAX_BODY as AUTH_MAX_BODY, gate as auth_gate, is_auth_route, is_exempt,
     respond_auth, respond_health,
@@ -126,6 +127,7 @@ const IBKR: &str = include_str!("../../../../config/ibkr.toml");
 const ACADEMY: &str = include_str!("../../../../config/academy.toml");
 const DATA_SPLIT: &str = include_str!("../../../../config/data_split.toml");
 const EIA: &str = include_str!("../../../../config/eia.toml");
+const ANALYTICS: &str = include_str!("../../../../config/analytics.toml");
 const CHOKEPOINTS: &str = include_str!("../../../../config/chokepoints.toml");
 const CALENDAR_SURPRISE: &str = include_str!("../../../../config/calendar_surprise.toml");
 const LAB: &str = include_str!("../../../../config/lab.toml");
@@ -163,6 +165,8 @@ struct State {
     token: Option<String>,
     context_cfg: ContextConfig,
     energy_cfg: EnergyConfig,
+    /// Estudios descriptivos (#1031), solo lectura.
+    analytics_cfg: AnalyticsConfig,
     chokepoints_cfg: ChokepointsConfig,
     vessels_cfg: VesselsConfig,
     /// Noticias y calendario de la vista Noticias (#600), solo lectura.
@@ -847,6 +851,15 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             chrono::Utc::now(),
         )
         .await
+    } else if is_analytics_route(req.uri().path()) {
+        respond_analytics(
+            &state.source.store,
+            &state.analytics_cfg,
+            req.method().as_str(),
+            req.uri().path(),
+            chrono::Utc::now(),
+        )
+        .await
     } else if is_energy_route(req.uri().path()) {
         respond_energy(
             &state.source.store,
@@ -1283,6 +1296,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         token,
         context_cfg: ContextConfig::from_toml(GATEWAY)?,
         energy_cfg: EnergyConfig::from_toml(GATEWAY, EIA)?,
+        analytics_cfg: AnalyticsConfig::from_toml(ANALYTICS, EIA)?,
         chokepoints_cfg: ChokepointsConfig::from_toml(GATEWAY, CHOKEPOINTS)?,
         vessels_cfg: VesselsConfig::from_toml(GATEWAY)?,
         news_cfg: NewsConfig::from_toml(GATEWAY)?,

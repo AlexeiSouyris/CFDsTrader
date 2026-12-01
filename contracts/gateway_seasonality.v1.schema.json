@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/gateway_seasonality.v1.schema.json",
+  "title": "Gateway seasonality v1",
+  "description": "Respuesta de GET /api/v1/analytics/seasonality del gateway (#1037, épica #1031): el año en curso de cada serie semanal de la EIA contra la banda (mínimo, máximo y promedio por semana ISO) de los años anteriores, y los retornos mensuales por instrumento con velas diarias cerradas. Lo calcula el motor (cfds-analytics); la UI solo muestra. Descriptivo, no es un pronóstico ni una señal. Solo lectura.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["as_of", "label", "eia", "monthly"],
+  "$defs": {
+    "utc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+    "decimal": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+    "decimal_or_null": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }] },
+    "year_or_null": { "oneOf": [{ "type": "integer", "minimum": 1900 }, { "type": "null" }] }
+  },
+  "properties": {
+    "as_of": { "description": "Hora del pedido, en UTC. Nada leído o cerrado después entra.", "$ref": "#/$defs/utc" },
+    "label": { "const": "descriptivo, no es un pronóstico" },
+    "eia": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "band_years", "series"],
+      "properties": {
+        "source": { "const": "U.S. Energy Information Administration" },
+        "band_years": { "description": "[seasonality] band_years de config/analytics.toml.", "type": "integer", "minimum": 1 },
+        "series": {
+          "description": "Una entrada por serie de config/eia.toml, en ese orden, aunque no tenga valores (entonces year es null y weeks está vacío).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["series_id", "title", "unit", "year", "band_from", "band_to", "weeks"],
+            "properties": {
+              "series_id": { "type": "string", "pattern": "^(PET|NG)\\.[A-Z0-9_]{1,40}\\.W$" },
+              "title": { "type": "string", "minLength": 1 },
+              "unit": { "enum": ["thousand_barrels", "thousand_barrels_per_day", "percent", "bcf"] },
+              "year": { "description": "Año ISO de la semana más nueva.", "$ref": "#/$defs/year_or_null" },
+              "band_from": { "$ref": "#/$defs/year_or_null" },
+              "band_to": { "$ref": "#/$defs/year_or_null" },
+              "weeks": {
+                "description": "Semanas ISO 1 a 52 (o 53), en orden.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["week", "period_end", "value", "min", "max", "avg", "years"],
+                  "properties": {
+                    "week": { "type": "integer", "minimum": 1, "maximum": 53 },
+                    "period_end": {
+                      "description": "Fin de período del año en curso; null si esa semana todavía no tiene dato.",
+                      "oneOf": [{ "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }, { "type": "null" }]
+                    },
+                    "value": { "description": "Valor de la EIA del año en curso.", "$ref": "#/$defs/decimal_or_null" },
+                    "min": { "$ref": "#/$defs/decimal_or_null" },
+                    "max": { "$ref": "#/$defs/decimal_or_null" },
+                    "avg": { "description": "Cálculo nuestro: promedio de la banda, redondeado.", "$ref": "#/$defs/decimal_or_null" },
+                    "years": { "description": "Años de la banda con dato en esa semana.", "type": "integer", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "monthly": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["years", "instruments"],
+      "properties": {
+        "years": { "type": "integer", "minimum": 1 },
+        "instruments": {
+          "description": "Una entrada por instrumento de [seasonality] monthly_instruments, en ese orden.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["instrument_id", "rows", "stats"],
+            "properties": {
+              "instrument_id": { "type": "string", "pattern": "^[A-Z0-9][A-Z0-9._]{0,31}$" },
+              "rows": {
+                "description": "Un año por fila, del más nuevo al más viejo. Solo meses terminados (hay una vela cerrada de un mes posterior).",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["year", "months"],
+                  "properties": {
+                    "year": { "type": "integer", "minimum": 1900 },
+                    "months": {
+                      "description": "Enero a diciembre: retorno en % (último cierre del mes contra el del mes anterior) o null.",
+                      "type": "array",
+                      "minItems": 12,
+                      "maxItems": 12,
+                      "items": { "$ref": "#/$defs/decimal_or_null" }
+                    }
+                  }
+                }
+              },
+              "stats": {
+                "description": "Por mes del calendario (12): cuántos años, el retorno promedio en % y cuántos subieron.",
+                "type": "array",
+                "minItems": 12,
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["month", "n", "mean", "positive"],
+                  "properties": {
+                    "month": { "type": "integer", "minimum": 1, "maximum": 12 },
+                    "n": { "type": "integer", "minimum": 0 },
+                    "mean": { "$ref": "#/$defs/decimal_or_null" },
+                    "positive": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

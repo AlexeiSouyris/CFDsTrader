@@ -273,6 +273,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cfds-analytics"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "rust_decimal",
+ "serde",
+ "toml",
+]
+
+[[package]]
 name = "cfds-auth"
 version = "0.1.0"
 dependencies = [
@@ -390,6 +400,7 @@ name = "cfds-gateway"
 version = "0.1.0"
 dependencies = [
  "cfds-academy",
+ "cfds-analytics",
  "cfds-auth",
  "cfds-backtest",
  "cfds-broker",

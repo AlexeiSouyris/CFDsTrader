@@ -43,6 +43,7 @@ import {
   ProposalsView,
   ReplayView,
   ResearchView,
+  StudiesView,
   TerminalView,
 } from '@/views/lazy'
 
@@ -315,6 +316,7 @@ export default function App({ initialStage = FIRST_STAGE }: { initialStage?: Sta
                   {view === 'liquidez' && <LiquidityView />}
                   {view === 'noticias' && <NewsView />}
                   {view === 'energia' && <EnergyView />}
+                  {view === 'estudios' && <StudiesView />}
                   {view === 'operaciones' && <JournalView />}
                   {view === 'fondo' && <FundView />}
                   {view === 'competencia' && <CompetitionView />}
