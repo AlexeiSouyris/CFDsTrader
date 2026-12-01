@@ -35,9 +35,11 @@ async fn chart_event_readers_respect_until() {
     let event = format!("Test {}", day.timestamp());
     let ex = |sql: &'static str| sqlx::query(sql);
 
-    ex("INSERT INTO calendar_estimates (source, event, country, scheduled_at, forecast_raw,
+    ex(
+        "INSERT INTO calendar_estimates (source, event, country, scheduled_at, forecast_raw,
             previous_raw, forecast_value, previous_value, unit, seen_at)
-        VALUES ('forex_factory', $1, 'US', $2, '0.3%', '0.2%', 0.3, 0.2, 'percent', $3)")
+        VALUES ('forex_factory', $1, 'US', $2, '0.3%', '0.2%', 0.3, 0.2, 'percent', $3)",
+    )
     .bind(&event)
     .bind(at)
     .bind(at - TimeDelta::days(1))
@@ -61,9 +63,11 @@ async fn chart_event_readers_respect_until() {
 
     let period = format!("{}", day.format("%Y-%m"));
     let series = format!("T{}", day.timestamp() % 1_000_000_000);
-    ex("INSERT INTO release_actuals (source, series_id, reference_period, value, unit, vintage,
+    ex(
+        "INSERT INTO release_actuals (source, series_id, reference_period, value, unit, vintage,
             released_at, retrieved_at, source_url)
-        VALUES ('bls', $1, $2, 320.5, 'level', 'first', $3, $4, 'https://api.bls.gov/x')")
+        VALUES ('bls', $1, $2, 320.5, 'level', 'first', $3, $4, 'https://api.bls.gov/x')",
+    )
     .bind(&series)
     .bind(&period)
     .bind(at)
@@ -86,17 +90,22 @@ async fn chart_event_readers_respect_until() {
     assert_eq!(got[0].value.to_string(), "320.5");
 
     let eia_at = day + TimeDelta::days(5) + TimeDelta::hours(15) + TimeDelta::minutes(30);
-    ex("INSERT INTO eia_releases (report, period_end, status, scheduled_at, published_at,
+    ex(
+        "INSERT INTO eia_releases (report, period_end, status, scheduled_at, published_at,
             time_rule, source_url)
         VALUES ('wpsr', $1, 'scheduled', $2, $3, 'schedule_standard', 'https://www.eia.gov/x')
-        ON CONFLICT DO NOTHING")
+        ON CONFLICT DO NOTHING",
+    )
     .bind(day.date_naive())
     .bind(eia_at)
     .bind(day + TimeDelta::days(1))
     .execute(s.pool())
     .await
     .unwrap();
-    let rows = s.eia_releases_between(eia_at, eia_at, eia_at).await.unwrap();
+    let rows = s
+        .eia_releases_between(eia_at, eia_at, eia_at)
+        .await
+        .unwrap();
     assert!(rows.iter().any(|r| r.period_end == day.date_naive()));
     assert!(
         !s.eia_releases_between(eia_at, eia_at, day)
@@ -110,10 +119,12 @@ async fn chart_event_readers_respect_until() {
     let batch = day + TimeDelta::hours(2);
     let available = batch + TimeDelta::minutes(10);
     for k in 0..3_i64 {
-        ex("INSERT INTO gdelt_events (global_event_id, batch_at, available_at, retrieved_at,
+        ex(
+            "INSERT INTO gdelt_events (global_event_id, batch_at, available_at, retrieved_at,
                 event_date, event_code, event_base_code, event_root_code, quad_class,
                 goldstein_scale, num_mentions, num_sources, num_articles, avg_tone, source_url)
-            VALUES ($1, $2, $3, $3, $4, '190', '190', '19', 4, -10, 1, 1, 1, -5, 'x')")
+            VALUES ($1, $2, $3, $3, $4, '190', '190', '19', 4, -10, 1, 1, 1, -5, 'x')",
+        )
         .bind(4_000_000_000_000 + day.timestamp() / 60 + k)
         .bind(batch)
         .bind(available)
@@ -148,8 +159,10 @@ async fn chart_event_readers_respect_until() {
 
     let published = day + TimeDelta::hours(14);
     let id = format!("chart-{}", day.timestamp());
-    ex("INSERT INTO news_items (source, feed, item_id, title, url, published_at, retrieved_at)
-        VALUES ('fed', 'press_monetary', $1, 'Titular', 'https://www.example.org/x', $2, $2)")
+    ex(
+        "INSERT INTO news_items (source, feed, item_id, title, url, published_at, retrieved_at)
+        VALUES ('fed', 'press_monetary', $1, 'Titular', 'https://www.example.org/x', $2, $2)",
+    )
     .bind(&id)
     .bind(published)
     .execute(s.pool())
@@ -170,11 +183,17 @@ async fn chart_event_readers_respect_until() {
             .any(|n| n.item_id == id)
     );
     assert!(
-        !s.news_between(&feeds, day, published, published - TimeDelta::seconds(1), 100)
-            .await
-            .unwrap()
-            .iter()
-            .any(|n| n.item_id == id)
+        !s.news_between(
+            &feeds,
+            day,
+            published,
+            published - TimeDelta::seconds(1),
+            100
+        )
+        .await
+        .unwrap()
+        .iter()
+        .any(|n| n.item_id == id)
     );
 
     let received = day + TimeDelta::hours(15);
