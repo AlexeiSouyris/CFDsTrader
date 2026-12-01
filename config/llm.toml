@@ -1,0 +1,98 @@
+# Modelo de lenguaje local para el brief diario y el copiloto (épica #1031, #1122, #1124).
+# Corre en el Mac mini con Ollama (MIT), solo en localhost: ningún dato ni respuesta sale de la
+# máquina. Se usa el modelo ya instalado (no se descarga nada nuevo).
+# API usada (documentación oficial, github.com/ollama/ollama/blob/main/docs/api.md):
+# POST /api/chat (messages, tools, stream, think, options.temperature, options.seed,
+# options.num_ctx, keep_alive) y GET /api/tags (digest del modelo, para dejarlo registrado).
+
+[ollama]
+# Solo http://127.0.0.1 o http://localhost: cualquier otro host es un error al cargar.
+url = "http://127.0.0.1:11434"
+# Espera máxima por pedido (segundos). Un brief completo de Qwen3-8B en el Mac mini tarda ~1 min.
+timeout_secs = 240
+
+[model]
+# Qwen3-8B (Apache-2.0), ya instalado para la prueba de selección del ADR 0008.
+name = "hf.co/Qwen/Qwen3-8B-GGUF:Q4_K_M"
+
+[generation]
+# Temperatura baja: el texto tiene que repetir los hechos, no inventar.
+temperature = 0.2
+seed = 7
+num_ctx = 8192
+# Segundos que el modelo queda cargado después de cada pedido.
+keep_alive_secs = 300
+# Qwen3 "piensa" antes de responder si no se le dice: se desactiva (think=false y "/no_think").
+no_think = true
+
+[safety]
+# Frases prohibidas por §5 de CLAUDE.md (nada de órdenes, certezas ni asesoramiento personal).
+# Expresiones regulares de Python, sin distinguir mayúsculas. Las usan el brief y el copiloto:
+# un texto que las tiene no se muestra.
+banned = [
+  '\bcomprá\b',
+  '\bvendé\b',
+  '\bentrá\b',
+  '\bsalí\b',
+  '\boperá\b',
+  '\b(compr|vend)[ae]r? ya\b',
+  '\bgarantizad[oa]s?\b',
+  '\bseguro que\b',
+  '\bsin (ninguna )?duda\b',
+  '\bcon certeza\b',
+  '\bte recomiendo\b',
+  '\brecomendamos\b',
+  '\brecomiendo\b',
+  '\bdeber[íi]as\b',
+  '\bhay que (comprar|vender|entrar|salir)\b',
+  '\bes (el )?momento de (comprar|vender|entrar|salir)\b',
+  '\b(abr[ií]|abrir|cerr[áa]|cerrar) (una |la |tu )?posici[óo]n\b',
+  '\bse[ñn]al de (compra|venta)\b',
+  '\boportunidad de (compra|venta)\b',
+  '\bganancias? segura',
+  '\bno pod[ée]s perder\b',
+  '\bva a (subir|bajar|caer)\b',
+]
+
+[brief]
+# Hora UTC desde la que se arma el brief del día (06:00 UTC). Antes, no hace nada.
+not_before_utc = "06:00"
+# Intentos con el modelo; si ninguno pasa la validación, se guarda la versión de plantilla.
+max_attempts = 3
+# Tope del texto (≈ 1 página).
+max_chars = 3000
+min_sentences = 3
+# Movimiento nocturno: del cierre de la última vela cerrada a esta hora UTC del día anterior al
+# de la última vela cerrada antes de armar el brief.
+overnight_from_utc = "21:00"
+overnight_timeframe = "15m"
+instruments = ["US100", "US500", "US30", "DE40"]
+# Calendario del día: impactos que entran, y tope de eventos.
+calendar_impacts = ["high", "medium"]
+calendar_max = 12
+# Noticias oficiales (news_items) de las últimas horas.
+news_sources = ["fed", "ecb"]
+news_hours = 24
+news_max = 6
+# Tasas del Tesoro (treasury_yields) que entran.
+treasury_tenors = ["10Y", "2Y"]
+# Series semanales de la EIA (eia_weekly_values) que entran, con su nombre en el texto.
+eia_series = [
+  { id = "PET.WCESTUS1.W", name = "Inventarios comerciales de crudo de EE.UU." },
+  { id = "NG.NW2_EPG0_SWO_R48_BCF.W", name = "Gas natural almacenado (48 estados)" },
+]
+# Pico de eventos de conflicto de GDELT por paso estrecho (chokepoint_conflict_counts): el último
+# conteo es ≥ spike_ratio × el de hace ~24 h y ≥ spike_min eventos.
+conflict_spike_ratio = "1.5"
+conflict_spike_min = 10
+
+# Vista de la UI a la que lleva cada [n] del brief, por tipo de hecho.
+[brief.panels]
+overnight = "liquidez"
+calendar = "noticias"
+news = "noticias"
+chokepoint = "energia"
+conflict = "energia"
+eia = "energia"
+vix = "panel"
+treasury = "panel"

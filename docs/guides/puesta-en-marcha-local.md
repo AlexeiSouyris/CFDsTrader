@@ -151,6 +151,8 @@ PYTHONPATH=RUTA/intelligence/src
 # Buques tanque (#1048): carga estimada y almacenamiento flotante, cada hora a los :58.
 58 * * * * cd "RUTA/intelligence" && set -a && . ../.env && set +a && /usr/bin/lockf -t 0 ../logs/tankers.lock $HOME/.local/bin/uv run python -m cfds_intel.tankers snapshot >> ../logs/tankers.log 2>&1
 3,18,33,48 * * * * "RUTA/infra/scripts/interpret_news.sh" --limit 20 >> "RUTA/logs/interpret_news.log" 2>&1
+# Brief diario (#1122): 07:10 y 08:10 de Madrid. Solo arma el brief desde las 06:00 UTC y una vez por día (cubre horario de invierno y de verano). Necesita Ollama con el modelo de config/llm.toml.
+10 7,8 * * * cd "RUTA/intelligence" && set -a && . ../.env && set +a && /usr/bin/lockf -t 0 ../logs/brief.lock $HOME/.local/bin/uv run python -m cfds_intel.brief --guardar >> ../logs/brief.log 2>&1
 ```
 
 Antes, `mkdir -p "RUTA/logs"`. La carpeta `logs/` no se commitea.
