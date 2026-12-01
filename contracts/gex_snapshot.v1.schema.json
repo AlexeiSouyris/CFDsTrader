@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/gex_snapshot.v1.schema.json",
+  "title": "GEX snapshot v1",
+  "description": "Una foto de la exposición gamma (GEX) del SPX calculada por Python (cfds_intel.gex, config/gex.toml, ADR 0026 en propuesta; #1085). Tabla gex_snapshots, solo agregar. Es una ESTIMACIÓN: GEX de un contrato = OI × gamma × multiplicador × spot² × 0,01 en dólares por 1 % del subyacente, positivo en calls y negativo en puts, con el supuesto (incierto) de que los dealers están comprados en calls y vendidos en puts. Vale solo desde retrieved_at (CLAUDE.md §5b). Contexto descriptivo, no una señal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source", "underlying", "retrieved_at", "spot", "spot_at", "contracts_used", "gamma_source", "total_gex", "regime", "zero_gamma", "call_wall", "put_wall", "strikes", "top_levels", "basis"],
+  "properties": {
+    "source": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$" },
+    "underlying": { "type": "string", "pattern": "^[A-Z0-9]{1,10}$" },
+    "retrieved_at": { "$ref": "#/$defs/utc" },
+    "spot": { "$ref": "#/$defs/price" },
+    "spot_at": {
+      "description": "Hora UTC a la que corresponde el spot: el cierre de contado anterior (16:00 ET).",
+      "$ref": "#/$defs/utc"
+    },
+    "contracts_used": { "type": "integer", "minimum": 0 },
+    "gamma_source": { "type": "string", "enum": ["source", "black_scholes", "mixed"] },
+    "total_gex": { "$ref": "#/$defs/usd" },
+    "regime": { "description": "Signo del GEX total.", "type": "string", "enum": ["positive", "negative", "neutral"] },
+    "zero_gamma": {
+      "description": "Spot hipotético donde el GEX total cambia de signo (perfil Black-Scholes), el más cercano al spot.",
+      "oneOf": [{ "$ref": "#/$defs/price" }, { "type": "null" }]
+    },
+    "call_wall": { "description": "Strike con más GEX de calls.", "oneOf": [{ "$ref": "#/$defs/price" }, { "type": "null" }] },
+    "put_wall": { "description": "Strike con más GEX negativo de puts.", "oneOf": [{ "$ref": "#/$defs/price" }, { "type": "null" }] },
+    "strikes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["strike", "call_gex", "put_gex", "net_gex"],
+        "properties": {
+          "strike": { "$ref": "#/$defs/price" },
+          "call_gex": { "$ref": "#/$defs/usd" },
+          "put_gex": { "$ref": "#/$defs/usd" },
+          "net_gex": { "$ref": "#/$defs/usd" }
+        }
+      }
+    },
+    "top_levels": {
+      "description": "Los N strikes de mayor |GEX neto|, en orden de strike.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/price" }
+    },
+    "basis": {
+      "description": "Base estimada para llevar niveles del SPX a otro instrumento: nivel propio = nivel SPX + basis.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target", "basis", "close", "candle_end"],
+        "properties": {
+          "target": { "type": "string", "minLength": 1, "maxLength": 32 },
+          "basis": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+          "close": { "$ref": "#/$defs/price" },
+          "candle_end": { "$ref": "#/$defs/utc" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "utc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+    "price": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
+    "usd": {
+      "description": "Dólares por 1 % del subyacente, decimal exacto en texto.",
+      "type": "string",
+      "pattern": "^-?\\d+(\\.\\d+)?$"
+    }
+  }
+}

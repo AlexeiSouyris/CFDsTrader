@@ -97,6 +97,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`gdelt_article.v1`](gdelt_article.v1.schema.json) | GDELT article v1 | Una nota del GKG 2.1 de GDELT filtrada por los temas de config/gdelt.toml (ADR 0020 §2.1, #876) |
 | [`gdelt_batch.v1`](gdelt_batch.v1.schema.json) | GDELT batch v1 | Un intento de leer un archivo de un lote de 15 minutos de GDELT 2.0 (ADR 0020 §3 y §6, #876), haya salido bien o no |
 | [`gdelt_event.v1`](gdelt_event.v1.schema.json) | GDELT event v1 | Un evento de GDELT 2.0 (tabla Events) de geopolítica (ADR 0020 §2.2, #876) |
+| [`gex_snapshot.v1`](gex_snapshot.v1.schema.json) | GEX snapshot v1 | Una foto de la exposición gamma (GEX) del SPX calculada por Python (cfds_intel.gex, config/gex.toml, ADR 0026 en propuesta; #1085) |
 | [`ibkr_bar.v1`](ibkr_bar.v1.schema.json) | IBKR bar v1 | Una vela CERRADA tal como la da IBKR como fuente de datos (#536) |
 | [`ibkr_live_bar.v1`](ibkr_live_bar.v1.schema.json) | IBKR live bar v1 | Cada mensaje (campo data de un evento SSE) de GET /api/v1/ibkr/live?instrument=<id>&timeframe=<tf> del gateway (#558) |
 | [`imbalance.v1`](imbalance.v1.schema.json) | Imbalance v1 | Desequilibrio aproximado desde el precio al cierre de una vela (spec §5.4.1, #231) |
@@ -122,6 +123,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`opening_gap.v1`](opening_gap.v1.schema.json) | Opening gap v1 | Un gap de apertura diario (spec §5.4.1, #231) |
 | [`ops_event.v1`](ops_event.v1.schema.json) | Ops event v1 | Un evento de la operación (#314) |
 | [`ops_status.v1`](ops_status.v1.schema.json) | Ops status v1 | Estado de la operación y del riesgo del broker simulado (fase 9, #314), para la UI |
+| [`option_chain_quote.v1`](option_chain_quote.v1.schema.json) | Option chain quote v1 | Un contrato de la cadena de opciones diferida del SPX tal como se leyó (ADR 0026, propuesta; #1085) |
 | [`order.v1`](order.v1.schema.json) | Order v1 | Una orden de mercado para el broker (fase 7, #278) |
 | [`order_report.v1`](order_report.v1.schema.json) | Order report v1 | Qué pasó con una orden (order.v1) en el broker simulado (fase 7, #278) |
 | [`outcome.v1`](outcome.v1.schema.json) | Outcome v1 | El resultado de una propuesta del diario (spec §15b) |

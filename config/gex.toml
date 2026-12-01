@@ -1,0 +1,93 @@
+# Exposición gamma (GEX) del SPX desde la cadena de opciones diferida de Cboe (ADR 0026, #1085).
+#
+# ADR 0026 en PROPUESTA: `[source] enabled = false`. Apagado, `python -m cfds_intel.gex snapshot`
+# dice que está apagado, no pide nada, no lee archivos y sale con 0.
+#
+# El GEX es una ESTIMACIÓN: supone que los dealers están comprados en calls y vendidos en puts. El
+# interés abierto no dice quién está de cada lado; si el supuesto falla, el signo está al revés.
+# Solo contexto descriptivo: no entra en señales ni estrategias (ADR 0003 §C).
+
+[source]
+enabled = false
+# Verificado el 01-12-2026: 307 a cdn-api.cboe.com y ahí 403 de Cloudflare a nuestro lector. Si
+# responde 403 o un desafío anti-bots, se frena sin reintentar: no se esquiva nada (ADR 0012 §2.3).
+url = "https://cdn.cboe.com/api/global/delayed_quotes/options/_SPX.json"
+user_agent = "cfds-intel/0.1 (automated data reader)"
+timeout_secs = 60
+underlying = "SPX"
+# Nombre corto de la fuente en las tablas.
+name = "cboe_delayed"
+
+[source.fields]
+# Campos del JSON. VACÍOS a propósito: no se pudieron verificar (403, ADR 0026). Se llenan cuando
+# se vea una respuesta real; mientras estén vacíos, el lector falla sin guardar nada.
+# Rutas con puntos desde la raíz (por ejemplo "a.b").
+options_path = ""
+spot_path = ""
+# Campos de cada contrato. `symbol` tiene que ser el símbolo OSI (raíz + AAMMDD + C/P + strike×1000
+# en 8 dígitos). `gamma` puede quedar vacío: entonces se calcula con Black-Scholes.
+symbol = ""
+open_interest = ""
+iv = ""
+gamma = ""
+# "fraction" (0.15) o "percent" (15). Vacío hasta verificar.
+iv_unit = ""
+
+[schedule]
+# Fotos por día, en UTC, antes de la apertura de Nueva York (09:30 ET = 14:30 UTC en invierno,
+# 13:30 UTC en verano). El cron llama a la hora; fuera de la ventana el comando no hace nada.
+times_utc = ["12:00", "13:15"]
+window_minutes = 20
+# Se niega a correr después de esta hora local de Nueva York: el spot de la foto se toma como el
+# cierre de contado anterior (ver [basis]).
+latest_local = "09:25"
+timezone = "America/New_York"
+
+[settlement]
+# Raíces con liquidación AM (a la apertura del día del vencimiento); el resto, PM (al cierre).
+am_roots = ["SPX"]
+am_time = "09:30"
+pm_time = "16:00"
+timezone = "America/New_York"
+
+[model]
+# Black-Scholes para la gamma cuando la fuente no la trae, y para el perfil del zero-gamma.
+# Tasa libre de riesgo y rendimiento por dividendos anuales, aproximados (la gamma casi no cambia
+# con ellos). Fuente de referencia: SOFR (config/rates) y el rendimiento del S&P 500; revisar a mano.
+risk_free_rate = "0.04"
+dividend_yield = "0.013"
+# Piso del tiempo al vencimiento, en horas: evita gamma infinita en el último minuto.
+min_hours_to_expiry = 1
+# Contratos con vencimiento en más de estos días no se usan.
+max_days_to_expiry = 90
+# Solo strikes a ± este % del spot.
+strike_range_pct = "15"
+# Multiplicador del contrato SPX.
+multiplier = 100
+
+[levels]
+# Cuántos strikes de mayor |GEX| se muestran como niveles.
+top_n = 8
+# Perfil del zero-gamma: spot hipotético a ± range_pct del spot, en pasos de step_pct.
+flip_range_pct = "8"
+flip_step_pct = "0.25"
+
+[basis]
+# Base = cierre propio − spot SPX, con la vela de 15 m propia que CIERRA a la hora del spot
+# (cierre de contado anterior, 16:00 ET). Es una estimación: la base cambia en el día. Sin vela en
+# tolerancia, no hay base.
+spot_close_local = "16:00"
+max_lag_minutes = 30
+
+[[basis.targets]]
+# CFD de IG (tabla `candles`).
+label = "US500"
+table = "candles"
+instrument_id = "US500"
+
+[[basis.targets]]
+# Futuro ES (tabla `futures_candles`, ADR 0011).
+label = "ES"
+table = "futures_candles"
+instrument_id = "US500"
+source = "databento"
