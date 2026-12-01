@@ -45,3 +45,27 @@ export type GatewaySeasonality = {
   }
   monthly: { years: number; instruments: MonthlyInstrument[] }
 }
+
+/** Un lado de la sorpresa: `n` y, si alcanza, el camino promedio y la banda (en %, por hora). */
+export type EventGroup = { n: number; mean: Decimal[]; low: Decimal[]; high: Decimal[] }
+
+export type EventStudyEntry = {
+  id: string
+  kind: 'eia' | 'calendar' | 'fomc'
+  title: string
+  positive_label: string
+  negative_label: string
+  results: { instrument_id: string; positive: EventGroup; negative: EventGroup }[]
+}
+
+/** `gateway_event_study.v1`: respuesta de `GET /api/v1/analytics/event-study` (#1038). */
+export type GatewayEventStudy = {
+  as_of: Utc
+  label: 'descriptivo, no es una prueba de hipótesis'
+  oos_from: Utc
+  hours: number
+  band_low_pct: number
+  band_high_pct: number
+  min_events: number
+  studies: EventStudyEntry[]
+}

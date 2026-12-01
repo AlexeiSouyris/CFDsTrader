@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlexeiSouyris/CFDsTrader/contracts/gateway_event_study.v1.schema.json",
+  "title": "Gateway event study v1",
+  "description": "Respuesta de GET /api/v1/analytics/event-study del gateway (#1038, épica #1031): por cada tipo de publicación con sorpresa calculada por el motor (EIA contra su estacionalidad, calendario BLS/Forex Factory, novedad del comunicado del FOMC) y por instrumento, el camino promedio del precio en % y una banda de percentiles en las horas siguientes a la hora de publicación, separado por el lado de la sorpresa, con su tamaño de muestra n. Solo datos anteriores al inicio del fuera de muestra. Descriptivo, no es una prueba de hipótesis ni una señal. Solo lectura.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["as_of", "label", "oos_from", "hours", "band_low_pct", "band_high_pct", "min_events", "studies"],
+  "$defs": {
+    "utc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+    "decimal": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+    "path": {
+      "description": "Una por hora (1 a hours), en % contra el cierre de la última vela cerrada antes de la publicación. Vacía si n < min_events.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/decimal" }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n", "mean", "low", "high"],
+      "properties": {
+        "n": { "description": "Eventos que entraron (camino entero antes de oos_from, con mercado abierto a la hora del dato).", "type": "integer", "minimum": 0 },
+        "mean": { "$ref": "#/$defs/path" },
+        "low": { "description": "Percentil band_low_pct de cada hora.", "$ref": "#/$defs/path" },
+        "high": { "description": "Percentil band_high_pct de cada hora.", "$ref": "#/$defs/path" }
+      }
+    }
+  },
+  "properties": {
+    "as_of": { "description": "Hora en que se calculó (la respuesta se guarda cache_minutes).", "$ref": "#/$defs/utc" },
+    "label": { "const": "descriptivo, no es una prueba de hipótesis" },
+    "oos_from": { "description": "Inicio del fuera de muestra ([event_study] oos_from): nada desde acá entra.", "$ref": "#/$defs/utc" },
+    "hours": { "type": "integer", "minimum": 1 },
+    "band_low_pct": { "type": "integer", "minimum": 1, "maximum": 100 },
+    "band_high_pct": { "type": "integer", "minimum": 1, "maximum": 100 },
+    "min_events": { "type": "integer", "minimum": 1 },
+    "studies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "title", "positive_label", "negative_label", "results"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "enum": ["eia", "calendar", "fomc"] },
+          "title": { "type": "string", "minLength": 1 },
+          "positive_label": { "description": "Qué significa el lado positivo en este tipo de dato.", "type": "string", "minLength": 1 },
+          "negative_label": { "type": "string", "minLength": 1 },
+          "results": {
+            "description": "Una entrada por instrumento de [event_study] instruments, en ese orden.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["instrument_id", "positive", "negative"],
+              "properties": {
+                "instrument_id": { "type": "string", "pattern": "^[A-Z0-9][A-Z0-9._]{0,31}$" },
+                "positive": { "$ref": "#/$defs/group" },
+                "negative": { "$ref": "#/$defs/group" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

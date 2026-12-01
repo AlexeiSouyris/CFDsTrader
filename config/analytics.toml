@@ -15,3 +15,34 @@ monthly_instruments = ["US500.FUT", "US100.FUT", "US30.FUT", "US2000.FUT", "XAUU
 monthly_years = 10
 # Decimales del retorno mensual, en %.
 return_decimals = 2
+
+# Estudio de evento (#1038): GET /api/v1/analytics/event-study. Camino del precio en las N horas
+# siguientes a la hora de PUBLICACIÓN, separado por el lado de la sorpresa.
+[event_study]
+# Inicio del fuera de muestra (config/data_split.toml: los últimos 12 meses, contados desde la
+# carga de noviembre de 2026). Nada desde acá entra: ni eventos cuyo camino lo cruce ni velas.
+oos_from = "2025-11-01T00:00:00Z"
+# Horas después de la publicación (velas de 1h).
+hours = 24
+# Percentiles de la banda alrededor del promedio.
+band_low_pct = 25
+band_high_pct = 75
+# Con menos eventos que esto no se dibuja el camino: solo se muestra n.
+min_events = 10
+# Si la última vela cerrada antes del dato tiene más de N horas, el mercado estaba cerrado: no entra.
+max_base_age_hours = 2
+return_decimals = 3
+# Velas de 1h de futures_candles (fuente candle_source), por instrumento CFD.
+instruments = ["US500", "US100", "XAUUSD"]
+candle_source = "databento"
+# EIA: sorpresa = cambio semanal − cambio promedio de la misma semana ISO en los N años anteriores
+# (no es el consenso del mercado, que no guardamos).
+eia_series = "PET.WCESTUS1.W"
+eia_norm_years = 5
+# FOMC: la novedad del texto no tiene signo. "Alta novedad" = valor ≥ umbral, fijado a priori
+# (un 20 % del texto cambiado), no sacado de la muestra.
+fomc_method = "word_diff"
+fomc_method_version = "word_diff.v1"
+fomc_novelty_threshold = "0.2"
+# Minutos que el gateway guarda la respuesta (los datos son anteriores al fuera de muestra).
+cache_minutes = 60
