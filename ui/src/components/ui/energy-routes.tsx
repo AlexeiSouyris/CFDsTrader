@@ -14,7 +14,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { AisGlobe, type GlobeChokepoint } from '@/components/ui/ais-globe/ais-globe'
 import { Alerts, Legend, ShipCard } from '@/components/ui/ais-globe/panels'
-import { FILTERS, STATE_STYLE, styleOf, type Filter } from '@/components/ui/ais-globe/models'
+import { FILTERS, STATE_STYLE, styleOf, type Filter } from '@/components/ui/ais-globe/styles'
 import { fetchAisTrack, useAisStatus, useAisVessels } from '@/lib/ais-api'
 import type { AisVessel, ChokepointState, GatewayAisTrack } from '@/lib/ais-contracts'
 import { useChokepoints } from '@/lib/chokepoints-api'

@@ -1,7 +1,8 @@
 //! Puertos (`config/ports.toml`) y carriles marítimos (`config/sea_lanes.toml`) para el globo AIS
 //! (#1033): reconocer el destino declarado, inferir el último puerto de un trayecto y estimar la
-//! ruta hasta el destino. Funciones puras. La ruta es una **estimación** sobre un grafo hecho a
-//! mano: se dice así en el contrato y en la UI. No es una señal.
+//! ruta hasta el destino. Funciones puras. La ruta es una **estimación**: se dice así en el
+//! contrato y en la UI. No es una señal. Desde #1077 cada arista del grafo hecho a mano tiene su
+//! trazado **por agua** (`sea_route`), calculado y validado al arrancar: ninguna ruta cruza tierra.
 #![allow(
     clippy::float_arithmetic,
     reason = "geometría de navegación (km, millas, grados), no dinero"
@@ -10,6 +11,11 @@
 use std::collections::{BTreeMap, BinaryHeap, HashMap};
 
 use serde::Deserialize;
+
+use crate::sea_route::LandMask;
+
+/// Máscara de tierra (Natural Earth 1:10m, `tools/land_mask.py`).
+const LAND_MASK: &[u8] = include_bytes!("../../../../config/geo/land_mask.bin");
 
 const EARTH_KM: f64 = 6371.0;
 pub const KM_PER_NM: f64 = 1.852;
@@ -45,7 +51,15 @@ pub struct Geo {
     pub ports: Vec<Port>,
     pub nodes: BTreeMap<String, (f64, f64)>,
     adj: HashMap<String, Vec<(String, f64)>>,
+    /// Trazado por agua de cada arista, guardado como (a, b) con a < b.
+    edges: HashMap<(String, String), Vec<(f64, f64)>>,
+    /// Trazado por agua del nodo de cada puerto al puerto.
+    port_legs: HashMap<String, Vec<(f64, f64)>>,
+    mask: LandMask,
 }
+
+/// Hasta esta distancia al destino también se prueba el camino directo por agua.
+const DIRECT_KM: f64 = 800.0;
 
 const KINDS: [&str; 6] = ["crude", "product", "lng", "lpg", "container", "bulk"];
 
@@ -61,6 +75,14 @@ impl Geo {
         struct RawLanes {
             nodes: BTreeMap<String, [f64; 2]>,
             graph: RawGraph,
+            #[serde(default)]
+            canal: Vec<RawCanal>,
+        }
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct RawCanal {
+            id: String,
+            points: Vec<[f64; 2]>,
         }
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
@@ -81,14 +103,37 @@ impl Geo {
             }
             nodes.insert(id, (lat, lon));
         }
+        let mut mask = LandMask::from_bytes(LAND_MASK)?;
+        for c in &raw.canal {
+            if c.points.len() < 2 || c.points.iter().any(|[la, lo]| !ok(*la, *lo)) {
+                return Err(format!("sea_lanes: canal {} inválido", c.id));
+            }
+            let pts: Vec<(f64, f64)> = c.points.iter().map(|[a, b]| (*a, *b)).collect();
+            mask.carve(&pts);
+        }
+        for (id, p) in &nodes {
+            if mask.is_land(*p) {
+                return Err(format!("sea_lanes: el nodo {id} cae en tierra"));
+            }
+        }
         let mut adj: HashMap<String, Vec<(String, f64)>> = HashMap::new();
+        let mut edges = HashMap::new();
         for [a, b] in raw.graph.edges {
             let (Some(pa), Some(pb)) = (nodes.get(&a), nodes.get(&b)) else {
                 return Err(format!("sea_lanes: arista con nodo desconocido {a}–{b}"));
             };
-            let d = distance_km(*pa, *pb);
+            let (a, b, pa, pb) = if a <= b {
+                (a, b, pa, pb)
+            } else {
+                (b, a, pb, pa)
+            };
+            let path = mask
+                .route(*pa, *pb)
+                .ok_or_else(|| format!("sea_lanes: {a}–{b} sin camino por agua"))?;
+            let d = length_nm(&path) * KM_PER_NM;
             adj.entry(a.clone()).or_default().push((b.clone(), d));
-            adj.entry(b).or_default().push((a, d));
+            adj.entry(b.clone()).or_default().push((a.clone(), d));
+            edges.insert((a, b), path);
         }
         let mut seen = std::collections::HashSet::new();
         for p in &ports {
@@ -111,7 +156,37 @@ impl Geo {
                 return Err(format!("ports: {} tipo desconocido", p.id));
             }
         }
-        Ok(Self { ports, nodes, adj })
+        let mut port_legs = HashMap::new();
+        for p in &ports {
+            let leg = mask
+                .route(nodes[&p.node], (p.lat, p.lon))
+                .ok_or_else(|| format!("ports: {} sin camino por agua a {}", p.id, p.node))?;
+            port_legs.insert(p.id.clone(), leg);
+        }
+        Ok(Self {
+            ports,
+            nodes,
+            adj,
+            edges,
+            port_legs,
+            mask,
+        })
+    }
+
+    /// La máscara de tierra con los canales abiertos (para validar rutas).
+    pub fn mask(&self) -> &LandMask {
+        &self.mask
+    }
+
+    /// Trazado por agua de la arista `a`–`b`, en el sentido pedido.
+    fn edge_path(&self, a: &str, b: &str) -> Option<Vec<(f64, f64)>> {
+        if a <= b {
+            self.edges.get(&(a.to_owned(), b.to_owned())).cloned()
+        } else {
+            let mut p = self.edges.get(&(b.to_owned(), a.to_owned()))?.clone();
+            p.reverse();
+            Some(p)
+        }
     }
 
     /// El puerto que nombra el destino declarado, y cómo se reconoció (`locode` o `nombre`).
@@ -165,15 +240,18 @@ impl Geo {
             })
     }
 
-    fn nearest_node(&self, at: (f64, f64)) -> Option<&str> {
-        self.nodes
+    /// Los `k` nodos más cercanos (en línea recta).
+    fn nearest_nodes(&self, at: (f64, f64), k: usize) -> Vec<&str> {
+        let mut all: Vec<(&str, f64)> = self
+            .nodes
             .iter()
             .map(|(id, p)| (id.as_str(), distance_km(at, *p)))
-            .min_by(|a, b| a.1.total_cmp(&b.1))
-            .map(|(id, _)| id)
+            .collect();
+        all.sort_by(|a, b| a.1.total_cmp(&b.1));
+        all.into_iter().take(k).map(|(id, _)| id).collect()
     }
 
-    fn shortest(&self, from: &str, to: &str) -> Option<Vec<String>> {
+    fn shortest(&self, from: &str, to: &str) -> Option<(f64, Vec<String>)> {
         #[derive(PartialEq)]
         struct Item(f64, String);
         impl Eq for Item {}
@@ -197,7 +275,7 @@ impl Geo {
                     path.push(p.clone());
                 }
                 path.reverse();
-                return Some(path);
+                return Some((d, path));
             }
             if d > dist.get(&n).copied().unwrap_or(f64::INFINITY) {
                 continue;
@@ -214,25 +292,51 @@ impl Geo {
         None
     }
 
-    /// Ruta estimada desde `at` hasta el puerto: posición → nodo más cercano → camino más corto
-    /// por los carriles → nodo del puerto → puerto. Puntos [lat, lon]; None sin camino.
+    /// Ruta estimada por agua desde `at` hasta el puerto: posición → uno de los nodos cercanos
+    /// (el que deja el camino total más corto) → camino más corto por las aristas → nodo del
+    /// puerto → puerto. Cada tramo va por agua. Puntos [lat, lon]; None sin camino.
     pub fn estimate_route(&self, at: (f64, f64), port: &Port) -> Option<Vec<(f64, f64)>> {
         let dest = (port.lat, port.lon);
-        let start = self.nearest_node(at)?;
-        if distance_km(at, dest) <= distance_km(at, self.nodes[start]) {
-            return Some(vec![at, dest]);
-        }
-        let mut path = self.shortest(start, &port.node)?;
-        // Si el segundo nodo queda más cerca del buque que el primero, el primero es para atrás.
-        if path.len() >= 2
-            && distance_km(at, self.nodes[&path[1]])
-                < distance_km(self.nodes[&path[0]], self.nodes[&path[1]])
+        let near = self.nearest_nodes(at, 4);
+        let first = *near.first()?;
+        if distance_km(at, dest) <= distance_km(at, self.nodes[first])
+            && let Some(direct) = self.mask.route(at, dest)
         {
-            path.remove(0);
+            return Some(direct);
         }
-        let mut pts = vec![at];
-        pts.extend(path.iter().map(|n| self.nodes[n]));
-        pts.push(dest);
+        let tail = self.port_legs.get(&port.id)?;
+        let tail_km = length_nm(tail) * KM_PER_NM;
+        // (largo total km, tramo hasta el nodo, nodos)
+        type Cand = (f64, Vec<(f64, f64)>, Vec<String>);
+        let mut best: Option<Cand> = None;
+        // Cerca del destino, también el camino directo por agua (sin pasar por los carriles).
+        if distance_km(at, dest) < DIRECT_KM
+            && let Some(direct) = self.mask.route(at, dest)
+        {
+            best = Some((length_nm(&direct) * KM_PER_NM, direct, Vec::new()));
+        }
+        for node in near {
+            let Some(leg) = self.mask.route(at, self.nodes[node]) else {
+                continue;
+            };
+            let Some((d, path)) = self.shortest(node, &port.node) else {
+                continue;
+            };
+            let total = length_nm(&leg) * KM_PER_NM + d + tail_km;
+            if best.as_ref().is_none_or(|b| total < b.0) {
+                best = Some((total, leg, path));
+            }
+        }
+        let (_, mut pts, path) = best?;
+        if !path.is_empty() {
+            for w in path.windows(2) {
+                pts.extend(self.edge_path(&w[0], &w[1])?.into_iter().skip(1));
+            }
+            pts.extend(tail.iter().skip(1));
+        }
+        pts.dedup();
+        // Sin zigzag en las uniones (nodo de paso, nodo del puerto): se tensa donde hay agua.
+        let pts = self.mask.pull(&pts);
         Some(pts)
     }
 }
@@ -306,9 +410,79 @@ mod tests {
         let pts = g.estimate_route((24.5, 58.8), rtm).unwrap();
         assert_eq!(pts[0], (24.5, 58.8));
         assert_eq!(*pts.last().unwrap(), (rtm.lat, rtm.lon));
-        assert!(pts.contains(&g.nodes["suez"]));
+        assert!(
+            pts.iter()
+                .any(|p| (29.8..31.4).contains(&p.0) && (32.2..32.7).contains(&p.1))
+        );
         let nm = length_nm(&pts);
         assert!((5500.0..8000.0).contains(&nm), "{nm} mn");
+    }
+
+    /// Ningún tramo cruza tierra; solo las puntas que caen en tierra (muelle, río) se unen con un
+    /// tramo corto a la celda de agua más cercana.
+    fn assert_on_water(g: &Geo, pts: &[(f64, f64)]) {
+        let m = g.mask();
+        let n = pts.len();
+        for (i, w) in pts.windows(2).enumerate() {
+            let connector = (i == 0 && m.is_land(w[0])) || (i == n - 2 && m.is_land(w[1]));
+            if connector {
+                assert!(distance_km(w[0], w[1]) < 45.0, "conector largo {w:?}");
+            } else {
+                assert!(
+                    m.segment_on_water(w[0], w[1]),
+                    "{:?} → {:?} cruza tierra",
+                    w[0],
+                    w[1]
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn sample_routes_never_cross_land() {
+        let g = geo();
+        let port = |id: &str| g.ports.iter().find(|p| p.id == id).unwrap();
+        let ras = port("ras_tanura");
+        let sin = port("singapore");
+        for (from, to, via) in [
+            ((26.5, 56.4), port("fujairah"), None),
+            (
+                (ras.lat, ras.lon),
+                port("rotterdam"),
+                Some(("Suez", (29.8, 31.4), (32.2, 32.7))),
+            ),
+            (
+                (sin.lat, sin.lon),
+                port("rotterdam"),
+                Some(("Malaca", (1.0, 7.0), (95.0, 101.5))),
+            ),
+            ((25.6, 57.0), port("jebel_ali"), None),
+        ] {
+            let pts = g.estimate_route(from, to).unwrap();
+            assert_eq!(pts[0], from);
+            assert_eq!(*pts.last().unwrap(), (to.lat, to.lon));
+            assert_on_water(&g, &pts);
+            if let Some((v, (la0, la1), (lo0, lo1))) = via {
+                assert!(
+                    pts.iter()
+                        .any(|p| (la0..la1).contains(&p.0) && (lo0..lo1).contains(&p.1)),
+                    "{} no pasa por {v}: {pts:?}",
+                    to.id
+                );
+                assert!(pts.iter().all(|p| p.0 > -10.0), "no va por el Cabo");
+            }
+        }
+    }
+
+    #[test]
+    fn every_lane_and_port_leg_is_on_water() {
+        let g = geo();
+        for path in g.edges.values() {
+            assert_on_water(&g, path);
+        }
+        for leg in g.port_legs.values() {
+            assert_on_water(&g, leg);
+        }
     }
 
     #[test]
@@ -316,7 +490,9 @@ mod tests {
         let g = geo();
         let sin = g.ports.iter().find(|p| p.id == "singapore").unwrap();
         let pts = g.estimate_route((1.26, 103.86), sin).unwrap();
-        assert_eq!(pts.len(), 2);
+        assert!(pts.len() <= 4, "{pts:?}");
+        assert!(length_nm(&pts) < 10.0);
+        assert_on_water(&g, &pts);
     }
 
     #[test]

@@ -1,12 +1,15 @@
 /**
- * Dibujo del globo AIS (#1035) en canvas 2D, sin dependencias: tierra como matriz de píxeles
- * nítida (cada celda se calcula con la proyección ortográfica inversa y se pinta en píxeles del
- * dispositivo), y encima rutas, puertos, pasos y buques con modelos low-poly sombreados. Solo
- * dibuja lo que manda el motor: no calcula nada de trading ni de navegación.
+ * Dibujo del globo AIS (#1035, #1077) en canvas 2D, sin dependencias. La superficie se calcula
+ * píxel a píxel con la proyección ortográfica inversa, en píxeles del dispositivo (nítida con
+ * cualquier devicePixelRatio): océano azul profundo que se aclara sobre la plataforma cerca de la
+ * costa, tierra en tonos naturales apagados según la latitud (verde oliva en el trópico, arena en
+ * los desiertos, gris verdoso al norte, hielo en los polos), con un relieve suave de costa y una
+ * línea de costa fina. Encima: rutas, puertos, pasos e íconos planos de buques. Solo dibuja lo
+ * que manda el motor: no calcula nada de trading ni de navegación.
  */
 import { rotate, slerp, toVec, type Vec3 } from '../route-globe-utils/globe'
 import type { LandMask } from './land-mask'
-import { mix, shade, toneColor, type Mesh } from './models'
+import { HULL, mix } from './styles'
 
 export type View = { cx: number; cy: number; r: number; yaw: number; tilt: number }
 
@@ -41,64 +44,99 @@ export function projectV(v: Vec3, view: View): { x: number; y: number; z: number
   return { x: view.cx + p[0] * view.r, y: view.cy - p[1] * view.r, z: p[2] }
 }
 
-function rgba(hex: string, a = 255): number {
-  const p = parseInt(hex.slice(1), 16)
-  return ((a << 24) | ((p & 255) << 16) | (p & 0xff00) | ((p >> 16) & 255)) >>> 0
+type RGB = readonly [number, number, number]
+
+const hex = (c: string): RGB => {
+  const p = parseInt(c.slice(1), 16)
+  return [(p >> 16) & 255, (p >> 8) & 255, p & 255]
 }
 
 export type Palette = {
   space: string
-  ocean: string
-  oceanDot: string
-  land: string
-  coast: string
+  oceanDeep: string
+  oceanShelf: string
+  coastLine: string
+  ice: string
+  /** Tierra por latitud absoluta: [grados, color], de menor a mayor. */
+  landByLat: readonly (readonly [number, string])[]
 }
 
+/** Paleta tipo Natural Earth: apagada, sin neón. */
 export const PALETTE: Palette = {
-  space: '#04070c',
-  ocean: '#08111d',
-  oceanDot: '#0b1a2d',
-  land: '#9cc8e0',
-  coast: '#d6f0ff',
+  space: '#05080d',
+  oceanDeep: '#12304d',
+  oceanShelf: '#2a5878',
+  coastLine: '#e4dcc4',
+  ice: '#d5dade',
+  landByLat: [
+    [0, '#6f7d4e'],
+    [12, '#8b8a57'],
+    [20, '#b8a174'],
+    [32, '#b39f78'],
+    [42, '#8e8d66'],
+    [55, '#737a62'],
+    [66, '#7c8078'],
+    [74, '#c4c9cc'],
+  ],
+}
+
+function landRamp(pal: Palette): RGB[] {
+  // Un color por grado de latitud absoluta (0 a 90), interpolado.
+  const stops = pal.landByLat.map(([d, c]) => [d, hex(c)] as const)
+  return Array.from({ length: 91 }, (_, d) => {
+    if (d <= stops[0][0]) return stops[0][1]
+    for (let i = 1; i < stops.length; i++) {
+      if (d <= stops[i][0]) {
+        const [d0, c0] = stops[i - 1]
+        const [d1, c1] = stops[i]
+        const t = (d - d0) / (d1 - d0)
+        return [0, 1, 2].map((k) => c0[k] + (c1[k] - c0[k]) * t) as unknown as RGB
+      }
+    }
+    return hex(pal.ice)
+  })
+}
+
+const smooth = (a: number, b: number, x: number) => {
+  const t = x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a)
+  return t * t * (3 - 2 * t)
 }
 
 /**
- * Tierra en matriz de puntos: una celda cada `pitch` píxeles CSS, pintada en píxeles del
- * dispositivo (nítida con cualquier devicePixelRatio). Más tenue hacia el borde del disco.
+ * Pinta la superficie del globo en `img` (píxeles del dispositivo). `step` > 1 pinta bloques de
+ * `step` × `step` (más rápido mientras se arrastra); 1 es la versión nítida.
  */
 export function drawLand(
   img: { data: Uint8ClampedArray; width: number; height: number },
   view: View,
   dpr: number,
   mask: LandMask,
-  pitch: number,
+  step = 1,
   pal: Palette = PALETTE,
 ): void {
   const { width: W, height: H } = img
   const buf = new Uint32Array(img.data.buffer, img.data.byteOffset, W * H)
   buf.fill(0)
-  const pd = Math.max(2, Math.round(pitch * dpr))
-  const ds = Math.max(1, Math.round(pd * 0.74))
-  const levels = 8
-  const land = Array.from({ length: levels }, (_, i) =>
-    rgba(shade(pal.land, 0.45 + (0.7 * i) / (levels - 1))),
-  )
-  const coast = Array.from({ length: levels }, (_, i) =>
-    rgba(shade(pal.coast, 0.5 + (0.6 * i) / (levels - 1))),
-  )
-  const sea = rgba(pal.oceanDot)
+  const ramp = landRamp(pal)
+  const deep = hex(pal.oceanDeep)
+  const shelfC = hex(pal.oceanShelf)
+  const coast = hex(pal.coastLine)
   const ct = Math.cos(view.tilt)
   const st = Math.sin(view.tilt)
   const cyw = Math.cos(view.yaw)
   const syw = Math.sin(view.yaw)
-  const x0 = Math.max(0, Math.floor(((view.cx - view.r) * dpr) / pd) * pd)
+  const s = Math.max(1, Math.round(step))
+  // Paso del relieve: ~1.5 píxeles CSS en grados en el centro.
+  const dg = Math.max(0.002, 1.5 / view.r / RAD)
+  const x0 = Math.max(0, Math.floor((view.cx - view.r) * dpr))
   const x1 = Math.min(W, Math.ceil((view.cx + view.r) * dpr))
-  const y0 = Math.max(0, Math.floor(((view.cy - view.r) * dpr) / pd) * pd)
+  const y0 = Math.max(0, Math.floor((view.cy - view.r) * dpr))
   const y1 = Math.min(H, Math.ceil((view.cy + view.r) * dpr))
-  for (let gy = y0; gy < y1; gy += pd) {
-    const ny = -((gy + pd / 2) / dpr - view.cy) / view.r
-    for (let gx = x0; gx < x1; gx += pd) {
-      const nx = ((gx + pd / 2) / dpr - view.cx) / view.r
+  const rr = view.r * dpr
+  for (let gy = y0; gy < y1; gy += s) {
+    const ny = -((gy + s / 2) / dpr - view.cy) / view.r
+    for (let gx = x0; gx < x1; gx += s) {
+      const nx = ((gx + s / 2) / dpr - view.cx) / view.r
       const d2 = nx * nx + ny * ny
       if (d2 > 1) continue
       const nz = Math.sqrt(1 - d2)
@@ -107,21 +145,45 @@ export function drawLand(
       const lon = Math.atan2(nx * cyw - z1 * syw, nx * syw + z1 * cyw) / RAD
       const lat = Math.asin(y < -1 ? -1 : y > 1 ? 1 : y) / RAD
       const m = mask.sample(lon, lat)
-      const lvl = Math.min(levels - 1, Math.floor(nz * levels))
-      let color: number
-      let size = ds
-      if (m >= 0.62) color = land[lvl]
-      else if (m >= 0.3) color = coast[lvl]
-      else {
-        color = sea
-        size = Math.max(1, Math.round(ds * 0.45))
+      const sh = mask.shelf(lon, lat)
+      // Agua: profunda lejos de la costa, más clara sobre la plataforma.
+      const k = smooth(0.02, 0.55, sh) * 0.85
+      let r = deep[0] + (shelfC[0] - deep[0]) * k
+      let g = deep[1] + (shelfC[1] - deep[1]) * k
+      let b = deep[2] + (shelfC[2] - deep[2]) * k
+      const landK = smooth(0.38, 0.62, m)
+      if (landK > 0) {
+        const c = ramp[Math.min(90, Math.round(Math.abs(lat)))]
+        // Relieve suave: la costa que mira al noroeste un poco más clara, el interior parejo.
+        const gxm = mask.shelf(lon + dg, lat) - mask.shelf(lon - dg, lat)
+        const gym = mask.shelf(lon, lat + dg) - mask.shelf(lon, lat - dg)
+        const lit = 1 + Math.max(-0.12, Math.min(0.12, (gxm - gym) * 0.9)) - 0.06 * sh
+        r += (c[0] * lit - r) * landK
+        g += (c[1] * lit - g) * landK
+        b += (c[2] * lit - b) * landK
       }
-      const off = Math.floor((ds - size) / 2)
-      for (let k = 0; k < size; k++) {
-        const row = (gy + off + k) * W
-        if (gy + off + k >= H) break
-        const a = row + gx + off
-        buf.fill(color, a, Math.min(row + W, a + size))
+      // Línea de costa fina.
+      const line = 1 - Math.abs(m - 0.5) * 2
+      if (line > 0) {
+        const a = smooth(0.25, 1, line) * 0.55
+        r += (coast[0] - r) * a
+        g += (coast[1] - g) * a
+        b += (coast[2] - b) * a
+      }
+      // Luz: más oscuro hacia el borde del disco.
+      const lum = 0.55 + 0.45 * Math.pow(nz, 0.6)
+      // Borde del disco suavizado en el último píxel.
+      const edge = Math.min(1, (1 - Math.sqrt(d2)) * rr)
+      const alpha = Math.round(255 * Math.max(0, edge))
+      const px =
+        ((alpha << 24) |
+          (Math.min(255, Math.round(b * lum)) << 16) |
+          (Math.min(255, Math.round(g * lum)) << 8) |
+          Math.min(255, Math.round(r * lum))) >>>
+        0
+      for (let k2 = 0; k2 < s && gy + k2 < H; k2++) {
+        const row = (gy + k2) * W
+        buf.fill(px, row + gx, Math.min(row + W, row + gx + s))
       }
     }
   }
@@ -138,134 +200,124 @@ function frame(lon: number, lat: number): { e: Vec3; n: Vec3; u: Vec3 } {
   }
 }
 
-const LIGHT: Vec3 = (() => {
-  const v: Vec3 = [-0.45, 0.62, 0.65]
-  const l = Math.hypot(...v)
-  return [v[0] / l, v[1] / l, v[2] / l]
-})()
+/** Dirección en pantalla (unitaria) de un rumbo en grados desde el norte, en un punto. */
+export function screenHeading(
+  lon: number,
+  lat: number,
+  heading: number,
+  view: View,
+): { x: number; y: number; dx: number; dy: number; z: number } {
+  const f = frame(lon, lat)
+  const c = projectV(f.u, view)
+  const h = heading * RAD
+  const dir = [0, 1, 2].map((k) => f.n[k] * Math.cos(h) + f.e[k] * Math.sin(h))
+  const t = projectV(
+    [f.u[0] + dir[0] * 0.001, f.u[1] + dir[1] * 0.001, f.u[2] + dir[2] * 0.001],
+    view,
+  )
+  const dx = t.x - c.x
+  const dy = t.y - c.y
+  const l = Math.hypot(dx, dy) || 1
+  return { x: c.x, y: c.y, z: c.z, dx: dx / l, dy: dy / l }
+}
 
-export type MeshDraw = {
+export type ShipDraw = {
   lon: number
   lat: number
   /** Rumbo en grados desde el norte, en sentido horario; null = sin orientación conocida. */
   heading: number | null
-  /** Largo en píxeles CSS. */
+  /** Eslora del ícono en píxeles CSS (fija en pantalla). */
   size: number
   color: string
   alpha?: number
-  /** Exageración de la altura. */
-  zScale?: number
+  selected?: boolean
 }
 
-const CARGO = { c1: '#d8473b', c2: '#2f80c9', c3: '#e8b83a' }
-const PITCH = 52 * RAD
-
-/** Dibuja un modelo low-poly sobre el globo, con caras ocultas descartadas y luz fija. */
-export function drawMesh(
+/**
+ * Ícono plano de un buque: el casco (`HULL`) girado por la proa, con borde oscuro; un punto si no
+ * se conoce el rumbo. Tamaño fijo en pantalla. Devuelve el centro en pantalla, o null si está del
+ * otro lado del globo.
+ */
+export function drawShip(
   ctx: CanvasRenderingContext2D,
-  mesh: Mesh,
-  d: MeshDraw,
+  d: ShipDraw,
   view: View,
-): boolean {
-  const f = frame(d.lon, d.lat)
-  const h = (d.heading ?? 0) * RAD
-  const fwd: Vec3 = [0, 1, 2].map(
-    (k) => f.n[k] * Math.cos(h) + f.e[k] * Math.sin(h),
-  ) as unknown as Vec3
-  const stb: Vec3 = [0, 1, 2].map(
-    (k) => -f.n[k] * Math.sin(h) + f.e[k] * Math.cos(h),
-  ) as unknown as Vec3
-  const k = d.size / view.r
-  const zs = d.zScale ?? 1
-  const world = (v: Vec3): Vec3 => [
-    f.u[0] + k * (v[0] * fwd[0] + v[1] * stb[0] + v[2] * zs * f.u[0]),
-    f.u[1] + k * (v[0] * fwd[1] + v[1] * stb[1] + v[2] * zs * f.u[1]),
-    f.u[2] + k * (v[0] * fwd[2] + v[1] * stb[2] + v[2] * zs * f.u[2]),
-  ]
-  const center = projectV(f.u, view)
-  if (center.z <= 0.02) return false
-  // Vista de tres cuartos: el modelo se inclina `PITCH` hacia quien mira, para que se vea en 3D
-  // aunque el globo se mire de frente.
-  const cr = rotate(f.u, view.yaw, view.tilt)
-  const cp = Math.cos(PITCH)
-  const sp = Math.sin(PITCH)
-  const lean = (o: Vec3): Vec3 => [o[0], o[1] * cp + o[2] * sp, -o[1] * sp + o[2] * cp]
-  const pts = mesh.verts.map((v) => {
-    const r = rotate(world(v), view.yaw, view.tilt)
-    const o = lean([r[0] - cr[0], r[1] - cr[1], r[2] - cr[2]])
-    return { x: center.x + o[0] * view.r, y: center.y - o[1] * view.r, z: o[2] }
-  })
-  const faces = mesh.faces
-    .map((face) => {
-      const nw: Vec3 = [0, 1, 2].map(
-        (i) => face.n[0] * fwd[i] + face.n[1] * stb[i] + face.n[2] * f.u[i],
-      ) as unknown as Vec3
-      const nr = lean(rotate(nw, view.yaw, view.tilt))
-      const depth = face.idx.reduce((s, i) => s + pts[i].z, 0) / face.idx.length
-      return { face, nr, depth }
-    })
-    .filter((x) => x.nr[2] > 0.01)
-    .sort((a, b) => a.depth - b.depth)
-  ctx.globalAlpha = d.alpha ?? 1
-  ctx.lineJoin = 'round'
-  ctx.lineWidth = 0.6
-  for (const { face, nr } of faces) {
-    const lum = 0.42 + 0.72 * Math.max(0, nr[0] * LIGHT[0] + nr[1] * LIGHT[1] + nr[2] * LIGHT[2])
-    const col = shade(toneColor(face.tone, d.color, CARGO), lum)
-    ctx.fillStyle = col
-    ctx.strokeStyle = col
+): { x: number; y: number } | null {
+  const sh = screenHeading(d.lon, d.lat, d.heading ?? 0, view)
+  if (sh.z <= 0.02) return null
+  const fade = 0.55 + 0.45 * Math.min(1, sh.z * 3)
+  ctx.globalAlpha = (d.alpha ?? 1) * fade
+  if (d.selected) {
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'
     ctx.beginPath()
-    face.idx.forEach((i, j) =>
-      j === 0 ? ctx.moveTo(pts[i].x, pts[i].y) : ctx.lineTo(pts[i].x, pts[i].y),
-    )
-    ctx.closePath()
+    ctx.arc(sh.x, sh.y, d.size * 0.85, 0, Math.PI * 2)
     ctx.fill()
-    ctx.stroke()
   }
+  ctx.fillStyle = d.color
+  ctx.strokeStyle = mix(d.color, '#0b0f14', 0.7)
+  ctx.lineWidth = 1
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  if (d.heading === null) {
+    ctx.arc(sh.x, sh.y, Math.max(2.2, d.size * 0.2), 0, Math.PI * 2)
+  } else {
+    const { dx, dy } = sh
+    HULL.forEach(([hx, hy], i) => {
+      // x hacia proa, y hacia estribor (a la derecha de la proa).
+      const px = sh.x + (dx * hx - dy * hy) * d.size
+      const py = sh.y + (dy * hx + dx * hy) * d.size
+      if (i === 0) ctx.moveTo(px, py)
+      else ctx.lineTo(px, py)
+    })
+    ctx.closePath()
+  }
+  ctx.fill()
+  ctx.stroke()
   ctx.globalAlpha = 1
-  return true
+  return { x: sh.x, y: sh.y }
 }
 
-/** Flecha plana (lejos) o punto (sin rumbo conocido), para cuando el modelo no se distingue. */
-export function drawMarker(ctx: CanvasRenderingContext2D, d: MeshDraw, view: View): boolean {
-  const f = frame(d.lon, d.lat)
-  const c = projectV(f.u, view)
-  if (c.z <= 0.02) return false
-  ctx.globalAlpha = (d.alpha ?? 1) * (0.45 + 0.55 * c.z)
-  ctx.fillStyle = d.color
-  ctx.strokeStyle = mix(d.color, '#000000', 0.6)
-  ctx.lineWidth = 1
-  if (d.heading === null) {
-    ctx.beginPath()
-    ctx.arc(c.x, c.y, Math.max(1.6, d.size * 0.22), 0, Math.PI * 2)
-    ctx.fill()
-    ctx.stroke()
-  } else {
-    const h = d.heading * RAD
-    const dir: Vec3 = [0, 1, 2].map(
-      (k) => f.n[k] * Math.cos(h) + f.e[k] * Math.sin(h),
-    ) as unknown as Vec3
-    const t = projectV(
-      [f.u[0] + dir[0] * 0.01, f.u[1] + dir[1] * 0.01, f.u[2] + dir[2] * 0.01],
-      view,
-    )
-    let dx = t.x - c.x
-    let dy = t.y - c.y
-    const l = Math.hypot(dx, dy) || 1
-    dx /= l
-    dy /= l
-    const s = Math.max(3.5, d.size * 0.5)
-    ctx.beginPath()
-    ctx.moveTo(c.x + dx * s, c.y + dy * s)
-    ctx.lineTo(c.x - dx * s * 0.7 - dy * s * 0.55, c.y - dy * s * 0.7 + dx * s * 0.55)
-    ctx.lineTo(c.x - dx * s * 0.35, c.y - dy * s * 0.35)
-    ctx.lineTo(c.x - dx * s * 0.7 + dy * s * 0.55, c.y - dy * s * 0.7 - dx * s * 0.55)
-    ctx.closePath()
-    ctx.fill()
-    ctx.stroke()
-  }
+/** Puerto: un punto chico con aro claro, del color de su tipo, apagado. */
+export function drawPort(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  color: string,
+  size: number,
+): void {
+  ctx.globalAlpha = 0.9
+  ctx.fillStyle = mix(color, '#1a1f26', 0.25)
+  ctx.strokeStyle = 'rgba(236,232,220,0.85)'
+  ctx.lineWidth = 1.2
+  ctx.beginPath()
+  ctx.arc(x, y, size, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.stroke()
   ctx.globalAlpha = 1
-  return true
+}
+
+/** Paso estrecho: un rombo con borde del color de su estado, relleno tenue. */
+export function drawGate(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  color: string,
+  size: number,
+): void {
+  ctx.beginPath()
+  ctx.moveTo(x, y - size)
+  ctx.lineTo(x + size, y)
+  ctx.lineTo(x, y + size)
+  ctx.lineTo(x - size, y)
+  ctx.closePath()
+  ctx.globalAlpha = 0.35
+  ctx.fillStyle = color
+  ctx.fill()
+  ctx.globalAlpha = 0.95
+  ctx.strokeStyle = color
+  ctx.lineWidth = 1.6
+  ctx.stroke()
+  ctx.globalAlpha = 1
 }
 
 /** Polilínea por gran círculo entre puntos [lat, lon], solo los tramos del lado visible. */
@@ -281,12 +333,13 @@ export function drawPath(
   ctx.setLineDash(style.dash ?? [])
   ctx.globalAlpha = style.alpha ?? 1
   ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
   const screen: { x: number; y: number; z: number }[] = []
   for (let i = 0; i < pts.length - 1; i++) {
     const a = toVec(pts[i][1], pts[i][0])
     const b = toVec(pts[i + 1][1], pts[i + 1][0])
     const ang = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])))
-    const n = Math.max(1, Math.ceil(ang / (2 * RAD)))
+    const n = Math.max(1, Math.ceil(ang / (0.5 * RAD)))
     for (let s = i === 0 ? 0 : 1; s <= n; s++) screen.push(projectV(slerp(a, b, s / n), view))
   }
   ctx.beginPath()
