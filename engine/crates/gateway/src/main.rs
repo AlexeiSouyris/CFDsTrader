@@ -92,6 +92,9 @@ use cfds_gateway::paper::{
     COSTS, HttpIn, Ops, PaperConfig, PgPaper, is_paper_route, respond_costs, respond_paper,
 };
 use cfds_gateway::paper_runner::RunnerDeps;
+use cfds_gateway::prediction_markets::{
+    PredictionMarketsConfig, is_prediction_markets_route, respond_prediction_markets,
+};
 use cfds_gateway::status::{
     Feed, FeedWriter, StatusConfig, StatusDeps, is_status_route, respond_status,
 };
@@ -205,6 +208,7 @@ struct State {
     /// Niveles de GEX del SPX (#1086), solo lectura.
     gex_cfg: GexConfig,
     degree_days_cfg: DegreeDaysConfig,
+    prediction_markets_cfg: PredictionMarketsConfig,
     /// Noticias y calendario de la vista Noticias (#600), solo lectura.
     news_cfg: NewsConfig,
     /// Línea de tiempo de eventos del gráfico (#1034), solo lectura.
@@ -1058,6 +1062,15 @@ async fn handle(state: Arc<State>, req: Request<Incoming>) -> Result<Response<Bo
             chrono::Utc::now(),
         )
         .await
+    } else if is_prediction_markets_route(req.uri().path()) {
+        respond_prediction_markets(
+            &state.source.store,
+            &state.prediction_markets_cfg,
+            req.method().as_str(),
+            req.uri().path(),
+            chrono::Utc::now(),
+        )
+        .await
     } else if is_gex_route(req.uri().path()) {
         respond_gex(
             &state.source.store,
@@ -1514,6 +1527,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         tankers_cfg: TankersConfig::from_toml(GATEWAY)?,
         gex_cfg: GexConfig::from_toml(GATEWAY)?,
         degree_days_cfg: DegreeDaysConfig::from_toml(GATEWAY)?,
+        prediction_markets_cfg: PredictionMarketsConfig::from_toml(GATEWAY)?,
         news_cfg: NewsConfig::from_toml(GATEWAY)?,
         chart_events_cfg: ChartEventsConfig::from_toml(GATEWAY, CALENDAR_SURPRISE)?,
         ibkr_cfg,
