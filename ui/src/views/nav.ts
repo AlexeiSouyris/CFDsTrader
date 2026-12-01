@@ -17,6 +17,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   NotebookPen,
+  Sigma,
   Trophy,
   Wallet,
 } from 'lucide-react'
@@ -150,6 +151,14 @@ export const VIEWS: ShellView[] = [
       'Niveles de liquidez, FVG, sus estadísticas y el desequilibrio, como los manda el motor.',
   },
   {
+    id: 'estudios',
+    label: 'Estudios',
+    short: 'Estudios',
+    icon: Sigma,
+    description:
+      'Estacionalidad y otros estudios del pasado que calcula el motor. Descriptivos: no son pronósticos ni señales.',
+  },
+  {
     id: 'noticias',
     label: 'Noticias',
     short: 'Noticias',
@@ -216,6 +225,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { id: 'laboratorio', children: [] },
       { id: 'investigacion', children: ['performance', 'propuestas'] },
       { id: 'liquidez', children: [] },
+      { id: 'estudios', children: [] },
     ],
   },
   {

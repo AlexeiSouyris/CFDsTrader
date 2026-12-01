@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 cfds-academy = { version = "0.1.0", path = "../academy" }
+cfds-analytics = { version = "0.1.0", path = "../analytics" }
 cfds-auth = { version = "0.1.0", path = "../auth" }
 cfds-backtest = { version = "0.1.0", path = "../backtest" }
 cfds-broker = { version = "0.1.0", path = "../broker" }

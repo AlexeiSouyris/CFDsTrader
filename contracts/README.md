@@ -86,6 +86,7 @@ Lista de todos los contratos, generada desde `contracts/*.schema.json` (`title` 
 | [`gateway_journal.v1`](gateway_journal.v1.schema.json) | Gateway journal v1 | El diario de paper que devuelve el gateway en GET /api/v1/journal (#615) para la vista Diario de la UI |
 | [`gateway_journal_notes.v1`](gateway_journal_notes.v1.schema.json) | Gateway journal notes v1 | Respuesta de GET /api/v1/journal/notes[?limit=<n>] del gateway (#923) |
 | [`gateway_news.v1`](gateway_news.v1.schema.json) | Gateway news v1 | Respuesta de GET /api/v1/news[?limit=<n>][&before=<UTC>][&feed=<feed>] del gateway (#600) |
+| [`gateway_seasonality.v1`](gateway_seasonality.v1.schema.json) | Gateway seasonality v1 | Respuesta de GET /api/v1/analytics/seasonality del gateway (#1037, épica #1031) |
 | [`gateway_vessels.v1`](gateway_vessels.v1.schema.json) | Gateway vessels v1 | Respuesta de GET /api/v1/vessels del gateway (ADR 0022 fase 2, #1016) |
 | [`gdelt_article.v1`](gdelt_article.v1.schema.json) | GDELT article v1 | Una nota del GKG 2.1 de GDELT filtrada por los temas de config/gdelt.toml (ADR 0020 §2.1, #876) |
 | [`gdelt_batch.v1`](gdelt_batch.v1.schema.json) | GDELT batch v1 | Un intento de leer un archivo de un lote de 15 minutos de GDELT 2.0 (ADR 0020 §3 y §6, #876), haya salido bien o no |
@@ -697,3 +698,12 @@ Diseño: `docs/design/2026-11-laboratorio.md`. El ejemplo `laboratorio` los lee 
 - El esquema de la nube está en `infra/supabase/schema.sql` y se aplica a mano (`docs/guides/supabase-sync.md`). No es una migración local.
 - Las tablas sincronizadas tienen las columnas de sus propios contratos (`academy_event.v1`, `journal_note.v1`, `backtest_run.v1`, `news_item.v1`, `eia_release.v1`, `eia_weekly_value.v1`, `gdelt_article.v1` y `gdelt_event.v1`), con estas diferencias: se agregan `owner_id` (el usuario de Supabase Auth del dueño) y `synced_at`; `academy_events` no tiene `replay` (trae niveles con precios), sino `replay_passed`; y `backtest_runs` no tiene `news`.
 - **Un solo sentido:** la nube no escribe nada que baje al Mac mini. RLS en cada tabla: solo el dueño lee sus filas (`owner_id = auth.uid()`).
+
+### Estudios descriptivos (#1031)
+
+| Contrato | Dónde | Contenido |
+|---|---|---|
+| `gateway_seasonality.v1` | (respuesta del gateway) | `GET /api/v1/analytics/seasonality` (#1037): el año en curso de cada serie de `config/eia.toml` contra la banda (mínimo, máximo y promedio por semana ISO) de los `[seasonality] band_years` años anteriores, y los retornos mensuales de los instrumentos de `config/analytics.toml` con velas diarias cerradas. Lo calcula `cfds-analytics`; la UI no calcula. |
+
+- Son **descriptivos, no pronósticos**: no son pruebas de hipótesis, no votan y no van al presupuesto de error ni al registro de resultados.
+- Nada leído o cerrado después de `as_of` entra (`retrieved_at ≤ as_of` en la EIA, `end ≤ as_of` en las velas). Un mes entra al mapa solo cuando terminó.

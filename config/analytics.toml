@@ -1,0 +1,17 @@
+# Estudios descriptivos de la vista Estudios (#1031). Los calcula el motor (crate cfds-analytics)
+# y los sirve el gateway; la UI solo los muestra. Son DESCRIPTIVOS: no son pronósticos ni pruebas
+# de hipótesis, no votan y no usan el presupuesto de error. Una sección por estudio.
+
+# Estacionalidad (#1037): GET /api/v1/analytics/seasonality.
+[seasonality]
+# Años anteriores que forman la banda de cada serie de la EIA (config/eia.toml): mínimo, máximo y
+# promedio por semana ISO del año.
+band_years = 5
+# Decimales del promedio de la banda (misma unidad que la serie).
+avg_decimals = 1
+# Instrumentos del mapa de retornos mensuales, con velas diarias cerradas de daily_candles.
+monthly_instruments = ["US500.FUT", "US100.FUT", "US30.FUT", "US2000.FUT", "XAUUSD.FUT", "DE40"]
+# Años que muestra el mapa (los últimos).
+monthly_years = 10
+# Decimales del retorno mensual, en %.
+return_decimals = 2

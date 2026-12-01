@@ -1,0 +1,632 @@
+{
+ "as_of": "2026-12-01T12:00:00Z",
+ "label": "descriptivo, no es un pronóstico",
+ "eia": {
+  "source": "U.S. Energy Information Administration",
+  "band_years": 5,
+  "series": [
+   {
+    "series_id": "PET.WCESTUS1.W",
+    "title": "Weekly U.S. Ending Stocks excluding SPR of Crude Oil",
+    "unit": "thousand_barrels",
+    "year": 2026,
+    "band_from": 2021,
+    "band_to": 2025,
+    "weeks": [
+     {
+      "week": 1,
+      "period_end": "2026-01-02",
+      "value": "427945",
+      "min": "419808",
+      "max": "442808",
+      "avg": "431808",
+      "years": 5
+     },
+     {
+      "week": 2,
+      "period_end": "2026-01-09",
+      "value": "429863",
+      "min": "421589",
+      "max": "444589",
+      "avg": "433589",
+      "years": 5
+     },
+     {
+      "week": 3,
+      "period_end": "2026-01-16",
+      "value": "431730",
+      "min": "423319",
+      "max": "446319",
+      "avg": "435319",
+      "years": 5
+     },
+     {
+      "week": 4,
+      "period_end": "2026-01-23",
+      "value": "433518",
+      "min": "424970",
+      "max": "447970",
+      "avg": "436970",
+      "years": 5
+     },
+     {
+      "week": 5,
+      "period_end": "2026-01-30",
+      "value": "435205",
+      "min": "426520",
+      "max": "449520",
+      "avg": "438520",
+      "years": 5
+     },
+     {
+      "week": 6,
+      "period_end": "2026-02-06",
+      "value": "436768",
+      "min": "427946",
+      "max": "450946",
+      "avg": "439946",
+      "years": 5
+     },
+     {
+      "week": 7,
+      "period_end": "2026-02-13",
+      "value": "438186",
+      "min": "429227",
+      "max": "452227",
+      "avg": "441227",
+      "years": 5
+     },
+     {
+      "week": 8,
+      "period_end": "2026-02-20",
+      "value": "439440",
+      "min": "430344",
+      "max": "453344",
+      "avg": "442344",
+      "years": 5
+     },
+     {
+      "week": 9,
+      "period_end": "2026-02-27",
+      "value": "440514",
+      "min": "431281",
+      "max": "454281",
+      "avg": "443281",
+      "years": 5
+     },
+     {
+      "week": 10,
+      "period_end": "2026-03-06",
+      "value": "441395",
+      "min": "432025",
+      "max": "455025",
+      "avg": "444025",
+      "years": 5
+     },
+     {
+      "week": 11,
+      "period_end": "2026-03-13",
+      "value": "442071",
+      "min": "432564",
+      "max": "455564",
+      "avg": "444564",
+      "years": 5
+     },
+     {
+      "week": 12,
+      "period_end": "2026-03-20",
+      "value": "442534",
+      "min": "432890",
+      "max": "455890",
+      "avg": "444890",
+      "years": 5
+     },
+     {
+      "week": 13,
+      "period_end": "2026-03-27",
+      "value": "442781",
+      "min": "433000",
+      "max": "456000",
+      "avg": "445000",
+      "years": 5
+     },
+     {
+      "week": 14,
+      "period_end": "2026-04-03",
+      "value": "442808",
+      "min": "432890",
+      "max": "455890",
+      "avg": "444890",
+      "years": 5
+     },
+     {
+      "week": 15,
+      "period_end": "2026-04-10",
+      "value": "442619",
+      "min": "432564",
+      "max": "455564",
+      "avg": "444564",
+      "years": 5
+     },
+     {
+      "week": 16,
+      "period_end": "2026-04-17",
+      "value": "442217",
+      "min": "432025",
+      "max": "455025",
+      "avg": "444025",
+      "years": 5
+     },
+     {
+      "week": 17,
+      "period_end": "2026-04-24",
+      "value": "441610",
+      "min": "431281",
+      "max": "454281",
+      "avg": "443281",
+      "years": 5
+     },
+     {
+      "week": 18,
+      "period_end": "2026-05-01",
+      "value": "440810",
+      "min": "430344",
+      "max": "453344",
+      "avg": "442344",
+      "years": 5
+     },
+     {
+      "week": 19,
+      "period_end": "2026-05-08",
+      "value": "439830",
+      "min": "429227",
+      "max": "452227",
+      "avg": "441227",
+      "years": 5
+     },
+     {
+      "week": 20,
+      "period_end": "2026-05-15",
+      "value": "438686",
+      "min": "427946",
+      "max": "450946",
+      "avg": "439946",
+      "years": 5
+     },
+     {
+      "week": 21,
+      "period_end": "2026-05-22",
+      "value": "437397",
+      "min": "426520",
+      "max": "449520",
+      "avg": "438520",
+      "years": 5
+     },
+     {
+      "week": 22,
+      "period_end": "2026-05-29",
+      "value": "435984",
+      "min": "424970",
+      "max": "447970",
+      "avg": "436970",
+      "years": 5
+     },
+     {
+      "week": 23,
+      "period_end": "2026-06-05",
+      "value": "434470",
+      "min": "423319",
+      "max": "446319",
+      "avg": "435319",
+      "years": 5
+     },
+     {
+      "week": 24,
+      "period_end": "2026-06-12",
+      "value": "432877",
+      "min": "421589",
+      "max": "444589",
+      "avg": "433589",
+      "years": 5
+     },
+     {
+      "week": 25,
+      "period_end": "2026-06-19",
+      "value": "431233",
+      "min": "419808",
+      "max": "442808",
+      "avg": "431808",
+      "years": 5
+     },
+     {
+      "week": 26,
+      "period_end": "2026-06-26",
+      "value": "429562",
+      "min": "418000",
+      "max": "441000",
+      "avg": "430000",
+      "years": 5
+     },
+     {
+      "week": 27,
+      "period_end": "2026-07-03",
+      "value": "427891",
+      "min": "416192",
+      "max": "439192",
+      "avg": "428192",
+      "years": 5
+     },
+     {
+      "week": 28,
+      "period_end": "2026-07-10",
+      "value": "426247",
+      "min": "414411",
+      "max": "437411",
+      "avg": "426411",
+      "years": 5
+     },
+     {
+      "week": 29,
+      "period_end": "2026-07-17",
+      "value": "424654",
+      "min": "412681",
+      "max": "435681",
+      "avg": "424681",
+      "years": 5
+     },
+     {
+      "week": 30,
+      "period_end": "2026-07-24",
+      "value": "423140",
+      "min": "411030",
+      "max": "434030",
+      "avg": "423030",
+      "years": 5
+     },
+     {
+      "week": 31,
+      "period_end": "2026-07-31",
+      "value": "421727",
+      "min": "409480",
+      "max": "432480",
+      "avg": "421480",
+      "years": 5
+     },
+     {
+      "week": 32,
+      "period_end": "2026-08-07",
+      "value": "420438",
+      "min": "408054",
+      "max": "431054",
+      "avg": "420054",
+      "years": 5
+     },
+     {
+      "week": 33,
+      "period_end": "2026-08-14",
+      "value": "419294",
+      "min": "406773",
+      "max": "429773",
+      "avg": "418773",
+      "years": 5
+     },
+     {
+      "week": 34,
+      "period_end": "2026-08-21",
+      "value": "418314",
+      "min": "405656",
+      "max": "428656",
+      "avg": "417656",
+      "years": 5
+     },
+     {
+      "week": 35,
+      "period_end": "2026-08-28",
+      "value": "417514",
+      "min": "404719",
+      "max": "427719",
+      "avg": "416719",
+      "years": 5
+     },
+     {
+      "week": 36,
+      "period_end": "2026-09-04",
+      "value": "416907",
+      "min": "403975",
+      "max": "426975",
+      "avg": "415975",
+      "years": 5
+     },
+     {
+      "week": 37,
+      "period_end": "2026-09-11",
+      "value": "416505",
+      "min": "403436",
+      "max": "426436",
+      "avg": "415436",
+      "years": 5
+     },
+     {
+      "week": 38,
+      "period_end": "2026-09-18",
+      "value": "416316",
+      "min": "403110",
+      "max": "426110",
+      "avg": "415110",
+      "years": 5
+     },
+     {
+      "week": 39,
+      "period_end": "2026-09-25",
+      "value": "416343",
+      "min": "403000",
+      "max": "426000",
+      "avg": "415000",
+      "years": 5
+     },
+     {
+      "week": 40,
+      "period_end": "2026-10-02",
+      "value": "416590",
+      "min": "403110",
+      "max": "426110",
+      "avg": "415110",
+      "years": 5
+     },
+     {
+      "week": 41,
+      "period_end": "2026-10-09",
+      "value": "417053",
+      "min": "403436",
+      "max": "426436",
+      "avg": "415436",
+      "years": 5
+     },
+     {
+      "week": 42,
+      "period_end": "2026-10-16",
+      "value": "417729",
+      "min": "403975",
+      "max": "426975",
+      "avg": "415975",
+      "years": 5
+     },
+     {
+      "week": 43,
+      "period_end": "2026-10-23",
+      "value": "418610",
+      "min": "404719",
+      "max": "427719",
+      "avg": "416719",
+      "years": 5
+     },
+     {
+      "week": 44,
+      "period_end": "2026-10-30",
+      "value": "419684",
+      "min": "405656",
+      "max": "428656",
+      "avg": "417656",
+      "years": 5
+     },
+     {
+      "week": 45,
+      "period_end": "2026-11-06",
+      "value": "420938",
+      "min": "406773",
+      "max": "429773",
+      "avg": "418773",
+      "years": 5
+     },
+     {
+      "week": 46,
+      "period_end": "2026-11-13",
+      "value": "422356",
+      "min": "408054",
+      "max": "431054",
+      "avg": "420054",
+      "years": 5
+     },
+     {
+      "week": 47,
+      "period_end": "2026-11-20",
+      "value": "423919",
+      "min": "409480",
+      "max": "432480",
+      "avg": "421480",
+      "years": 5
+     },
+     {
+      "week": 48,
+      "period_end": null,
+      "value": null,
+      "min": "411030",
+      "max": "434030",
+      "avg": "423030",
+      "years": 5
+     },
+     {
+      "week": 49,
+      "period_end": null,
+      "value": null,
+      "min": "412681",
+      "max": "435681",
+      "avg": "424681",
+      "years": 5
+     },
+     {
+      "week": 50,
+      "period_end": null,
+      "value": null,
+      "min": "414411",
+      "max": "437411",
+      "avg": "426411",
+      "years": 5
+     },
+     {
+      "week": 51,
+      "period_end": null,
+      "value": null,
+      "min": "416192",
+      "max": "439192",
+      "avg": "428192",
+      "years": 5
+     },
+     {
+      "week": 52,
+      "period_end": null,
+      "value": null,
+      "min": "418000",
+      "max": "441000",
+      "avg": "430000",
+      "years": 5
+     }
+    ]
+   },
+   {
+    "series_id": "NG.NW2_EPG0_SWO_R48_BCF.W",
+    "title": "Lower 48 States Natural Gas Working Underground Storage",
+    "unit": "bcf",
+    "year": null,
+    "band_from": null,
+    "band_to": null,
+    "weeks": []
+   }
+  ]
+ },
+ "monthly": {
+  "years": 10,
+  "instruments": [
+   {
+    "instrument_id": "US500.FUT",
+    "rows": [
+     {
+      "year": 2026,
+      "months": [
+       "1.8",
+       "-0.9",
+       "2.3",
+       "0.4",
+       "-3.1",
+       "1.2",
+       "2",
+       "-1.4",
+       "0.7",
+       "1.9",
+       "-0.5",
+       null
+      ]
+     },
+     {
+      "year": 2025,
+      "months": [
+       "2.4",
+       "-1.6",
+       "-5.2",
+       "4.1",
+       "0.3",
+       "2.2",
+       "1.1",
+       "0.8",
+       "-2.7",
+       "3",
+       "1.5",
+       "-0.4"
+      ]
+     },
+     {
+      "year": 2024,
+      "months": [
+       "-0.6",
+       "1.2",
+       "3.4",
+       "-4.2",
+       "0.9",
+       "1.7",
+       "-1",
+       "2.6",
+       "-3.3",
+       "-1.1",
+       "5",
+       "2.1"
+      ]
+     }
+    ],
+    "stats": [
+     {
+      "month": 1,
+      "n": 3,
+      "mean": "1.2",
+      "positive": 2
+     },
+     {
+      "month": 2,
+      "n": 3,
+      "mean": "-0.43",
+      "positive": 1
+     },
+     {
+      "month": 3,
+      "n": 3,
+      "mean": "0.17",
+      "positive": 2
+     },
+     {
+      "month": 4,
+      "n": 3,
+      "mean": "0.1",
+      "positive": 2
+     },
+     {
+      "month": 5,
+      "n": 3,
+      "mean": "-0.63",
+      "positive": 2
+     },
+     {
+      "month": 6,
+      "n": 3,
+      "mean": "1.7",
+      "positive": 3
+     },
+     {
+      "month": 7,
+      "n": 3,
+      "mean": "0.7",
+      "positive": 2
+     },
+     {
+      "month": 8,
+      "n": 3,
+      "mean": "0.67",
+      "positive": 2
+     },
+     {
+      "month": 9,
+      "n": 3,
+      "mean": "-1.77",
+      "positive": 1
+     },
+     {
+      "month": 10,
+      "n": 3,
+      "mean": "1.27",
+      "positive": 2
+     },
+     {
+      "month": 11,
+      "n": 3,
+      "mean": "2",
+      "positive": 2
+     },
+     {
+      "month": 12,
+      "n": 2,
+      "mean": "0.85",
+      "positive": 1
+     }
+    ]
+   }
+  ]
+ }
+}
