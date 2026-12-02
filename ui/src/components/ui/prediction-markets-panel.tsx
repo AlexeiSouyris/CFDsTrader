@@ -205,8 +205,8 @@ export function PredictionMarketsPanel() {
         <>
           {pm.data.fed === null && pm.data.events.length === 0 && (
             <Note>
-              Todavía no hay fotos guardadas: Kalshi y Polymarket están apagados hasta que se
-              apruebe el ADR 0028.
+              Sin datos todavía: no hay fotos guardadas de Kalshi ni de Polymarket. Aparecen después
+              de la próxima lectura horaria.
             </Note>
           )}
           <Fed fed={pm.data.fed} treasury={pm.data.treasury} />

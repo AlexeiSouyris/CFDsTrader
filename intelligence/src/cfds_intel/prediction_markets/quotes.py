@@ -11,10 +11,17 @@ Formas leídas el 01-12-2026 (documentación oficial y una respuesta real de cad
   `GET /events/keyset?closed=false&limit=N&tag_id=T[&after_cursor=C]` → `{"events": [...],
   "next_cursor"}`; cada evento con `slug`, `title` y `markets`, cada mercado con `id`, `question`,
   `groupItemTitle`, `outcomes` y `outcomePrices` (texto con JSON), `bestBid`, `bestAsk`,
-  `lastTradePrice`, `volumeNum`, `endDate`, `closed`, `updatedAt`.
+  `lastTradePrice`, `volumeNum`, `endDate`, `closed`, `active`, `updatedAt`.
 
-Solo mercados binarios abiertos (`outcomes` = Yes/No en Polymarket). Un precio fuera de [0, 1] o
-un campo obligatorio con otro tipo hace fallar la plataforma entera: no se guarda a medias. Los
+Polymarket documenta `outcomes`, `outcomePrices` y `clobTokenIds` como texto con JSON y que pueden
+ser `null` (docs.polymarket.com, referencia de `GET /markets`, leída el 02-12-2026); se aceptan
+también como lista. Un mercado con `active: false` (por ejemplo, `outcomePrices: null`) no cotiza
+y se salta (#1129: la corrida del 02-12-2026 se cortaba por eso).
+
+Solo mercados binarios abiertos (`outcomes` = Yes/No en Polymarket). Un mercado mal formado (precio
+fuera de [0, 1], campo obligatorio con otro tipo) se salta, se anota y se cuenta; si en una
+plataforma se saltan más de `common.max_bad_markets`, falla la plataforma entera y no se guarda
+nada de ella. Si la respuesta misma está mal (sin `events`/`markets`), también falla entera. Los
 números se leen como `Decimal` (nunca `float`). §5b: la foto vale desde `retrieved_at`, la hora en
 que terminó la lectura de esa plataforma.
 """
@@ -40,6 +47,8 @@ from cfds_intel.prediction_markets.config import (
 from cfds_intel.utc import utc_z
 
 Opener = Callable[[urllib.request.Request, int], bytes]
+# Cuántos mercados salteados se anotan uno por uno en el log (el resto, solo la cuenta).
+SHOWN_BAD = 5
 Json = dict[str, Any]
 
 
@@ -190,99 +199,125 @@ def kalshi_events(doc: Json) -> dict[str, str]:
     return out
 
 
-def kalshi_quotes(doc: Json, series: str, titles: dict[str, str], at: datetime) -> list[Quote]:
+def _keep(bad: list[str] | None, e: PredictionMarketsError) -> None:
+    """Sin `bad`, el error sube; con `bad`, se anota y el mercado se salta."""
+    if bad is None:
+        raise e
+    bad.append(str(e))
+
+
+def kalshi_quotes(
+    doc: Json,
+    series: str,
+    titles: dict[str, str],
+    at: datetime,
+    bad: list[str] | None = None,
+) -> list[Quote]:
     out = []
     for m in _list(doc, "markets"):
-        ticker = _req(m.get("ticker"), "ticker", 200)
-        event = _req(m.get("event_ticker"), f"{ticker} event_ticker", 300)
-        label = _text(
-            m.get("yes_sub_title"), f"{ticker} yes_sub_title", max_len=300, required=False
-        )
-        question = _text(m.get("title"), f"{ticker} title", max_len=1000, required=False)
-        out.append(
-            Quote(
-                "kalshi",
-                ticker,
-                event,
-                titles.get(event, ""),
-                question or label or ticker,
-                label,
-                series,
-                _text(m.get("strike_type"), f"{ticker} strike_type", max_len=40, required=False),
-                _dec(m.get("floor_strike"), f"{ticker} floor_strike"),
-                _dec(m.get("cap_strike"), f"{ticker} cap_strike"),
-                _time(m.get("close_time"), f"{ticker} close_time"),
-                _price(m.get("yes_bid_dollars"), f"{ticker} yes_bid_dollars"),
-                _price(m.get("yes_ask_dollars"), f"{ticker} yes_ask_dollars"),
-                _price(m.get("last_price_dollars"), f"{ticker} last_price_dollars"),
-                _nonneg(m.get("volume_fp"), f"{ticker} volume_fp"),
-                _nonneg(m.get("open_interest_fp"), f"{ticker} open_interest_fp"),
-                _time(m.get("updated_time"), f"{ticker} updated_time"),
-                at,
-            )
-        )
+        try:
+            out.append(_kalshi_quote(m, series, titles, at))
+        except PredictionMarketsError as e:
+            _keep(bad, e)
     return out
 
 
+def _kalshi_quote(m: Json, series: str, titles: dict[str, str], at: datetime) -> Quote:
+    ticker = _req(m.get("ticker"), "ticker", 200)
+    event = _req(m.get("event_ticker"), f"{ticker} event_ticker", 300)
+    label = _text(m.get("yes_sub_title"), f"{ticker} yes_sub_title", max_len=300, required=False)
+    question = _text(m.get("title"), f"{ticker} title", max_len=1000, required=False)
+    return Quote(
+        "kalshi",
+        ticker,
+        event,
+        titles.get(event, ""),
+        question or label or ticker,
+        label,
+        series,
+        _text(m.get("strike_type"), f"{ticker} strike_type", max_len=40, required=False),
+        _dec(m.get("floor_strike"), f"{ticker} floor_strike"),
+        _dec(m.get("cap_strike"), f"{ticker} cap_strike"),
+        _time(m.get("close_time"), f"{ticker} close_time"),
+        _price(m.get("yes_bid_dollars"), f"{ticker} yes_bid_dollars"),
+        _price(m.get("yes_ask_dollars"), f"{ticker} yes_ask_dollars"),
+        _price(m.get("last_price_dollars"), f"{ticker} last_price_dollars"),
+        _nonneg(m.get("volume_fp"), f"{ticker} volume_fp"),
+        _nonneg(m.get("open_interest_fp"), f"{ticker} open_interest_fp"),
+        _time(m.get("updated_time"), f"{ticker} updated_time"),
+        at,
+    )
+
+
 def _json_list(v: object, what: str) -> list[object]:
+    """Lista, o texto con una lista en JSON (la forma documentada de la Gamma API)."""
     if isinstance(v, str):
         try:
             v = json.loads(v, parse_float=Decimal)
         except ValueError as e:
             raise PredictionMarketsError(f"{what} no es JSON: {v!r}") from e
     if not isinstance(v, list):
-        raise PredictionMarketsError(f"{what} no es una lista")
+        raise PredictionMarketsError(f"{what} no es una lista: {v!r}")
     return v
 
 
-def polymarket_quotes(doc: Json, tag: str, at: datetime) -> list[Quote]:
-    """Mercados binarios abiertos de los eventos de una página."""
+def polymarket_quotes(
+    doc: Json, tag: str, at: datetime, bad: list[str] | None = None
+) -> list[Quote]:
+    """Mercados binarios abiertos de los eventos de una página.
+
+    Sin `bad`, el primer mercado mal formado hace fallar todo; con `bad`, se anota y se salta.
+    """
     out = []
     for e in _list(doc, "events"):
         slug = _req(e.get("slug"), "slug del evento", 300)
         title = _text(e.get("title"), f"{slug} title", max_len=500, required=False) or ""
         for m in _list(e, "markets"):
-            mid = _req(str(m.get("id")) if m.get("id") is not None else None, "id del mercado", 200)
-            if m.get("closed") is True:
+            try:
+                q = _polymarket_quote(m, slug, title, tag, at)
+            except PredictionMarketsError as err:
+                _keep(bad, err)
                 continue
-            outcomes = _json_list(m.get("outcomes"), f"{mid} outcomes")
-            if outcomes != ["Yes", "No"]:
-                continue
-            prices = _json_list(m.get("outcomePrices"), f"{mid} outcomePrices")
-            if len(prices) != 2:
-                raise PredictionMarketsError(f"{mid}: outcomePrices no tiene dos precios")
-            last = _price(m.get("lastTradePrice"), f"{mid} lastTradePrice")
-            # Sin último precio, el precio del Sí publicado (outcomePrices[0]).
-            if last is None:
-                last = _price(prices[0], f"{mid} outcomePrices[0]")
-            out.append(
-                Quote(
-                    "polymarket",
-                    mid,
-                    slug,
-                    title,
-                    _req(m.get("question"), f"{mid} question", 1000),
-                    _text(
-                        m.get("groupItemTitle"),
-                        f"{mid} groupItemTitle",
-                        max_len=300,
-                        required=False,
-                    ),
-                    tag,
-                    None,
-                    None,
-                    None,
-                    _time(m.get("endDate"), f"{mid} endDate"),
-                    _price(m.get("bestBid"), f"{mid} bestBid"),
-                    _price(m.get("bestAsk"), f"{mid} bestAsk"),
-                    last,
-                    _nonneg(m.get("volumeNum"), f"{mid} volumeNum"),
-                    None,
-                    _time(m.get("updatedAt"), f"{mid} updatedAt"),
-                    at,
-                )
-            )
+            if q is not None:
+                out.append(q)
     return out
+
+
+def _polymarket_quote(m: Json, slug: str, title: str, tag: str, at: datetime) -> Quote | None:
+    """None: cerrado, inactivo o no binario Sí/No (no es un error)."""
+    mid = _req(str(m.get("id")) if m.get("id") is not None else None, "id del mercado", 200)
+    if m.get("closed") is True or m.get("active") is False:
+        return None
+    outcomes = _json_list(m.get("outcomes"), f"{mid} outcomes")
+    if outcomes != ["Yes", "No"]:
+        return None
+    prices = _json_list(m.get("outcomePrices"), f"{mid} outcomePrices")
+    if len(prices) != 2:
+        raise PredictionMarketsError(f"{mid}: outcomePrices no tiene dos precios")
+    last = _price(m.get("lastTradePrice"), f"{mid} lastTradePrice")
+    # Sin último precio, el precio del Sí publicado (outcomePrices[0]).
+    if last is None:
+        last = _price(prices[0], f"{mid} outcomePrices[0]")
+    return Quote(
+        "polymarket",
+        mid,
+        slug,
+        title,
+        _req(m.get("question"), f"{mid} question", 1000),
+        _text(m.get("groupItemTitle"), f"{mid} groupItemTitle", max_len=300, required=False),
+        tag,
+        None,
+        None,
+        None,
+        _time(m.get("endDate"), f"{mid} endDate"),
+        _price(m.get("bestBid"), f"{mid} bestBid"),
+        _price(m.get("bestAsk"), f"{mid} bestAsk"),
+        last,
+        _nonneg(m.get("volumeNum"), f"{mid} volumeNum"),
+        None,
+        _time(m.get("updatedAt"), f"{mid} updatedAt"),
+        at,
+    )
 
 
 class Client:
@@ -303,7 +338,16 @@ class Client:
         return _doc(self.opener(req, self.common.timeout_secs))
 
 
-def fetch_kalshi(v: Venue, client: Client, now: Callable[[], datetime]) -> list[Quote]:
+def _check_bad(name: str, bad: list[str], cap: int) -> None:
+    if len(bad) > cap:
+        raise PredictionMarketsError(
+            f"{name}: {len(bad)} mercados mal formados (tope {cap}); primero: {bad[0]}"
+        )
+
+
+def fetch_kalshi(
+    v: Venue, client: Client, now: Callable[[], datetime], bad: list[str]
+) -> list[Quote]:
     raw: list[tuple[str, Json, dict[str, str]]] = []
     for series in v.tags:
         base = {"series_ticker": series, "status": "open"}
@@ -319,10 +363,14 @@ def fetch_kalshi(v: Venue, client: Client, now: Callable[[], datetime]) -> list[
             if cursor is None or not doc.get("markets"):
                 break
     at = now()
-    return [q for s, doc, titles in raw for q in kalshi_quotes(doc, s, titles, at)]
+    out = [q for s, doc, titles in raw for q in kalshi_quotes(doc, s, titles, at, bad)]
+    _check_bad("kalshi", bad, client.common.max_bad_markets)
+    return out
 
 
-def fetch_polymarket(v: Venue, client: Client, now: Callable[[], datetime]) -> list[Quote]:
+def fetch_polymarket(
+    v: Venue, client: Client, now: Callable[[], datetime], bad: list[str]
+) -> list[Quote]:
     raw: list[tuple[str, Json]] = []
     for slug in v.tags:
         tag = client.get(v.base_url, f"/tags/slug/{urllib.parse.quote(slug)}", {})
@@ -348,10 +396,11 @@ def fetch_polymarket(v: Venue, client: Client, now: Callable[[], datetime]) -> l
     out = []
     # El mismo mercado puede venir en dos etiquetas: una sola fila (la primera etiqueta de config).
     for slug, doc in raw:
-        for q in polymarket_quotes(doc, slug, at):
+        for q in polymarket_quotes(doc, slug, at, bad):
             if q.market_id not in seen:
                 seen.add(q.market_id)
                 out.append(q)
+    _check_bad("polymarket", bad, client.common.max_bad_markets)
     return out
 
 
@@ -413,6 +462,7 @@ class Report:
     requests: int = 0
     saved: dict[str, int] = field(default_factory=dict)
     failed: list[str] = field(default_factory=list)
+    skipped: dict[str, int] = field(default_factory=dict)
     purged: int = 0
 
 
@@ -434,11 +484,18 @@ def run(
     for name, v, fetch in venues:
         if not v.enabled:
             continue
+        bad: list[str] = []
         try:
-            rep.saved[name] = insert_quotes(conn, fetch(v, client, now))
+            rep.saved[name] = insert_quotes(conn, fetch(v, client, now, bad))
         except (PredictionMarketsError, OSError) as e:
             rep.failed.append(name)
             log(f"⚠️  mercados de predicción {name}: {type(e).__name__}: {e}")
+        if bad:
+            rep.skipped[name] = len(bad)
+            for msg in bad[:SHOWN_BAD]:
+                log(f"mercados de predicción {name}: mercado salteado: {msg}")
+            if len(bad) > SHOWN_BAD:
+                log(f"mercados de predicción {name}: … y {len(bad) - SHOWN_BAD} más salteados")
     rep.requests = client.count
     rep.purged = purge(conn, cfg.common.retention_days, now())
     return rep

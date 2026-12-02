@@ -79,10 +79,10 @@ describe('Probabilidades de mercado (#1131)', () => {
     )
   })
 
-  it('sin fotos dice que están apagados; sin rangos coherentes, muestra los strikes', async () => {
+  it('sin fotos dice que no hay datos todavía; sin rangos coherentes, muestra los strikes', async () => {
     vi.stubGlobal('fetch', answer(200, { ...PM, fed: null, events: [] }))
     const { unmount } = render(<PredictionMarketsPanel />)
-    expect(await screen.findByText(/apagados hasta que se apruebe el ADR 0028/)).toBeInTheDocument()
+    expect(await screen.findByText(/Sin datos todavía: no hay fotos guardadas/)).toBeInTheDocument()
     unmount()
     clearRemoteCache()
     const strikes = [

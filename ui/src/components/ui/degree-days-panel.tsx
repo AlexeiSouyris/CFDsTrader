@@ -79,8 +79,8 @@ export function DegreeDaysPanel() {
       </h3>
       {empty ? (
         <Note>
-          Todavía no hay grados-día guardados: la fuente (NOAA CPC) está apagada hasta que se
-          apruebe el ADR 0027.
+          Sin datos todavía: no hay grados-día de NOAA CPC guardados. Aparecen después de la próxima
+          lectura.
         </Note>
       ) : (
         <div className="overflow-x-auto">

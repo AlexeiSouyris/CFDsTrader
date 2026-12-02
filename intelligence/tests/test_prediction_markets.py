@@ -102,6 +102,7 @@ def test_config_del_repo_apagada_y_validaciones() -> None:
         TEXT.replace("https://external-api.kalshi.com", "http://example.com"),
         TEXT.replace('series = ["KXFED"]', 'series = ["KX FED"]'),
         TEXT.replace("page_limit = 200", "page_limit = 5000"),
+        TEXT.replace("max_bad_markets = 20", "max_bad_markets = -1"),
     ):
         with pytest.raises(PredictionMarketsError):
             load_config(bad)
@@ -180,12 +181,48 @@ def test_polymarket_raro_falla() -> None:
             pm.polymarket_quotes(bad, "fed-rates", NOW)
 
 
+@pytest.mark.parametrize(
+    ("outcomes", "prices"),
+    [
+        ('["Yes", "No"]', '["0.0295", "0.9705"]'),  # forma documentada: texto con JSON
+        (["Yes", "No"], ["0.0295", "0.9705"]),  # lista
+    ],
+)
+def test_polymarket_acepta_lista_y_texto_json(outcomes: object, prices: object) -> None:
+    doc = parsed(p_events([p_market(outcomes=outcomes, outcomePrices=prices, lastTradePrice=None)]))
+    (q,) = pm.polymarket_quotes(doc, "fed-rates", NOW)
+    assert q.last_price == Decimal("0.0295") and isinstance(q.last_price, Decimal)
+    Draft202012Validator(SCHEMA).validate(q.to_contract())
+
+
+def test_polymarket_saltea_inactivos_y_mal_formados() -> None:
+    # Como el 1090488 real del 02-12-2026: inactivo, outcomePrices y clobTokenIds en null.
+    inactive = p_market("1090488", active=False, outcomePrices=None, clobTokenIds=None)
+    broken = p_market("5", outcomePrices=None)  # activo pero sin precios: mal formado
+    out_of_range = p_market("6", bestBid=2)
+    doc = parsed(p_events([inactive, broken, p_market(), out_of_range]))
+    bad: list[str] = []
+    qs = pm.polymarket_quotes(doc, "fed-rates", NOW, bad)
+    assert [q.market_id for q in qs] == ["703257"]
+    assert len(bad) == 2 and "5 outcomePrices" in bad[0] and "6 bestBid" in bad[1]
+    with pytest.raises(PredictionMarketsError):  # sin `bad`, estricto
+        pm.polymarket_quotes(doc, "fed-rates", NOW)
+
+
+def test_kalshi_saltea_mal_formados() -> None:
+    bad: list[str] = []
+    doc = parsed({"markets": [k_market(yes_bid_dollars="1.20"), k_market("OK")]})
+    qs = pm.kalshi_quotes(doc, "KXFED", {}, NOW, bad)
+    assert [q.market_id for q in qs] == ["OK"] and len(bad) == 1
+
+
 class Opener:
     """Responde según la ruta; anota los pedidos."""
 
-    def __init__(self, fail_polymarket: bool = False) -> None:
+    def __init__(self, fail_polymarket: bool = False, bad_polymarket: int = 0) -> None:
         self.urls: list[str] = []
         self.fail = fail_polymarket
+        self.bad = bad_polymarket
 
     def __call__(self, req: urllib.request.Request, timeout: int) -> bytes:
         self.urls.append(req.full_url)
@@ -206,7 +243,9 @@ class Opener:
         if u.path.endswith("/events/keyset"):
             if "after_cursor" in q:
                 return json.dumps(p_events([], None)).encode()
-            return json.dumps(p_events([p_market(f"m{uuid.uuid4().hex[:8]}")], "c1")).encode()
+            broken = [p_market(f"b{i}", outcomePrices=None) for i in range(self.bad)]
+            ok = p_market(f"m{uuid.uuid4().hex[:8]}")
+            return json.dumps(p_events([ok, *broken], "c1")).encode()
         raise AssertionError(req.full_url)
 
 
@@ -214,15 +253,28 @@ def test_pedidos_paginan_y_respetan_pausas() -> None:
     cfg = replace(CFG, kalshi=replace(CFG.kalshi, enabled=True))
     op, pauses = Opener(), list[float]()
     client = pm.Client(cfg.common, op, pauses.append)
-    qs = pm.fetch_kalshi(cfg.kalshi, client, lambda: NOW)
+    qs = pm.fetch_kalshi(cfg.kalshi, client, lambda: NOW, [])
     assert [q.market_id for q in qs] == ["KXFED-26DEC-T4.25", "KXFED-26DEC-T4.50"]
     assert len(op.urls) == 3 and len(pauses) == 2
     assert all(u.startswith("https://external-api.kalshi.com/trade-api/v2/") for u in op.urls)
     assert "series_ticker=KXFED" in op.urls[1] and "status=open" in op.urls[1]
     pq = pm.fetch_polymarket(
-        CFG.polymarket, pm.Client(CFG.common, Opener(), lambda _: None), lambda: NOW
+        CFG.polymarket, pm.Client(CFG.common, Opener(), lambda _: None), lambda: NOW, []
     )
     assert len(pq) == 2 and {q.tag for q in pq} == {"fed-rates", "geopolitics"}
+
+
+def test_polymarket_tope_de_mal_formados() -> None:
+    def fetch(n: int, cap: int) -> tuple[list[pm.Quote], list[str]]:
+        common = replace(CFG.common, max_bad_markets=cap)
+        bad: list[str] = []
+        client = pm.Client(common, Opener(bad_polymarket=n), lambda _: None)
+        return pm.fetch_polymarket(CFG.polymarket, client, lambda: NOW, bad), bad
+
+    qs, bad = fetch(1, 2)  # dos etiquetas: 2 salteados, dentro del tope
+    assert len(qs) == 2 and len(bad) == 2
+    with pytest.raises(PredictionMarketsError, match="tope 3"):
+        fetch(2, 3)  # 4 salteados > 3
 
 
 @pytest.mark.pg
