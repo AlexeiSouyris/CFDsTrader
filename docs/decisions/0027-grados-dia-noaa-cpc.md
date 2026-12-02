@@ -1,8 +1,8 @@
 # 0027 – Grados-día de NOAA CPC (calefacción y refrigeración, ponderados por población)
 
-- **Estado:** propuesta — pendiente de aprobación del dueño
+- **Estado:** aprobada
 - **Fecha:** 2026-12-01
-- **Aprobada por:** (pendiente; el dueño, en modo de un solo constructor, `CLAUDE.md`). **Nada de este ADR habilita dinero real ni órdenes reales.**
+- **Aprobada por:** el dueño (Alexei), 02-12-2026, tarjeta: «Apruebo el ADR 0027». Modo de un solo constructor (`CLAUDE.md`). **Nada de este ADR habilita dinero real ni órdenes reales.**
 - **Issue:** #1126 (épica #1031, «Grados-día»). Código, apagado hasta la aprobación: #1128 (ingesta), #1130 (gateway), #1131 (panel).
 - **Relacionados:** [ADR 0021](0021-eia-energia-semanal.md) (inventarios de destilados de la EIA, que se muestran al lado), [ADR 0003](0003-modelo-adaptativo-y-contexto.md) §C (el contexto se mide antes de sumar al puntaje).
 
@@ -25,7 +25,7 @@ Es una **fuente nueva** (`CLAUDE.md` §6): necesita este ADR aprobado antes de q
 | `robots.txt` | `ftp.cpc.ncep.noaa.gov/robots.txt` y `www.cpc.ncep.noaa.gov/robots.txt` responden 404 (no hay reglas) |
 | Términos | NWS/NOAA: obra del gobierno de EE. UU., dominio público; la página enlaza el aviso `weather.gov/disclaimer`. **La revisión de términos es del dueño.** |
 
-## Decisión (propuesta)
+## Decisión
 
 1. **Fuente:** solo los dos archivos diarios ponderados por población del año en curso (y, una vez, los años de `[load] start_year` en adelante) más los dos de normales 1981-2010. Nada de la página vieja semanal.
 2. **Regiones:** se guardan `CONUS` y las 9 divisiones del censo, tal como vienen; el panel muestra `CONUS`.

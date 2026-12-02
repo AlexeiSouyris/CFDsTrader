@@ -1,8 +1,8 @@
 # 0028 – Probabilidades implícitas de mercados de predicción (Kalshi y Polymarket)
 
-- **Estado:** propuesta — pendiente de aprobación del dueño
+- **Estado:** aprobada
 - **Fecha:** 2026-12-01
-- **Aprobada por:** (pendiente; el dueño, en modo de un solo constructor, `CLAUDE.md`). **Nada de este ADR habilita dinero real ni órdenes reales; tampoco operar en estos mercados.**
+- **Aprobada por:** el dueño (Alexei), 02-12-2026, tarjeta: «Apruebo el ADR 0028». Modo de un solo constructor (`CLAUDE.md`). **Nada de este ADR habilita dinero real ni órdenes reales; tampoco operar en estos mercados.**
 - **Issue:** #1127 (épica #1031, «Mercado de predicción»). Código, apagado hasta la aprobación: #1129 (ingesta), #1130 (gateway), #1131 (panel).
 - **Relacionados:** [ADR 0012](0012-tesoro-y-vix.md) (curva del Tesoro, con la que se compara), [ADR 0003](0003-modelo-adaptativo-y-contexto.md) §C (el contexto se mide antes de sumar al puntaje), `docs/analysis/2026-11-autoanalisis.md` (Kalshi y Polymarket bloqueados en España).
 
@@ -39,7 +39,7 @@ Es una **fuente nueva** (`CLAUDE.md` §6): necesita este ADR aprobado antes de q
 
 **Ojo:** Kalshi y Polymarket están **bloqueados en España** (autoanálisis de 11-2026). Leer datos públicos no es operar, pero lo decide el dueño.
 
-## Decisión (propuesta)
+## Decisión
 
 1. **Solo lectura de datos públicos, sin clave y sin cuenta.** Nunca se crea cuenta, nunca se opera ni se envía una orden a estos mercados.
 2. **Qué se lee** (`config/prediction_markets.toml`):

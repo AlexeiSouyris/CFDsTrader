@@ -49,11 +49,11 @@ def days(start: date, n: int) -> list[str]:
     return [(start + timedelta(days=i)).strftime("%Y%m%d") for i in range(n)]
 
 
-def test_config_del_repo_apagada_y_validaciones() -> None:
-    assert CFG.source.enabled is False
+def test_config_del_repo_prendida_y_validaciones() -> None:
+    assert CFG.source.enabled is True  # ADR 0027 aprobado el 02-12-2026
     assert CFG.source.regions[0] == "CONUS" and CFG.source.normals == "1981-2010"
     for bad in (
-        TEXT.replace("enabled = false", "enabled = 1"),
+        TEXT.replace("enabled = true", "enabled = 1"),
         TEXT.replace("https://ftp.cpc.ncep.noaa.gov", "http://ftp.cpc.ncep.noaa.gov"),
         TEXT.replace('weights = "Population"', 'weights = "Area"'),
         TEXT.replace('"CONUS", "1"', '"CONUS", "CONUS"'),
@@ -72,10 +72,11 @@ def test_apagada_no_abre_ninguna_conexion(capsys: pytest.CaptureFixture[str]) ->
     def no_net(req: urllib.request.Request, timeout: int) -> bytes:
         raise AssertionError("no tenía que pedir nada")
 
-    assert main([], {"CFDS_DATA_MACHINE": "1"}, connect=no_db, opener=no_net) == 0
+    off = TEXT.replace("enabled = true", "enabled = false")
+    assert main([], {"CFDS_DATA_MACHINE": "1"}, connect=no_db, opener=no_net, config_text=off) == 0
     assert "apagado" in capsys.readouterr().out
     assert main(["--x"], {}) == 2
-    on = TEXT.replace("enabled = false", "enabled = true")
+    on = TEXT
     assert (
         main([], {}, connect=no_db, opener=no_net, config_text=on) == 2
     )  # no es la máquina de datos
