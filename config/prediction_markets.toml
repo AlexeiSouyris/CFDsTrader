@@ -10,6 +10,9 @@ timeout_secs = 30
 min_interval_secs = 1
 # Fotos de más de estos días se borran (nunca menos de 31).
 retention_days = 400
+# Mercados mal formados que se saltan (y se anotan) por plataforma; con más, la plataforma falla
+# entera y no se guarda nada de ella.
+max_bad_markets = 20
 
 [kalshi]
 enabled = true

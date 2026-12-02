@@ -93,10 +93,10 @@ describe('Grados-día vs normal + destilados (#1131)', () => {
     expect(screen.getByText(/Contexto, no una señal/)).toBeInTheDocument()
   })
 
-  it('sin datos dice que la fuente está apagada; sin gateway, lo dice', async () => {
+  it('sin datos dice que no hay datos todavía; sin gateway, lo dice', async () => {
     vi.stubGlobal('fetch', gateway({ ...DD, last_available_at: null, normals_period: null }))
     const { unmount } = render(<DegreeDaysPanel />)
-    expect(await screen.findByText(/apagada hasta que se apruebe el ADR 0027/)).toBeInTheDocument()
+    expect(await screen.findByText(/Sin datos todavía: no hay grados-día/)).toBeInTheDocument()
     unmount()
     clearRemoteCache()
     vi.stubGlobal('fetch', gateway(DD, false))

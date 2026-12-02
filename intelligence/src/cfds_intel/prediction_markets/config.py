@@ -17,6 +17,8 @@ class Common:
     timeout_secs: int
     min_interval_secs: float
     retention_days: int
+    # Mercados mal formados que se saltan por plataforma antes de dar la corrida por fallida.
+    max_bad_markets: int
 
 
 @dataclass(frozen=True)
@@ -79,6 +81,7 @@ def load_config(text: str) -> PredictionMarketsConfig:
         _int(c.get("timeout_secs"), "common.timeout_secs", 1, 300),
         float(pause),
         _int(c.get("retention_days"), "common.retention_days", 31, 3650),
+        _int(c.get("max_bad_markets"), "common.max_bad_markets", 0, 1000),
     )
     return PredictionMarketsConfig(
         common,

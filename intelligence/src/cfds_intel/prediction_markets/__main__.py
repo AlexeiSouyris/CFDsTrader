@@ -7,10 +7,11 @@ Para el cron, una vez por hora: lee los mercados abiertos de las series de Kalsh
 etiquetas de Polymarket de `config/prediction_markets.toml` y guarda una foto por plataforma, con
 la hora de lectura (§5b). Solo datos públicos, sin clave ni cuenta; nunca opera.
 
-**Apagado** mientras `[kalshi] enabled` y `[polymarket] enabled` sean `false` (hasta que el dueño
-apruebe el ADR 0028): no abre ninguna conexión, dice «apagado» y sale con 0. Sale con 1 si una
-plataforma encendida falló (la otra se guarda igual). Solo guarda en la máquina de datos
-(`CFDS_DATA_MACHINE=1`). Informativo, no asesoramiento.
+**Apagado** si `[kalshi] enabled` y `[polymarket] enabled` son `false` (ADR 0028 aprobado el
+02-12-2026; las dos vienen prendidas): no abre ninguna conexión, dice «apagado» y sale con 0.
+Sale con 1 si una plataforma encendida falló (la otra se guarda igual); los mercados mal formados
+se saltan y se cuentan, hasta `common.max_bad_markets` por plataforma. Solo guarda en la
+máquina de datos (`CFDS_DATA_MACHINE=1`). Informativo, no asesoramiento.
 """
 
 import os
@@ -26,7 +27,7 @@ from cfds_intel.prediction_markets.config import PredictionMarketsError, load_co
 from cfds_intel.prediction_markets.quotes import Opener, run
 
 CONFIG = Path(__file__).resolve().parents[4] / "config" / "prediction_markets.toml"
-OFF = "mercados de predicción: apagado (ADR 0028 pendiente): no se pide nada"
+OFF = "mercados de predicción: apagado en la config: no se pide nada"
 Connect = Callable[[], psycopg.Connection]
 
 
@@ -66,7 +67,11 @@ def main(
         print(f"mercados de predicción: {e}", file=sys.stderr)
         return 1
     saved = ", ".join(f"{k} {v}" for k, v in r.saved.items()) or "nada"
-    print(f"mercados de predicción: {r.requests} pedidos; guardados: {saved}; borrados {r.purged}")
+    skipped = ", ".join(f"{k} {v}" for k, v in r.skipped.items()) or "ninguno"
+    print(
+        f"mercados de predicción: {r.requests} pedidos; guardados: {saved}; "
+        f"salteados: {skipped}; borrados {r.purged}"
+    )
     return 1 if r.failed else 0
 
 
