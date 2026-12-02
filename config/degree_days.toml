@@ -1,9 +1,9 @@
 # Grados-día de calefacción (HDD) y refrigeración (CDD) de EE. UU., ponderados por población, de
-# NOAA CPC (ADR 0027, #1128). Fuente nueva: APAGADA hasta que el dueño apruebe el ADR 0027.
+# NOAA CPC (ADR 0027, #1128). ADR 0027 aprobado por el dueño el 02-12-2026.
 # Apagado, `python -m cfds_intel.degree_days` dice «apagado» y no abre ninguna conexión.
 
 [source]
-enabled = false
+enabled = true
 # Carpeta oficial de los datos diarios ponderados (leída el 01-12-2026). Por año:
 # <base_url>/<año>/Population.Heating.txt y Population.Cooling.txt; normales:
 # <base_url>/climatology/<normals>/Population.Heating.txt y Population.Cooling.txt.

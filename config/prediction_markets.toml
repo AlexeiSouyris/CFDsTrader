@@ -1,6 +1,6 @@
 # Probabilidades implícitas de mercados de predicción (ADR 0028, #1129). Solo lectura de datos
-# públicos, sin clave ni cuenta; nunca se opera. Fuentes nuevas: APAGADAS hasta que el dueño apruebe
-# el ADR 0028. Con las dos apagadas, `python -m cfds_intel.prediction_markets` dice «apagado» y no
+# públicos, sin clave ni cuenta; nunca se opera. ADR 0028 aprobado por el dueño el
+# 02-12-2026. Con las dos apagadas, `python -m cfds_intel.prediction_markets` dice «apagado» y no
 # abre ninguna conexión. Es informativo, no asesoramiento.
 
 [common]
@@ -12,7 +12,7 @@ min_interval_secs = 1
 retention_days = 400
 
 [kalshi]
-enabled = false
+enabled = true
 # Base documentada (docs.kalshi.com, leída el 01-12-2026). Sin autenticación para datos de mercado.
 base_url = "https://external-api.kalshi.com/trade-api/v2"
 # Series cuyos mercados abiertos se leen. KXFED: «Fed funds rate after <mes> meeting?», mercados
@@ -23,7 +23,7 @@ page_limit = 200
 max_pages = 5
 
 [polymarket]
-enabled = false
+enabled = true
 # Gamma API (docs.polymarket.com, leída el 01-12-2026): pública, sin autenticación.
 base_url = "https://gamma-api.polymarket.com"
 # Etiquetas cuyos eventos abiertos se leen (el id se busca con /tags/slug/<slug>).

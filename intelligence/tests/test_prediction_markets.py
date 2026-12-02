@@ -95,7 +95,7 @@ def p_events(markets: list[dict[str, object]], cursor: str | None = None) -> dic
 
 
 def test_config_del_repo_apagada_y_validaciones() -> None:
-    assert not CFG.kalshi.enabled and not CFG.polymarket.enabled
+    assert CFG.kalshi.enabled and CFG.polymarket.enabled  # ADR 0028 aprobado el 02-12-2026
     assert CFG.kalshi.tags == ("KXFED",) and CFG.polymarket.tags == ("fed-rates", "geopolitics")
     for bad in (
         TEXT.replace("retention_days = 400", "retention_days = 7"),
@@ -114,9 +114,10 @@ def test_apagado_no_abre_ninguna_conexion(capsys: pytest.CaptureFixture[str]) ->
     def no_net(req: urllib.request.Request, timeout: int) -> bytes:
         raise AssertionError("no tenía que pedir nada")
 
-    assert main([], {"CFDS_DATA_MACHINE": "1"}, connect=no_db, opener=no_net) == 0
+    off = TEXT.replace("enabled = true", "enabled = false")
+    assert main([], {"CFDS_DATA_MACHINE": "1"}, connect=no_db, opener=no_net, config_text=off) == 0
     assert "apagado" in capsys.readouterr().out
-    on = TEXT.replace("enabled = false", "enabled = true")
+    on = TEXT
     assert main([], {}, connect=no_db, opener=no_net, config_text=on) == 2
 
 
